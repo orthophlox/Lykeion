@@ -15,18 +15,26 @@ export const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLow
 async function searchOriginal(query, works, limit, progress) {
   const needle = fold(query);
   const found = [];
-  if (!needle) return found;
+  let failed = 0;
+  if (!needle) return { rows: found, failed };
   for (let i = 0; i < works.length && found.length < limit; i += PARALLEL) {
-    if (!progress(i)) return found;
-    const batch = await Promise.all(works.slice(i, i + PARALLEL).map(async (work) =>
-      ({ slug: work.slug, rows: (await allRows(work.slug, { textOnly: true })).rows })));
-    for (const { slug, rows } of batch) {
+    if (!progress(i)) break;
+    // 한 작품의 오류가 이미 찾은 결과나 같은 묶음의 다른 작품을 가리지 않게 한다.
+    const batch = await Promise.allSettled(works.slice(i, i + PARALLEL).map(async ({ slug }) => {
+      const { rows } = await allRows(slug, { textOnly: true });
+      const matches = [];
       for (const row of rows) {
-        if (fold(row.text).includes(needle)) found.push({ slug, ref: row.ref, text: row.text });
+        if (fold(row.text).includes(needle)) matches.push({ slug, ref: row.ref, text: row.text });
+        if (matches.length >= limit) break;
       }
+      return matches;
+    }));
+    for (const result of batch) {
+      if (result.status === "rejected") failed++;
+      else found.push(...result.value);
     }
   }
-  return found.slice(0, limit);
+  return { rows: found.slice(0, limit), failed };
 }
 
 export async function searchView(query, scope = "") {
@@ -66,12 +74,13 @@ export async function searchView(query, scope = "") {
   const originalList = h("ul", { class: "recent" });
   const translationList = h("ul", { class: "recent" });
   const more = h("button", { type: "button", hidden: true }, "더 보기");
+  const retry = h("button", { type: "button", hidden: true }, "다시 검색");
   let limit = STEP;
   const renderRows = (list, rows, className) => list.replaceChildren(...rows.slice(0, limit).map((r) => h("li", {},
     h("a", { href: rowLink(r.slug, r.ref) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
     h("p", { class: className }, r.text))));
   const run = async () => {
-    more.hidden = true;
+    more.hidden = retry.hidden = true;
     // 결과가 화면에 붙기 전에 시작하므로, 주소가 바뀌었는지로 떠났는지를 안다.
     const started = location.hash;
     const here = () => location.hash === started;
@@ -85,21 +94,28 @@ export async function searchView(query, scope = "") {
         searchTranslations(query, scope ? within.map((w) => w.slug) : null, limit + 1),
       ]);
       if (!here()) return;
-      const original = results[0].status === "fulfilled" ? results[0].value : [];
+      const originalResult = results[0].status === "fulfilled" ? results[0].value : null;
+      const original = originalResult?.rows ?? [];
       const translations = results[1].status === "fulfilled" ? results[1].value : [];
       renderRows(originalList, original, "original");
       renderRows(translationList, translations, "body");
       const originalRest = original.length > limit;
       const translationRest = translations.length > limit;
-      const failed = results.some((result) => result.status === "rejected");
-      status.textContent = `원문 ${Math.min(original.length, limit)}줄 · 번역 ${Math.min(translations.length, limit)}줄${failed ? " · 일부 검색을 완료하지 못했습니다" : ""}`;
+      const failures = [
+        !originalResult ? "원문 검색 실패" : originalResult.failed ? `원문 ${originalResult.failed}개 작품을 불러오지 못했습니다` : "",
+        results[1].status === "rejected" ? "번역 검색 실패" : "",
+      ].filter(Boolean);
+      status.textContent = [`원문 ${Math.min(original.length, limit)}줄 · 번역 ${Math.min(translations.length, limit)}줄`, ...failures].join(" · ");
       more.hidden = !(originalRest || translationRest);
+      retry.hidden = !failures.length;
     } catch (error) {
       status.textContent = `찾지 못했습니다: ${error.message}`;
+      retry.hidden = false;
     }
   };
   more.addEventListener("click", () => { limit += STEP; status.textContent = "찾는 중…"; run(); });
+  retry.addEventListener("click", () => { status.textContent = "찾는 중…"; run(); });
   run();
   return [...head, dictionary, h("h2", {}, "원문"), originalList,
-    h("h2", {}, "번역"), translationList, status, more];
+    h("h2", {}, "번역"), translationList, status, more, retry];
 }

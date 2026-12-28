@@ -73,7 +73,13 @@ export async function loadWork(slug, page) {
 export async function allRows(slug, { textOnly = false } = {}) {
   if (!db || (textOnly && !(await editedWorks()).has(slug))) {
     const safe = encodeURIComponent(slug);
-    const work = await cached(`data/${safe}.json`);
+    const path = `data/${safe}.json`;
+    // 원문은 필수 파일이다. 오류 응답을 null로 캐시하지 않아 다시 검색할 수 있게 한다.
+    const work = await cached(path, async () => {
+      const value = await json(path);
+      if (!Array.isArray(value?.passages)) throw new Error(`잘못된 원문 자료: ${path}`);
+      return value;
+    });
     if (textOnly) return { work, rows: work.passages };
     const drafts = await json(`data/drafts/${safe}.json`, {});
     return { work, rows: work.passages.map((p) => ({ ...p, rev: drafts[p.ref] ? { body: drafts[p.ref].text, is_ai: true } : null })) };
