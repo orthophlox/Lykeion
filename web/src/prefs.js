@@ -1,6 +1,7 @@
 // 읽기 설정 팝업: 보기 방식(줄(행) 단위·문단 단위), 글꼴, 줄 간격, 화면색. 선택은 이 브라우저에만 저장한다.
 // 실제 모양은 style.css의 data-font, data-leading 규칙이 정한다.
-import { h } from "./dom.js";
+import { h, rowLink } from "./dom.js";
+import { paragraphLink, readingReference } from "./reading-position.js";
 
 // [저장하는 값, 화면에 보이는 이름]. 첫 항목이 아니라 DEFAULT가 기본값이다.
 const CHOICES = {
@@ -17,11 +18,25 @@ const apply = (name, value) => { document.documentElement.dataset[name] = value;
 
 // 지금 보는 작품의 보기 방식 고르기. 작품 화면이 아니면 비워 둔다.
 function viewChoice(dialog) {
-  const [, mode, slug] = location.hash.match(/^#\/(w|read)\/([^/]+)/) ?? [];
-  if (!slug) return [];
+  const [, mode, encoded, at] = location.hash.match(/^#\/(w|read)\/([^/]+)(?:\/at\/([^/]+))?/) ?? [];
+  if (!encoded) return [];
+  let slug, anchor;
+  try { slug = decodeURIComponent(encoded); anchor = at ? decodeURIComponent(at) : null; }
+  catch { return []; }
+  const currentRef = () => {
+    const root = document.querySelector(mode === "w" ? ".rows[data-slug]" : ".flow[data-slug]");
+    if (root?.dataset.slug !== slug) return anchor;
+    return readingReference(root.querySelectorAll(mode === "w" ? "article[data-ref]" : "section[data-ref]"),
+      window.innerHeight, window.scrollY <= (document.querySelector("header")?.offsetHeight ?? 40));
+  };
   const pick = (target, label) => h("button", {
     type: "button", "aria-pressed": String(mode === target),
-    onclick: () => { dialog.close(); if (mode !== target) location.hash = `#/${target}/${slug}`; },
+    onclick: () => {
+      const ref = currentRef();
+      dialog.close();
+      if (mode !== target) location.hash = target === "read" ? paragraphLink(slug, ref)
+        : ref ? rowLink(slug, ref) : `#/w/${encodeURIComponent(slug)}`;
+    },
   }, label);
   return [h("legend", {}, "보기 방식"), h("div", { class: "seg" }, pick("w", "줄(행) 단위"), pick("read", "문단 단위"))];
 }

@@ -274,7 +274,7 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 .usages { max-height:16rem; overflow-y:auto; }
 @media (max-width:48rem) {
   .comments { grid-column:1; }
-  .side { flex-direction:row; gap:.6rem; }
+  .side { flex-direction:row; flex-wrap:wrap; gap:.6rem; }
   .bulk-row { grid-template-columns:1fr; gap:.2rem; }
   /* 단어 분석 창은 아래에서 올라온다. 본문을 보면서 읽을 수 있다. */
   #lexicon { top:auto; width:100%; max-height:65vh; border-left:0; border-top:1px solid var(--line); border-radius:1rem 1rem 0 0; box-shadow:0 -.5rem 1.5rem rgba(0,0,0,.2); }
@@ -289,6 +289,8 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 
 /* 문단 단위 보기, 주석·번역안, 알림 */
 .flow { max-width:42rem; margin:0 auto; }
+.flow > section.target { box-shadow:inset 3px 0 0 var(--accent); padding-inline-start:.75rem; scroll-margin-top:1rem; }
+.flow > section.target:focus-visible { outline:2px solid var(--accent); outline-offset:.25rem; }
 .flow h2 { font-size:.95rem; color:var(--muted); margin:1.6rem 0 .2rem; }
 .flow p { margin:.2rem 0; }
 .flow .original { display:none; color:var(--muted); }

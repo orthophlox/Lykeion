@@ -9,6 +9,7 @@ import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
 import { canMark, starButton } from "./marks.js";
 import { orderedSections, tocBox } from "./sections.js";
+import { paragraphLink } from "./reading-position.js";
 import { speakerName } from "./speakers.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
@@ -60,7 +61,9 @@ export async function workView(slug, page, at) {
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {
-      side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
+      side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
+        h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
+        talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
       original: h("div", {}, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render, speakerAt(p)),
     };

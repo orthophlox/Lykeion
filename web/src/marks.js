@@ -4,18 +4,19 @@ import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
 import { loadMarkList } from "./marks-list.js";
+import { readingReference } from "./reading-position.js";
 
 const PLACE = "lyceum.place";
 
-// 작품 화면(.rows[data-slug])을 내려 읽으면 맨 위에 보이는 줄을 기억한다.
+// 행·문단 화면을 내려 읽으면 현재 보이는 줄을 같은 저장 형식으로 기억한다.
 let timer = 0;
 window.addEventListener("scroll", () => {
   clearTimeout(timer);
   timer = setTimeout(() => {
-    const list = document.querySelector(".rows[data-slug]");
+    const list = document.querySelector(".rows[data-slug], .flow[data-slug]");
     if (!list || window.scrollY === 0) return;
-    const row = [...list.querySelectorAll("article[data-ref]")].find((a) => a.getBoundingClientRect().bottom > 40);
-    if (row) localStorage.setItem(PLACE, JSON.stringify({ slug: list.dataset.slug, ref: row.dataset.ref }));
+    const ref = readingReference(list.querySelectorAll("article[data-ref], section[data-ref]"), window.innerHeight);
+    if (ref) try { localStorage.setItem(PLACE, JSON.stringify({ slug: list.dataset.slug, ref })); } catch { /* 저장소가 막혀도 읽기는 계속한다. */ }
   }, 300);
 }, { passive: true });
 
