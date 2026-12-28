@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -23,6 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --require-hashes -r pipeline/requirements.txt
+      - run: python -m py_compile .github/scripts/pr_review.py
       - run: python -m unittest discover tests
       - run: tests/run_schema_test.sh
         env:

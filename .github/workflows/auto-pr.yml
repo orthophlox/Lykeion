@@ -1,0 +1,63 @@
+name: Draft pull request automation
+
+on:
+  push:
+    branches:
+      - "feat/**"
+      - "fix/**"
+      - "refactor/**"
+      - "docs/**"
+      - "test/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: draft-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  create-draft-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Create draft PR unless one already exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          existing="$(gh pr list --repo "$GH_REPO" --state open --head "$BRANCH_NAME" --json number --jq '.[0].number // empty')"
+          if [[ -n "$existing" ]]; then
+            pr_number="$existing"
+            echo "An open pull request already exists: #$pr_number"
+          else
+            title="$(git log -1 --format=%s)"
+            if [[ -z "$title" ]]; then
+              title="Changes from $BRANCH_NAME"
+            fi
+            gh pr create \
+              --repo "$GH_REPO" \
+              --base main \
+              --head "$BRANCH_NAME" \
+              --draft \
+              --title "$title" \
+              --body-file .github/PULL_REQUEST_TEMPLATE.md
+            pr_number="$(gh pr view "$BRANCH_NAME" --repo "$GH_REPO" --json number --jq .number)"
+          fi
+
+          # GITHUB_TOKEN does not automatically trigger pull_request workflows.
+          # Dispatch both workflows explicitly so the branch commit gets checks and a review.
+          gh workflow run ci.yml --repo "$GH_REPO" --ref "$BRANCH_NAME" \
+            || echo "::warning::CI dispatch was unavailable; check the PR after this workflow is merged."
+          gh workflow run automated-review.yml --repo "$GH_REPO" --ref main \
+            --field pr_number="$pr_number" \
+            || echo "::warning::Automated review dispatch was unavailable; review starts after setup is merged."
