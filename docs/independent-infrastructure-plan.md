@@ -4,6 +4,8 @@
 
 **Supabase를 계속 사용한다.** PostgreSQL, Supabase Auth, RPC/RLS, Storage와 운영 데이터를 다른 서비스로 옮기지 않는다. GitHub는 소스 관리 및 CI에 사용하고, 웹사이트 호스팅만 GitHub Pages에서 별도 Cloudflare Workers 정적 자산 배포로 분리하는 것을 준비한다.
 
+최종 서비스 도메인은 사용자가 확정한 **https://exarchivo.com** (루트 도메인)이다. 기존 블로그를 교체할 계획이지만, 블로그 백업·DNS 기록 보존·미리보기 검증 및 별도 전환 승인 전에는 기존 블로그를 중단하지 않는다.
+
 ## 두 개발 트랙
 
 1. **기능 개선:** 기존 Supabase 기반 사용자·관리자 화면의 편의성, 학술적인 디자인, 접근성, 안정성과 테스트를 개선한다.
