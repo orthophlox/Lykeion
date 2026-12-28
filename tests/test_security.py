@@ -32,6 +32,8 @@ class SecurityRules(unittest.TestCase):
         self.assertIn("workflow_dispatch:", auto_merge)
         self.assertIn("pull_request_target:", auto_merge)
         self.assertIn('pending="$(jq', auto_merge)
+        self.assertIn('has_test="$(jq', auto_merge)
+        self.assertIn('has_lexicon="$(jq', auto_merge)
         self.assertIn('if [[ "$pending" -eq 0 ]]', auto_merge)
         self.assertIn('sha="$HEAD_SHA"', auto_merge)
         self.assertIn("CHANGES_REQUESTED", auto_merge)
