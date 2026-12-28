@@ -22,10 +22,11 @@ const rows = [
     rev: { body: "AI 초벌", is_ai: true, reviewed_at: null },
   },
   { ref: "1#3", seq: 3, speaker: "", text: "ἀγαθόν", rev: null },
+  { ref: "1#4", seq: 4, speaker: "", text: "δίκαιον", rev: { body: "사람이 쓴 번역", is_ai: false, reviewed_at: null } },
 ];
 
 const passages = structuredPassages(rows);
-assert.deepEqual(passages.map((row) => row.translation_status), ["reviewed", "ai_draft", "untranslated"]);
+assert.deepEqual(passages.map((row) => row.translation_status), ["reviewed", "ai_draft", "untranslated", "unreviewed"]);
 assert.equal(passages[0].original, "λόγος");
 assert.equal(passages[1].speaker, "SOCRATES");
 
