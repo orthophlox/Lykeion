@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const modules = Object.fromEntries(await Promise.all(
-  ["marks.js", "marks-list.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
+  ["marks.js", "marks-list.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
     [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])
 ));
 modules["data.js"] = `
@@ -28,6 +28,13 @@ export const setMark = async (mark, on, memo) => {
   localStorage.setItem(key, JSON.stringify(on ? [{...mark, memo}, ...rest] : rest));
 };`;
 
+// 모의 페이지에 빠진 ES 모듈이 있으면 30초 뒤 화면 타임아웃이 아니라 원인을 바로 보고한다.
+for (const [name, source] of Object.entries(modules)) {
+  for (const [, dependency] of source.matchAll(/from\s+["']\.\/([^"']+)["']/g)) {
+    assert.ok(Object.hasOwn(modules, dependency), `${name}: missing fixture module ${dependency}`);
+  }
+}
+
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 700 } });
@@ -36,6 +43,7 @@ try {
   await page.route("http://marks.test/**", async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1);
     if (Object.hasOwn(modules, path)) return route.fulfill({ contentType: "text/javascript", body: modules[path] });
+    if (path.endsWith(".js")) return route.fulfill({ status: 404, contentType: "text/plain", body: `Missing fixture module: ${path}` });
     return route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
       <body><script type="module">
       import { marksView } from "./marks.js";

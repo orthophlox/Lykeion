@@ -59,7 +59,7 @@ function route() {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
   if (name === "work" && first) return overviewView(decode(first));
-  if (name === "read" && first) return flowView(decode(first));
+  if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");
   if (name === "terms") return glossaryView(decode(first));
   if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
   if (name === "catalog") return catalogView();
@@ -95,7 +95,10 @@ async function render() {
     if (shown !== location.hash) {
       shown = location.hash;
       const target = app.querySelector(".target");
-      if (target) target.scrollIntoView({ block: "center" });
+      if (target?.matches(".flow > section")) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      } else if (target) target.scrollIntoView({ block: "center" });
       else window.scrollTo(0, 0);
     }
   } catch (error) {
@@ -114,8 +117,8 @@ async function render() {
 const HOME_TITLE = document.title;
 function setTitle() {
   const heading = location.hash.split("/")[1] ? app.querySelector("h1")?.textContent : "";
-  const row = app.querySelector(".line.target") ?? app.querySelector(".rows[data-slug] article");
-  const ref = row ? ` ${row.dataset.ref.split("#")[0]}` : "";
+  const row = app.querySelector(".line.target, .flow > section.target") ?? app.querySelector(".rows[data-slug] article");
+  const ref = row ? ` ${(row.dataset.anchorRef ?? row.dataset.ref).split("#")[0]}` : "";
   document.title = heading ? `${heading}${ref} — Lykeion` : HOME_TITLE;
 }
 
