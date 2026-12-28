@@ -2,7 +2,7 @@
 
 ## 자동 PR 생성
 
-`feat/*`, `fix/*`, `refactor/*`, `docs/*`, `test/*` 브랜치에 커밋을 푸시하면 `.github/workflows/auto-pr.yml`이 같은 브랜치의 Draft PR을 생성합니다. 이미 열린 PR이 있으면 중복 생성하지 않습니다. PR은 항상 `main`을 대상으로 합니다.
+`feat/*`, `fix/*`, `refactor/*`, `docs/*`, `test/*` 브랜치에 커밋을 푸시하면 `.github/workflows/auto-pr.yml`이 같은 브랜치의 Draft PR을 생성합니다. 이미 열린 PR이 있으면 중복 생성하지 않습니다. PR은 항상 `main`을 대상으로 합니다. 자동 PR 생성 뒤에는 GitHub 토큰으로 인해 생략될 수 있는 기본 PR 이벤트를 보완하기 위해 CI와 리뷰를 `workflow_dispatch`로 별도 실행합니다.
 
 ## 자동 리뷰
 
