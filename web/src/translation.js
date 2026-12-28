@@ -61,8 +61,13 @@ export function translationView(passage, refresh, speaker = "") {
     notes.value = draft?.notes ?? initial?.notes ?? "";
     reason.value = draft?.comment ?? comment;
     // 글을 쓰기 시작한 때의 판. 그 뒤에 남이 고쳤으면 알려 준다.
-    const base = draft ? draft.base : passage.current_revision_id;
+    let base = draft ? draft.base : passage.current_revision_id;
     const keep = () => writeDraft(passage.id, { body: body.value, notes: notes.value, comment: reason.value, base });
+    const conflict = base !== passage.current_revision_id
+      ? h("div", { class: "error", role: "alert" },
+        h("p", {}, `편집을 시작한 뒤 다른 사람이 번역을 수정했습니다. 최신 판: ${passage.rev?.body ?? "(없음)"}`),
+        h("button", { type: "button", onclick: () => { base = passage.current_revision_id; keep(); conflict.remove(); } }, "최신 판을 기준으로 계속 편집"))
+      : null;
     const submit = h("button", { type: "submit" }, "저장");
     let open = true;
     const close = () => { if (open) { open = false; state.dirty--; } };
@@ -74,7 +79,8 @@ export function translationView(passage, refresh, speaker = "") {
         event.preventDefault();
         submit.disabled = true;
         try {
-          await save(passage.id, passage.current_revision_id, { body: body.value, notes: notes.value, comment: reason.value });
+          // 저장 시작 시점의 기준 판을 전송해 DB의 낙관적 동시성 검사를 적용한다.
+          await save(passage.id, base, { body: body.value, notes: notes.value, comment: reason.value });
           dropDraft(passage.id);
           body.defaultValue = body.value;
           notes.defaultValue = notes.value;
@@ -87,7 +93,7 @@ export function translationView(passage, refresh, speaker = "") {
       },
     },
       draft && h("p", { class: "notes", role: "status" }, "저장하지 않았던 글을 되살렸습니다."),
-      base !== passage.current_revision_id && h("p", { class: "error" }, `그사이 다른 사람이 고쳤습니다. 지금 번역: ${passage.rev?.body ?? "(없음)"}`),
+      conflict,
       h("label", {}, "번역", body), h("label", {}, "주석", notes), reason,
       h("div", { class: "meta" }, submit, h("button", { type: "button", onclick: () => { dropDraft(passage.id); close(); show(); } }, "취소"),
         h("small", {}, "Ctrl+Enter로 저장"))));
