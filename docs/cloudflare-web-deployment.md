@@ -71,3 +71,17 @@ R2 public access는 기본 비활성이다. 운영 공개와 custom domain 설�
 3. 별도 승인 뒤 비운 preview bucket에 복사하고 파일을 공개하지 않은 상태에서 검증한다.
 4. 공개 URL/CORS/캐시를 승인 후 시험하고 브라우저 동작을 확인한다.
 5. 앱 전환 후에도 기존 정적 호스팅을 유지한다. 충분한 관찰 기간과 명시적 승인 없이 원본이나 GitHub Pages 자료를 삭제하지 않는다.
+
+
+## SHA-256 manifest 도구 (로컬 검증만)
+
+`web/scripts/r2-manifest.mjs`는 공개 파일 디렉터리의 경로·크기·SHA-256 목록을 deterministic JSON으로 작성하거나 현재 파일과 비교한다. R2 API/계정에 연결하지 않고 업로드·삭제도 하지 않는다. manifest는 대상 공개 디렉터리 바깥 경로에 저장해야 하며, 기존 파일을 덮어쓰지 않는다. 환경 변수 파일과 심볼릭 링크가 발견되면 중단한다.
+
+```bash
+cd web
+node --test tests/r2-manifest.test.mjs
+node scripts/r2-manifest.mjs write public/data /tmp/lykeion-public-data-manifest.json
+node scripts/r2-manifest.mjs verify public/data /tmp/lykeion-public-data-manifest.json
+```
+
+압축 사전은 배포 때 생성되므로 실제 전체 후보를 측정하려면 `web/dist/data`에 포함한 빌드 산출물로 실행한다. 테스트는 fixture 파일만 사용한다. 해시 일치는 업로드 대상의 내용 동일성을 검증할 때 사용할 수 있지만 공개 접근 제어, MIME/CORS, 캐시 또는 서비스 동작을 보장하지 않는다.
