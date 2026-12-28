@@ -62,36 +62,44 @@ export async function searchView(query, scope = "") {
       (error) => dictionary.replaceChildren(h("p", { class: "error" }, `사전을 읽지 못했습니다: ${error.message}`)));
   }
 
-  const korean = /[가-힣]/.test(query);
   const status = h("p", { class: "lead", role: "status" }, "찾는 중…");
-  const list = h("ul", { class: "recent" });
+  const originalList = h("ul", { class: "recent" });
+  const translationList = h("ul", { class: "recent" });
   const more = h("button", { type: "button", hidden: true }, "더 보기");
   let limit = STEP;
+  const renderRows = (list, rows, className) => list.replaceChildren(...rows.slice(0, limit).map((r) => h("li", {},
+    h("a", { href: rowLink(r.slug, r.ref) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
+    h("p", { class: className }, r.text))));
   const run = async () => {
     more.hidden = true;
     // 결과가 화면에 붙기 전에 시작하므로, 주소가 바뀌었는지로 떠났는지를 안다.
     const started = location.hash;
     const here = () => location.hash === started;
     try {
-      // 하나 더 받아 뒤에 결과가 더 있는지 안다.
-      const rows = korean
-        ? await searchTranslations(query, scope ? within.map((w) => w.slug) : null, limit + 1)
-        : await searchOriginal(query, within, limit + 1, (done) => {
-          if (here()) status.textContent = `찾는 중… ${done}/${within.length}개 작품`;
+      // 원문과 번역을 함께 검색한다. 한쪽 검색 실패가 다른 쪽 결과를 가리지 않게 한다.
+      const results = await Promise.allSettled([
+        searchOriginal(query, within, limit + 1, (done) => {
+          if (here()) status.textContent = `원문 검색 중… ${done}/${within.length}개 작품`;
           return here();
-        });
+        }),
+        searchTranslations(query, scope ? within.map((w) => w.slug) : null, limit + 1),
+      ]);
       if (!here()) return;
-      const rest = rows.length > limit;
-      status.textContent = `${korean ? "번역" : "원문"}에서 ${Math.min(rows.length, limit)}줄${rest ? " (더 있음)" : ""}`;
-      list.replaceChildren(...rows.slice(0, limit).map((r) => h("li", {},
-        h("a", { href: rowLink(r.slug, r.ref) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
-        h("p", { class: korean ? "body" : "original" }, r.text))));
-      more.hidden = !rest;
+      const original = results[0].status === "fulfilled" ? results[0].value : [];
+      const translations = results[1].status === "fulfilled" ? results[1].value : [];
+      renderRows(originalList, original, "original");
+      renderRows(translationList, translations, "body");
+      const originalRest = original.length > limit;
+      const translationRest = translations.length > limit;
+      const failed = results.some((result) => result.status === "rejected");
+      status.textContent = `원문 ${Math.min(original.length, limit)}줄 · 번역 ${Math.min(translations.length, limit)}줄${failed ? " · 일부 검색을 완료하지 못했습니다" : ""}`;
+      more.hidden = !(originalRest || translationRest);
     } catch (error) {
       status.textContent = `찾지 못했습니다: ${error.message}`;
     }
   };
   more.addEventListener("click", () => { limit += STEP; status.textContent = "찾는 중…"; run(); });
   run();
-  return [...head, dictionary, h("h2", {}, "본문"), status, list, more];
+  return [...head, dictionary, h("h2", {}, "원문"), originalList,
+    h("h2", {}, "번역"), translationList, status, more];
 }

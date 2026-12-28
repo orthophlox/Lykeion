@@ -74,9 +74,9 @@ async function readOnly(browser, base) {
   assert.ok(textAfter > text, "글자 크기·줄 간격이 본문에 적용되지 않았다");
 
   await page.goto(`${base}#/search/${encodeURIComponent("σωφροσυνη")}`);
-  await page.getByText(/원문에서 100줄/).waitFor({ timeout: 60000 });
+  await page.getByText(/원문 100줄 · 번역/).waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "더 보기" }).click();
-  await page.getByText(/원문에서 200줄/).waitFor({ timeout: 60000 });
+  await page.getByText(/원문 200줄 · 번역/).waitFor({ timeout: 60000 });
 
   await page.goto(`${base}#/w/no-such-work`);
   await page.getByText("없는 작품입니다").first().waitFor();
@@ -196,6 +196,26 @@ async function catalogHome(browser, base) {
   await page.close();
 }
 
+
+async function mobileTranslationEditor(browser, base) {
+  const { page } = await reviewer(browser, base, "light", { withProposal: true });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`${base}#/w/plato-crito`);
+  const first = page.locator("article.line").first();
+  await first.getByRole("button", { name: "수정" }).click();
+  const fields = await first.locator(".translation form textarea").evaluateAll((nodes) =>
+    nodes.map((node) => ({ width: node.getBoundingClientRect().width,
+      parentWidth: node.parentElement.getBoundingClientRect().width,
+      minHeight: parseFloat(getComputedStyle(node).minHeight) })));
+  assert.equal(fields.length, 2, "번역문과 주석 입력란이 모두 보여야 한다");
+  assert.ok(fields.every((field) => field.width > 250), "모바일 입력란이 충분히 넓지 않다");
+  assert.ok(fields.every((field) => field.width <= field.parentWidth), "입력란이 라벨 영역을 넘는다");
+  assert.ok(fields[0].minHeight >= 90, "번역문 입력란의 높이가 부족하다");
+  assert.ok(fields[1].minHeight >= 70, "주석 입력란의 높이가 부족하다");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 async function reviewerTools(browser, base, colorScheme) {
   const { page, calls, dialogs } = await reviewer(browser, base, colorScheme);
   await page.goto(`${base}#/w/plato-crito`);
@@ -261,6 +281,7 @@ try {
   await readOnly(browser, plain.base);
   await catalogHome(browser, mocked.base);
   await proposalComparison(browser, mocked.base);
+  await mobileTranslationEditor(browser, mocked.base);
   for (const scheme of ["light", "dark"]) await reviewerTools(browser, mocked.base, scheme);
   console.log("SMOKE TESTS PASSED");
 } finally {

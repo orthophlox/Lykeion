@@ -39,7 +39,7 @@
 - 북마크 및 개인 메모는 사용자 계정 매핑과 개인정보 정책을 확인한 후 이전
 - 신고·관리자 운영 기록은 접근 범위를 유지하고 별도 검증
 
-revision은 append-only로 유지한다. 데이터 이전 과정에서 ID를 새로 발급하거나 과거 판을 합쳐서는 안 된다. 기존 계정 UUID와 신규 OAuth subject의 매핑은 명시적인 매핑 테이블로 관리한다.
+revision은 append-only로 유지한다. 데이터 이전 과정에서 ID를 새로 발급하거나 과거 판을 합쳐서는 안 된다. 기존 계정 UUID와 신규 OAuth subject의 매핑은 명시적인 매핑 테이블로 관리한다. 기존 스키마는 탈퇴 시 이력을 보존하기 위해 `profiles`의 `auth.users` 외래 키를 제거한 상태다.
 
 ## 마이그레이션 도구 설계
 
@@ -55,7 +55,7 @@ revision은 append-only로 유지한다. 데이터 이전 과정에서 ID를 새
 
 ## 단계별 진행
 
-1. Supabase SQL에서 테이블·뷰·함수·인덱스·제약조건·RLS 정책 목록을 완성한다.
+1. [기존 스키마 인벤토리](postgres-schema-inventory.md)를 기준으로 실제 PostgreSQL 카탈로그와 대조한다.
 2. Supabase 인증과 RLS에 의존하지 않는 독립 스키마 migration을 작성한다.
 3. 로컬 PostgreSQL에서 빈 DB 생성부터 migration 재실행까지 검증한다.
 4. staging DB에 익명화/복제 데이터를 적재하고 ID·참조·revision chain을 검증한다.
