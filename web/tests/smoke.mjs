@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 import { arrange, parseTags, tagCounts } from "../src/catalog.js";
-import { bibliographySmoke } from "./bibliography.mjs";
+import { bibliographySmoke, bibliographyRecoverySmoke } from "./bibliography.mjs";
 import { reviewQueueSmoke } from "./review-queue.mjs";
 
 // 작품 정리: 고친 이름과 순서가 먼저, 정하지 않은 것은 뒤에 원래 차례로.
@@ -411,6 +411,7 @@ try {
   await readOnly(browser, plain.base);
   await partialSearch(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
+  await bibliographyRecoverySmoke(browser, mocked.base, reviewer);
   await catalogHome(browser, mocked.base);
   await accountRolesSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);

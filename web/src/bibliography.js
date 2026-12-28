@@ -3,10 +3,11 @@
 // DB가 없거나 아직 올리지 않았으면 그 파일을 그대로 보여 준다.
 import {
   addResource, addResourceComment, db, hideResource, hideResourceComment,
-  listResourceComments, listResources, listWorks, readingList,
+  listPublicWorks, listResourceComments, listResources, listWorks, readingList,
 } from "./data.js";
 import { h, toast } from "./dom.js";
 import { resourceCitation, resourceMatches, resourceUrl } from "./resource-format.js";
+import { resolveResources } from "./resource-list.js";
 import { explain } from "./messages.js";
 import { can, state, when } from "./state.js";
 
@@ -23,11 +24,6 @@ const linkOf = (value) => {
   const url = resourceUrl(value);
   return url ? external(url.hostname, url.href) : null;
 };
-
-const fromFile = (list) => [
-  ...list.translations.map((t) => ({ ...t, kind: "translation", author: t.translator })),
-  ...list.further.map((f) => ({ ...f, kind: "further", grp: f.group, title: f.cite })),
-];
 
 function describe(r) {
   const link = linkOf(r.url);
@@ -51,7 +47,7 @@ const act = async (action, after) => {
 };
 
 // 항목 하나: 설명 + 댓글 + 지우기.
-function item(r, reload) {
+function item(r, reload, stored) {
   const copy = h("button", {
     type: "button", class: "talk", "aria-label": `서지 복사: ${r.title}`,
     onclick: async () => {
@@ -65,7 +61,7 @@ function item(r, reload) {
     },
   }, "서지 복사");
   const li = h("li", {}, describe(r), copy);
-  if (!r.id) return li;
+  if (!stored || !r.id) return li;
   if (r.added_by || r.added_name) li.append(h("p", { class: "notes" }, `${r.adder?.display_name ?? r.added_name ?? "이용자"}님이 추가 · 확인되지 않은 서지`));
   let count = r.talk?.[0]?.count ?? 0;
   let box = null;
@@ -138,16 +134,30 @@ function addForm(slug, kind, reload) {
 }
 
 export async function readingView(slug) {
-  const [works, list] = await Promise.all([listWorks(), readingList(slug)]);
-  const work = works.find((w) => w.slug === slug);
-  if (!work) return [h("h1", {}, "읽을거리"), h("p", {}, "없는 작품입니다.")];
+  const heading = h("h1", {}, "읽을거리");
   const body = h("div", {});
   const query = h("input", { type: "search", "aria-label": "참고문헌 검색", placeholder: "제목·저자·출판사·ISBN·메모 검색" });
   const status = h("p", { class: "notes", role: "status" });
+  const sourceStatus = h("p", { class: "notes", role: "status", hidden: true });
   const empty = h("p", { class: "notes" });
+  const retry = h("button", { type: "button", hidden: true, onclick: () => load() }, "참고문헌 다시 불러오기");
   let items = [];
+  let loading = false;
+  let incomplete = false;
+  let catalog = null;
+
+  async function readCatalog() {
+    try {
+      return { work: (await listWorks()).find(w => w.slug === slug), failed: false };
+    } catch {
+      // DB 전체가 응답하지 않아도 공개 작품 목록에서 제목을 확인한다.
+      const work = db ? await listPublicWorks().then(works => works.find(w => w.slug === slug)).catch(() => null) : null;
+      return { work, failed: true };
+    }
+  }
 
   function filter() {
+    if (loading || (catalog && !catalog.failed && !catalog.work)) return;
     let visible = 0;
     for (const { r, li } of items) {
       li.hidden = !resourceMatches(r, query.value);
@@ -158,18 +168,47 @@ export async function readingView(slug) {
     }
     status.textContent = `서지 ${items.length}개 중 ${visible}개 표시`;
     empty.hidden = visible > 0;
-    empty.textContent = items.length ? "검색 조건에 맞는 서지가 없습니다." : "아직 등록된 서지가 없습니다.";
+    empty.textContent = items.length ? "검색 조건에 맞는 서지가 없습니다."
+      : incomplete ? "현재 전체 서지 목록을 확인할 수 없습니다." : "아직 등록된 서지가 없습니다.";
   }
 
   query.addEventListener("input", filter);
 
   async function load() {
-    const stored = db ? await listResources(slug) : [];
-    const rows = stored.length > 0 ? stored : fromFile(list ?? { translations: [], further: [] });
-    const editor = db && state.user && can("resource");
+    if (loading) return;
+    loading = true;
+    retry.disabled = true;
+    body.setAttribute("aria-busy", "true");
+    status.textContent = "참고문헌을 불러오는 중입니다.";
+    empty.hidden = true;
+    sourceStatus.hidden = true;
+    body.replaceChildren();
     items = [];
+    catalog = !catalog || catalog.failed ? await readCatalog() : catalog;
+    heading.textContent = catalog.work ? `${catalog.work.title_ko} · 읽을거리` : `${slug} · 읽을거리`;
+    if (!catalog.failed && !catalog.work) {
+      heading.textContent = "읽을거리";
+      status.textContent = "없는 작품입니다.";
+      body.setAttribute("aria-busy", "false");
+      retry.hidden = true;
+      retry.disabled = false;
+      loading = false;
+      return;
+    }
+    const { rows, source, databaseFailed, fileFailed } = await resolveResources(db ? () => listResources(slug) : null, () => readingList(slug));
+    const notices = [];
+    if (catalog.failed) notices.push("작품 목록을 확인하지 못했습니다. 공개 작품 정보 또는 작품 식별자를 표시합니다.");
+    if (databaseFailed) notices.push(rows.length
+      ? "서지 데이터베이스를 불러오지 못했습니다. 기본 공개 서지(읽기 전용)를 표시합니다. 최신 추가·숨김 내역은 확인할 수 없습니다."
+      : "서지 데이터베이스를 불러오지 못했습니다.");
+    if (fileFailed) notices.push("기본 공개 서지 파일을 불러오지 못했습니다.");
+    incomplete = databaseFailed || fileFailed || catalog.failed;
+    sourceStatus.textContent = notices.join(" ");
+    sourceStatus.hidden = !notices.length;
+    retry.hidden = !notices.length;
+    const editor = db && !incomplete && state.user && can("resource");
     const ul = (rows) => h("ul", { class: "recent resource-list" }, rows.map((r) => {
-      const li = item(r, load);
+      const li = item(r, load, source === "database");
       items.push({ r, li });
       return li;
     }));
@@ -184,15 +223,18 @@ export async function readingView(slug) {
         const items = further.filter((r) => r.grp === group);
         return items.length > 0 ? h("section", { class: "resource-group" }, h("h3", {}, group), ul(items)) : "";
       }),
-      editor ? addForm(slug, "further", load) : h("p", { class: "notes" }, db ? "승인된 사용자는 항목을 추가하고 댓글을 달 수 있습니다." : ""));
+      editor ? addForm(slug, "further", load) : h("p", { class: "notes" }, db && !incomplete ? "승인된 사용자는 항목을 추가하고 댓글을 달 수 있습니다." : ""));
+    retry.disabled = false;
+    body.setAttribute("aria-busy", "false");
+    loading = false;
     filter();
   }
 
   await load();
   return [
     h("p", {}, h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 본문")),
-    h("h1", {}, `${work.title_ko} · 읽을거리`),
-    h("div", { class: "jump search" }, query), status, empty,
+    heading,
+    h("div", { class: "jump search" }, query, retry), sourceStatus, status, empty,
     body,
     h("p", { class: "notes" }, "기본 항목은 웹 검색으로 서지를 확인한 것입니다. 이용자가 추가한 항목은 확인되지 않았습니다. 목록이 전부는 아닙니다."),
   ];
