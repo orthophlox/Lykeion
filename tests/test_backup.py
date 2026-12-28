@@ -51,6 +51,15 @@ class BackupValidation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "current"):
                 verify_file(path)
 
+    def test_boolean_current_is_rejected_even_when_revision_one_exists(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write(directory)
+            data = json.loads(path.read_text(encoding="utf-8"))
+            data["passages"][0]["current"] = True
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "revision id"):
+                verify_file(path)
+
     def test_duplicate_passage_reference_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = self.write(directory)
