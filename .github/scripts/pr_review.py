@@ -10,8 +10,8 @@ MODEL = os.environ.get("OPENAI_REVIEW_MODEL") or "gpt-6.3-astra"
 MAX_DIFF = 60000
 
 SENSITIVE_FILE = re.compile(r"(^|/)(\.env(?:\.|$)|secrets?(?:\.|/)|credentials?(?:\.|/))|\.(?:pem|key|p12|pfx)$", re.I)
-SECRET = re.compile(r"(?i)(\b(?:api[_-]?key|client[_-]?secret|password|access[_-]?token|auth[_-]?token)\b\s*[:=]\s*)(['\"]?)[A-Za-z0-9_./+=:-]{8,}")
-TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\b")
+SECRET = re.compile(r"(?i)(\b(?:api[_-]?key|client[_-]?secret|password|access[_-]?token|auth[_-]?token)\b\s*[:=]\s*).+")
+TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[A-Z0-9]{16})\b")
 CHECKS = [
     (re.compile(r"\beval\s*\("), "eval() 동적 코드 실행"),
     (re.compile(r"\bnew Function\s*\("), "new Function() 동적 함수 생성"),
