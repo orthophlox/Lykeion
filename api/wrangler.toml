@@ -1,0 +1,6 @@
+name = "lykeion-api"
+main = "src/index.js"
+compatibility_date = "2026-12-28"
+
+[observability]
+enabled = true
