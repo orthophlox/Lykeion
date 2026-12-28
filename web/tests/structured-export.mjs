@@ -35,7 +35,7 @@ const json = JSON.parse(structuredJson(work, rows));
 assert.equal(json.format, "lykeion-passage-export");
 assert.equal(json.version, 1);
 assert.equal(json.work.slug, work.slug);
-assert.equal(json.passages.length, 3);
+assert.equal(json.passages.length, 5);
 assert.equal(json.passages[0].translation, '번역, "인용"\n둘째 줄');
 
 const csv = structuredCsv(work, rows);
