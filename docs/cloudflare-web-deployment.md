@@ -30,11 +30,16 @@ python pipeline/lexicon.py
 cd web
 npm run build
 node scripts/check-static-assets.mjs --require-lexicon
+manifest_dir="$(mktemp -d)"
+node scripts/r2-manifest.mjs write public/data "$manifest_dir/data-manifest.json"
+node scripts/r2-manifest.mjs verify dist/data "$manifest_dir/data-manifest.json"
 ```
 
 이 검사가 실패하면 파일을 누락시켜 맞추거나 유료 서비스에 가입하지 않는다. 큰 파일·많은 shard를 확인하여 기존 기능을 보존하는 자산 구조를 검토하고 사용자에게 선택지를 보고한다.
 
-현재 추가된 CI는 Node 단위 테스트와 **사전 생성 전** Vite 빌드 한도 검사를 한다. 전체 사전 포함 실배포 가능성, Wrangler 실행 동등성 및 Cloudflare 실제 배포는 아직 확인하지 않았다.
+후보 CI(`Web hosting preflight`)는 Pages와 동일한 전체 사전 생성 절차를 사용한다. `LYKEION_LEX_SLUGS`를 비워 표본 한 작품만 생성하는 일반 CI와 구분한다. 전체 Vite 빌드에서 `--require-lexicon` 검사는 작품 목록의 각 원문, 형태 분석, 문맥 분석 경로와 언어별 용례·사전 shard의 존재 및 비어 있지 않은 파일을 확인한다. 추가로 원본 `public/data`와 `dist/data`의 모든 상대 경로·크기·SHA-256을 비교하므로 원문 및 일부 shard 누락/변경도 실패한다.
+
+전체 생성/빌드 결과의 CI 성공을 확인하기 전에는 한도 충족을 확정하지 않는다. 이 검사는 운영 비밀값 없이 기본 빌드로 실행하며 실제 Wrangler 라우팅, 로그인, Cloudflare 배포까지 보장하지 않는다.
 
 ## Supabase 설정
 
