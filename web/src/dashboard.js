@@ -28,17 +28,17 @@ export async function dashboardView() {
   const reviewed = stats.reduce((sum, row) => sum + Number(row.reviewed || 0), 0);
   const active = works.map((work) => ({ ...work, ...(bySlug.get(work.slug) ?? {}) }))
     .filter((work) => Number(work.translated || 0) > 0)
-    .sort((a, b) => percent(b.translated, b.total) - percent(a.translated, a.total))
-    .slice(0, 5);
+    .sort((a, b) => percent(b.translated, b.total) - percent(a.translated, a.total));
+  const featured = active.slice(0, 5);
   const section = (title, description, children) => h("section", { class: "dash-section" },
     h("div", { class: "dash-section-head" }, h("h2", {}, title), h("p", {}, description)), children);
   const cards = h("div", { class: "dash-grid" },
     metric("수록 작품", works.length, "그리스어 · 라틴어 원전", "#/"),
     metric("전체 번역", translated, `전체 ${number(total)}행 중 ${percent(translated, total)}%`, "#/review"),
     metric("검토 완료", reviewed, "검토를 마친 번역 행", "#/review"),
-    metric("번역 진행 작품", active.length, "번역이 시작된 작품 상위 5편", "#/"));
-  const recent = active.length
-    ? h("ol", { class: "dash-works" }, active.map((work) => {
+    metric("번역 진행 작품", active.length, "번역이 시작된 작품", "#/"));
+  const recent = featured.length
+    ? h("ol", { class: "dash-works" }, featured.map((work) => {
       const done = Number(work.translated || 0);
       const all = Number(work.total || 0);
       const ratio = percent(done, all);
