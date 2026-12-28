@@ -51,6 +51,8 @@ export function translationView(passage, refresh, speaker = "") {
 
   // draft: 보관해 둔 저장 전 글 (drafts.js).
   function edit(initial = passage.rev, comment = "", draft = null) {
+    if (!state.user || !canEdit() || box.querySelector("form")) return;
+    const owner = state.user.id;
     const body = h("textarea", { rows: 3, required: true, "aria-label": "번역문" });
     const notes = h("textarea", { rows: 2, "aria-label": "주석" });
     const reason = h("input", { maxlength: 500, placeholder: "무엇을 왜 고쳤는지 (선택)", "aria-label": "수정 이유" });
@@ -62,41 +64,104 @@ export function translationView(passage, refresh, speaker = "") {
     reason.value = draft?.comment ?? comment;
     // 글을 쓰기 시작한 때의 판. 그 뒤에 남이 고쳤으면 알려 준다.
     let base = draft ? draft.base : passage.current_revision_id;
-    const keep = () => writeDraft(passage.id, { body: body.value, notes: notes.value, comment: reason.value, base });
+    const snapshot = () => ({ body: body.value, notes: notes.value, comment: reason.value, base });
+    const sameAccount = () => state.user?.id === owner;
+    const keep = () => { if (sameAccount()) writeDraft(passage.id, snapshot(), owner); };
+    let saving = false;
+    let saved = false;
     const conflict = base !== passage.current_revision_id
       ? h("div", { class: "error", role: "alert" },
         h("p", {}, `편집을 시작한 뒤 다른 사람이 번역을 수정했습니다. 최신 판: ${passage.rev?.body ?? "(없음)"}`),
-        h("button", { type: "button", onclick: () => { base = passage.current_revision_id; keep(); conflict.remove(); } }, "최신 판을 기준으로 계속 편집"))
+        h("button", { type: "button", onclick: () => {
+          if (saving || saved || !sameAccount()) return;
+          base = passage.current_revision_id; keep(); conflict.remove();
+        } }, "최신 판을 기준으로 계속 편집"))
       : null;
     const submit = h("button", { type: "submit" }, "저장");
+    const status = h("p", { class: "notes", role: "status" });
     let open = true;
-    const close = () => { if (open) { open = false; state.dirty--; } };
+    const close = () => {
+      if (!open) return;
+      open = false;
+      if (form.isConnected) state.dirty = Math.max(0, state.dirty - 1);
+    };
+    const cancel = h("button", { type: "button", onclick: async () => {
+      if (saving || saved) return;
+      if (sameAccount()) dropDraft(passage.id, owner, snapshot());
+      close();
+      if (sameAccount()) show(); else await refresh();
+    } }, "취소");
+    const reload = h("button", { type: "button", hidden: true, onclick: async () => {
+      if (reload.disabled) return;
+      reload.disabled = true;
+      try { await refresh(); }
+      catch (error) { status.textContent = explain(error, "저장은 완료되었으나 화면 갱신 실패"); }
+      finally { reload.disabled = false; }
+    } }, "화면 새로고침");
+    const setSaving = (busy) => {
+      saving = busy;
+      form.setAttribute("aria-busy", String(busy));
+      for (const control of [body, notes, reason, submit, cancel, conflict?.querySelector("button")].filter(Boolean)) {
+        control.disabled = busy || saved;
+      }
+    };
     state.dirty++;
-    box.replaceChildren(h("form", {
+    const form = h("form", {
       oninput: keep,
       onkeydown: submitOnCtrlEnter,
       onsubmit: async (event) => {
         event.preventDefault();
-        submit.disabled = true;
+        if (saving || saved) return; // Ctrl+Enter나 반복 제출은 한 번만 처리한다.
+        if (!sameAccount() || !canEdit()) {
+          status.textContent = "로그인 계정 또는 편집 권한이 변경되었습니다. 다시 확인해 주세요.";
+          return;
+        }
+        const submitted = snapshot();
+        if (!submitted.body.trim()) {
+          status.textContent = "번역문이 비어 있습니다.";
+          return;
+        }
+        // 요청 전에도 임시 보관해 실패하거나 화면을 떠나더라도 입력을 되살릴 수 있다.
+        writeDraft(passage.id, submitted, owner);
+        setSaving(true);
+        status.textContent = "저장 중…";
+        let revision;
         try {
-          // 저장 시작 시점의 기준 판을 전송해 DB의 낙관적 동시성 검사를 적용한다.
-          await save(passage.id, base, { body: body.value, notes: notes.value, comment: reason.value });
-          dropDraft(passage.id);
-          body.defaultValue = body.value;
-          notes.defaultValue = notes.value;
-          close();
-          await refresh();
+          const { base: submittedBase, ...payload } = submitted;
+          revision = await save(passage.id, submittedBase, payload);
         } catch (error) {
-          alert(explain(error, "저장 실패"));
-          submit.disabled = false;
+          status.textContent = explain(error, "저장 실패");
+          setSaving(false);
+          return;
+        }
+        dropDraft(passage.id, owner, submitted);
+        if (!form.isConnected) return; // 다른 화면의 편집 상태와 갱신을 건드리지 않는다.
+        const newer = [body.value, notes.value, reason.value].some((value, i) => value !== [submitted.body, submitted.notes, submitted.comment][i]);
+        body.defaultValue = submitted.body;
+        notes.defaultValue = submitted.notes;
+        if (newer && sameAccount()) {
+          base = revision;
+          keep();
+          status.textContent = "이전 입력을 저장했습니다. 새로 바꾼 내용은 아직 저장되지 않았습니다.";
+          setSaving(false);
+          return;
+        }
+        saved = true;
+        close();
+        setSaving(false);
+        status.textContent = "저장했습니다.";
+        try { await refresh(); }
+        catch (error) {
+          status.textContent = explain(error, "저장은 완료되었으나 화면 갱신 실패");
+          reload.hidden = false;
         }
       },
     },
       draft && h("p", { class: "notes", role: "status" }, "저장하지 않았던 글을 되살렸습니다."),
       conflict,
-      h("label", {}, "번역", body), h("label", {}, "주석", notes), reason,
-      h("div", { class: "meta" }, submit, h("button", { type: "button", onclick: () => { dropDraft(passage.id); close(); show(); } }, "취소"),
-        h("small", {}, "Ctrl+Enter로 저장"))));
+      h("label", {}, "번역", body), h("label", {}, "주석", notes), reason, status,
+      h("div", { class: "meta" }, submit, cancel, reload, h("small", {}, "Ctrl+Enter로 저장")));
+    box.replaceChildren(form);
     if (draft) keep();
   }
 
@@ -113,6 +178,7 @@ export function translationView(passage, refresh, speaker = "") {
   async function showHistory() {
     try {
       const revisions = await history(passage.id);
+      if (box.querySelector("form")) return;
       box.replaceChildren(
         h("button", { onclick: show }, "← 현재 번역"),
         h("ol", { class: "history" }, revisions.map((rev, i) => {
@@ -139,7 +205,12 @@ export function translationView(passage, refresh, speaker = "") {
   show();
   // 보관해 둔 글이 있으면 화면에 붙은 뒤 편집 칸을 다시 연다.
   if (db && state.user && canEdit() && readDraft(passage.id)) {
-    setTimeout(() => { if (box.isConnected) edit(passage.rev, "", readDraft(passage.id)); });
+    const owner = state.user.id;
+    setTimeout(() => {
+      if (!box.isConnected || state.user?.id !== owner) return;
+      const draft = readDraft(passage.id, owner);
+      if (draft) edit(passage.rev, "", draft);
+    });
   }
   return box;
 }
