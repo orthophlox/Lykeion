@@ -100,7 +100,7 @@ async function readOnly(browser, base) {
   }
   // 관리자 권한표: 좁은 화면에서는 표 전체가 페이지를 밀지 않고 표 내부에서 가로로 이동한다.
   await page.setViewportSize({ width: 360, height: 700 });
-  await page.goto(`${plain.base}#/catalog`);
+  await page.goto(`${base}#/catalog`);
   const permissionTable = await page.evaluate(() => {
     const table = document.createElement("table");
     table.className = "perms";
