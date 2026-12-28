@@ -58,7 +58,7 @@ async function readOnly(browser, base) {
   await page.goto(`${base}#/dashboard`);
   await page.getByRole("heading", { name: "연구 현황" }).waitFor();
   await page.getByText("수록 작품").waitFor();
-  await page.getByText("번역 진행").waitFor();
+  await page.getByRole("heading", { name: "번역 진행", exact: true }).waitFor();
   assert.deepEqual(page.errors, []);
 
   await page.goto(`${base}#/w/plato-apologia-socratis`);
