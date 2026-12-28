@@ -92,3 +92,14 @@ cd web && npm ci && npm run build
 - npm: `cd web && npm update && npm audit`
 - Actions: 새 버전의 커밋 ID로 바꾸고 옆의 `# vN` 주석도 고칩니다.
 - 사전·트리뱅크·Morpheus: `setup_lexicon.sh`의 커밋 ID를 바꿉니다.
+
+
+### 백업 복원 전 검증
+
+복원 스크립트는 DB에 쓰기 작업을 시작하기 전에 모든 `translations/*.json` 파일의 구조와 판 참조를 검사합니다. 먼저 아래 명령으로 DB 연결 없이 검증할 수 있습니다.
+
+```bash
+python pipeline/restore.py --dry-run
+```
+
+별도 백업 디렉터리를 검사하려면 `--directory /path/to/translations`를 함께 지정합니다. 검증에 실패하면 복원은 시작되지 않습니다. 이 사전 검사는 파일 구조 검증이며, 실제 Supabase 복원과 서비스 동작까지 검증하는 일회용 프로젝트 복원 테스트를 대체하지 않습니다.
