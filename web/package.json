@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "smoke": "node --test tests/admin-members.test.mjs tests/mine-filter.test.mjs && node tests/admin-members.browser.mjs && node tests/inbox.browser.mjs && node tests/smoke.mjs && node tests/structured-export.mjs"
+    "smoke": "node --test tests/admin-members.test.mjs tests/mine-filter.test.mjs tests/marks-list.test.mjs && node tests/admin-members.browser.mjs && node tests/inbox.browser.mjs && node tests/marks.browser.mjs && node tests/smoke.mjs && node tests/structured-export.mjs"
   },
   "dependencies": {
     "@fontsource/eb-garamond": "5.3.1",
