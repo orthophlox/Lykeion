@@ -23,10 +23,11 @@ const rows = [
   },
   { ref: "1#3", seq: 3, speaker: "", text: "ἀγαθόν", rev: null },
   { ref: "1#4", seq: 4, speaker: "", text: "δίκαιον", rev: { body: "사람이 쓴 번역", is_ai: false, reviewed_at: null } },
+  { ref: "1#5", seq: 5, speaker: "", text: "formula", rev: { body: "=HYPERLINK(\"https://example.org\")", is_ai: false, reviewed_at: null } },
 ];
 
 const passages = structuredPassages(rows);
-assert.deepEqual(passages.map((row) => row.translation_status), ["reviewed", "ai_draft", "untranslated", "unreviewed"]);
+assert.deepEqual(passages.map((row) => row.translation_status), ["reviewed", "ai_draft", "untranslated", "unreviewed", "unreviewed"]);
 assert.equal(passages[0].original, "λόγος");
 assert.equal(passages[1].speaker, "SOCRATES");
 
@@ -42,4 +43,5 @@ assert.ok(csv.startsWith('"work_slug","work_title_ko"'));
 assert.ok(csv.includes('"작품, ""시험"""'), "CSV must escape quotes and commas");
 assert.ok(csv.includes('"번역, ""인용""\n둘째 줄"'), "CSV must quote multiline translations");
 assert.ok(csv.includes('"ai_draft"'));
+assert.ok(csv.includes('"\'=HYPERLINK(""https://example.org"")"'), "CSV must neutralize spreadsheet formulas");
 console.log("STRUCTURED EXPORT TESTS PASSED");
