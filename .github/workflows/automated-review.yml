@@ -32,5 +32,4 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_REVIEW_MODEL: ${{ vars.OPENAI_REVIEW_MODEL }}
-          GITHUB_STEP_SUMMARY: ${{ runner.temp }}/review-summary.md
         run: python .github/scripts/pr_review.py
