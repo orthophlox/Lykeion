@@ -1,0 +1,29 @@
+# Cloudflare 후보 산출물 점검 전용. 배포, Cloudflare 계정, 운영 비밀값을 사용하지 않는다.
+name: Web hosting preflight
+on:
+  pull_request:
+    paths:
+      - "web/wrangler.site.toml"
+      - "web/scripts/check-static-assets.mjs"
+      - "web/tests/cloudflare-assets.test.mjs"
+      - "docs/cloudflare-web-deployment.md"
+      - ".github/workflows/web-hosting-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - run: node --test tests/cloudflare-assets.test.mjs
+        working-directory: web
+      - run: npm ci && npm run build
+        working-directory: web
+      - run: node scripts/check-static-assets.mjs
+        working-directory: web
