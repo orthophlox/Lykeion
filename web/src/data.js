@@ -1,6 +1,7 @@
 // 데이터 접근. Supabase 설정이 있으면 DB를, 없으면 저장소의 JSON(읽기 전용)을 쓴다.
 import { arrange } from "./catalog.js";
 import { normalizeReference } from "./references.js";
+import { readReadingFile } from "./resource-list.js";
 import { createClient } from "@supabase/supabase-js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -39,8 +40,9 @@ async function named(work) {
   if (!db) return arrange([work])[0];
   return arrange([work], ...await catalogRows(work.slug, work.author))[0];
 }
+export const listPublicWorks = async () => arrange(await json("data/index.json"));
 export async function listWorks() {
-  if (!db) return arrange(await json("data/index.json"));
+  if (!db) return listPublicWorks();
   const [works, rows] = await Promise.all([
     db.from("works").select("*").order("lang").order("author").order("slug").then((r) => check(r).data), catalogRows()]);
   return arrange(works, ...rows);
@@ -206,7 +208,7 @@ export const wordContext = (slug) => analysis(`data/lex/context/${encodeURICompo
 export const dictionaryShard = (lang, number) => analysis(`data/lex/${lang}/${Number(number)}.json`);
 export const headwords = (lang, letter) => analysis(`data/lex/dict/${lang}/${encodeURIComponent(letter)}.json`);
 export const concordance = (lang) => analysis(`data/lex/conc/${encodeURIComponent(lang)}.json`);
-export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(slug)}.json`);
+export const readingList = (slug) => readReadingFile(`data/reading/${encodeURIComponent(slug)}.json`);
 
 // DB의 국역본·읽을거리 (숨긴 것은 RLS가 거른다).
 export async function listResources(slug) {
