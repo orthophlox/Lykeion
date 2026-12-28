@@ -5,7 +5,8 @@ import {
   addResource, addResourceComment, db, hideResource, hideResourceComment,
   listResourceComments, listResources, listWorks, readingList,
 } from "./data.js";
-import { h } from "./dom.js";
+import { h, toast } from "./dom.js";
+import { resourceCitation, resourceMatches, resourceUrl } from "./resource-format.js";
 import { explain } from "./messages.js";
 import { can, state, when } from "./state.js";
 
@@ -18,7 +19,10 @@ const GROUPS = ["주석서", "고전적 연구", "최근 연구", "기타"];
 
 // 이용자가 넣은 주소도 오므로 https만 링크로 만든다.
 const external = (label, href) => h("a", { href, target: "_blank", rel: "noopener noreferrer nofollow ugc" }, label);
-const linkOf = (url) => (/^https:\/\/[^\s]+$/.test(url) ? external(new URL(url).hostname, url) : null);
+const linkOf = (value) => {
+  const url = resourceUrl(value);
+  return url ? external(url.hostname, url.href) : null;
+};
 
 const fromFile = (list) => [
   ...list.translations.map((t) => ({ ...t, kind: "translation", author: t.translator })),
@@ -26,14 +30,15 @@ const fromFile = (list) => [
 ];
 
 function describe(r) {
+  const link = linkOf(r.url);
   if (r.kind === "further") {
     return [r.title, [r.author, r.publisher, r.year].some(Boolean) && h("small", {}, ` · ${[r.author, r.publisher, r.year].filter(Boolean).join(" · ")}`),
-      r.note && h("p", { class: "notes" }, r.note), linkOf(r.url) && h("p", { class: "links" }, linkOf(r.url))];
+      r.note && h("p", { class: "notes" }, r.note), link && h("p", { class: "links" }, link)];
   }
-  const query = encodeURIComponent(r.isbn || `${r.title} ${r.author}`);
+  const query = encodeURIComponent(r.isbn || `${r.title} ${r.author ?? ""}`);
   return [h("strong", {}, r.title), ` — ${[r.author && `${r.author} 옮김`, r.publisher, r.year].filter(Boolean).join(" · ")}`,
     r.isbn && h("small", {}, ` · ISBN ${r.isbn}`), r.note && h("p", { class: "notes" }, r.note),
-    h("p", { class: "links" }, STORES.map(([name, base]) => external(name, base + query)), linkOf(r.url))];
+    h("p", { class: "links" }, STORES.map(([name, base]) => external(name, base + query)), link)];
 }
 
 const act = async (action, after) => {
@@ -47,7 +52,19 @@ const act = async (action, after) => {
 
 // 항목 하나: 설명 + 댓글 + 지우기.
 function item(r, reload) {
-  const li = h("li", {}, describe(r));
+  const copy = h("button", {
+    type: "button", class: "talk", "aria-label": `서지 복사: ${r.title}`,
+    onclick: async () => {
+      const citation = resourceCitation(r);
+      try {
+        await navigator.clipboard.writeText(citation);
+        toast("서지를 복사했습니다.");
+      } catch {
+        prompt("서지를 복사해서 쓰세요.", citation);
+      }
+    },
+  }, "서지 복사");
+  const li = h("li", {}, describe(r), copy);
   if (!r.id) return li;
   if (r.added_by || r.added_name) li.append(h("p", { class: "notes" }, `${r.adder?.display_name ?? r.added_name ?? "이용자"}님이 추가 · 확인되지 않은 서지`));
   let count = r.talk?.[0]?.count ?? 0;
@@ -56,11 +73,14 @@ function item(r, reload) {
   const toggle = h("button", { type: "button", class: "talk", "aria-expanded": "false" }, label());
 
   async function show() {
+    const currentBox = box;
+    if (!currentBox) return;
     const comments = await listResourceComments(r.id);
+    if (box !== currentBox) return; // 닫힌 댓글 요청이 늦게 도착해도 화면을 건드리지 않는다.
     count = comments.length;
     toggle.textContent = label();
     const input = h("textarea", { rows: 2, maxlength: 2000, required: true, "aria-label": "댓글" });
-    box.replaceChildren(
+    currentBox.replaceChildren(
       h("ul", { class: "recent" }, comments.map((c) => h("li", {},
         h("div", { class: "meta" }, h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
           state.user && (state.admin || c.author_id === state.user.id)
@@ -122,12 +142,37 @@ export async function readingView(slug) {
   const work = works.find((w) => w.slug === slug);
   if (!work) return [h("h1", {}, "읽을거리"), h("p", {}, "없는 작품입니다.")];
   const body = h("div", {});
+  const query = h("input", { type: "search", "aria-label": "참고문헌 검색", placeholder: "제목·저자·출판사·ISBN·메모 검색" });
+  const status = h("p", { class: "notes", role: "status" });
+  const empty = h("p", { class: "notes" });
+  let items = [];
+
+  function filter() {
+    let visible = 0;
+    for (const { r, li } of items) {
+      li.hidden = !resourceMatches(r, query.value);
+      if (!li.hidden) visible++;
+    }
+    for (const section of body.querySelectorAll(".resource-group")) {
+      section.hidden = ![...section.querySelectorAll(".resource-list > li")].some((li) => !li.hidden);
+    }
+    status.textContent = `서지 ${items.length}개 중 ${visible}개 표시`;
+    empty.hidden = visible > 0;
+    empty.textContent = items.length ? "검색 조건에 맞는 서지가 없습니다." : "아직 등록된 서지가 없습니다.";
+  }
+
+  query.addEventListener("input", filter);
 
   async function load() {
     const stored = db ? await listResources(slug) : [];
     const rows = stored.length > 0 ? stored : fromFile(list ?? { translations: [], further: [] });
     const editor = db && state.user && can("resource");
-    const ul = (items) => h("ul", { class: "recent" }, items.map((r) => item(r, load)));
+    items = [];
+    const ul = (rows) => h("ul", { class: "recent resource-list" }, rows.map((r) => {
+      const li = item(r, load);
+      items.push({ r, li });
+      return li;
+    }));
     const further = rows.filter((r) => r.kind === "further");
     body.replaceChildren(
       h("h2", {}, "한국어 번역본"),
@@ -137,15 +182,17 @@ export async function readingView(slug) {
       h("h2", {}, "더 읽을거리"),
       ...GROUPS.map((group) => {
         const items = further.filter((r) => r.grp === group);
-        return items.length > 0 ? h("section", {}, h("h3", {}, group), ul(items)) : "";
+        return items.length > 0 ? h("section", { class: "resource-group" }, h("h3", {}, group), ul(items)) : "";
       }),
       editor ? addForm(slug, "further", load) : h("p", { class: "notes" }, db ? "승인된 사용자는 항목을 추가하고 댓글을 달 수 있습니다." : ""));
+    filter();
   }
 
   await load();
   return [
     h("p", {}, h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 본문")),
     h("h1", {}, `${work.title_ko} · 읽을거리`),
+    h("div", { class: "jump search" }, query), status, empty,
     body,
     h("p", { class: "notes" }, "기본 항목은 웹 검색으로 서지를 확인한 것입니다. 이용자가 추가한 항목은 확인되지 않았습니다. 목록이 전부는 아닙니다."),
   ];
