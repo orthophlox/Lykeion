@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { filterMembers, memberGroup } from "../src/admin-members.js";
+
+const members = [
+  { id: "user-1", display_name: "연구자 김", email: "Kim@Example.test", role: "pending" },
+  { id: "user-2", display_name: "연구자 이", email: null, role: "editor" },
+  { id: "user-3", display_name: "Reviewer", role: "reviewer" },
+  { id: "user-4", display_name: "Admin", role: "reviewer", is_admin: true },
+  { id: "user-5", display_name: "Blocked", role: "reviewer", is_admin: true, is_blocked: true },
+];
+const ids = (rows) => rows.map((m) => m.id);
+
+test("empty search preserves original membership and order", () => {
+  assert.deepEqual(filterMembers(members), members);
+  assert.deepEqual(filterMembers(members, "  "), members);
+});
+test("matches Korean names, case-insensitive email and member ID", () => {
+  assert.deepEqual(ids(filterMembers(members, "연구자 김")), ["user-1"]);
+  assert.deepEqual(ids(filterMembers(members, "KIM@EXAMPLE")), ["user-1"]);
+  assert.deepEqual(ids(filterMembers(members, "USER-2")), ["user-2"]);
+  assert.deepEqual(ids(filterMembers(members, "김 example")), ["user-1"]);
+  assert.deepEqual(ids(filterMembers(members, "없는 회원")), []);
+});
+test("role filters preserve blocked and administrator precedence", () => {
+  assert.deepEqual(members.map(memberGroup), ["pending", "editor", "reviewer", "admin", "blocked"]);
+  assert.deepEqual(ids(filterMembers(members, "", "reviewer")), ["user-3"]);
+  assert.deepEqual(ids(filterMembers(members, "", "admin")), ["user-4"]);
+  assert.deepEqual(ids(filterMembers(members, "", "blocked")), ["user-5"]);
+  assert.deepEqual(ids(filterMembers(members, "연구자", "editor")), ["user-2"]);
+  assert.deepEqual(ids(filterMembers(members, "연구자", "admin")), []);
+});
+test("handles missing email and Unicode normalization without altering data", () => {
+  assert.deepEqual(ids(filterMembers(members, "Ｒｅｖｉｅｗｅｒ")), ["user-3"]);
+  assert.equal(members[0].email, "Kim@Example.test");
+});
