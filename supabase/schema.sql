@@ -16,12 +16,14 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id),
   display_name text not null,
   is_admin boolean not null default false,
+  is_it_admin boolean not null default false,
   is_blocked boolean not null default false,
   created_at timestamptz not null default now()
 );
 
 -- 탈퇴: Authentication에서 계정(이메일 포함)을 지워도 번역 이력은 남아야 하므로 auth.users를 참조하지 않는다.
 alter table public.profiles drop constraint if exists profiles_id_fkey;
+alter table public.profiles add column if not exists is_it_admin boolean not null default false;
 
 create table if not exists public.works (
   slug text primary key,
@@ -589,7 +591,7 @@ end $$;
 
 create or replace function public.my_status() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked,
+  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked, 'it_admin', is_it_admin and not is_blocked,
                                              'name', display_name, 'since', created_at,
                                              'passed', public.passed_lines(id),
                                              'perms', (select coalesce(jsonb_agg(r.perm), '[]') from public.role_permissions r
@@ -677,6 +679,20 @@ begin
 end $$;
 
 -- 관리자 지정·해제. 자기 자신은 바꿀 수 없으므로 관리자가 한 명도 남지 않는 일은 없다.
+create or replace function public.is_it_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and is_it_admin and not is_blocked)
+$$;
+
+create or replace function public.set_it_admin(p_user uuid, p_enabled boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if p_user = auth.uid() then raise exception 'own_it_admin'; end if;
+  update public.profiles set is_it_admin = p_enabled where id = p_user and (not is_blocked or not p_enabled);
+  if not found then raise exception 'no_user'; end if;
+end $$;
+
 create or replace function public.set_admin(p_user uuid, p_admin boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -1419,6 +1435,10 @@ revoke execute on function public.hide_revision(bigint, boolean) from public, an
 grant execute on function public.hide_revision(bigint, boolean) to authenticated;
 revoke execute on function public.set_admin(uuid, boolean) from public, anon;
 grant execute on function public.set_admin(uuid, boolean) to authenticated;
+revoke execute on function public.is_it_admin() from public, anon;
+grant execute on function public.is_it_admin() to authenticated;
+revoke execute on function public.set_it_admin(uuid, boolean) from public, anon;
+grant execute on function public.set_it_admin(uuid, boolean) to authenticated;
 revoke execute on function public.get_promotion() from public, anon;
 grant execute on function public.get_promotion() to authenticated;
 revoke execute on function public.save_promotion(int) from public, anon;
