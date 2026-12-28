@@ -77,7 +77,7 @@ export async function searchView(query, scope = "") {
     const here = () => location.hash === started;
     try {
       // 원문과 번역을 함께 검색한다. 한쪽 검색 실패가 다른 쪽 결과를 가리지 않게 한다.
-      const [original, translations] = await Promise.all([
+      const results = await Promise.allSettled([
         searchOriginal(query, within, limit + 1, (done) => {
           if (here()) status.textContent = `원문 검색 중… ${done}/${within.length}개 작품`;
           return here();
@@ -85,11 +85,14 @@ export async function searchView(query, scope = "") {
         searchTranslations(query, scope ? within.map((w) => w.slug) : null, limit + 1),
       ]);
       if (!here()) return;
+      const original = results[0].status === "fulfilled" ? results[0].value : [];
+      const translations = results[1].status === "fulfilled" ? results[1].value : [];
       renderRows(originalList, original, "original");
       renderRows(translationList, translations, "body");
       const originalRest = original.length > limit;
       const translationRest = translations.length > limit;
-      status.textContent = `원문 ${Math.min(original.length, limit)}줄 · 번역 ${Math.min(translations.length, limit)}줄`;
+      const failed = results.some((result) => result.status === "rejected");
+      status.textContent = `원문 ${Math.min(original.length, limit)}줄 · 번역 ${Math.min(translations.length, limit)}줄${failed ? " · 일부 검색을 완료하지 못했습니다" : ""}`;
       more.hidden = !(originalRest || translationRest);
     } catch (error) {
       status.textContent = `찾지 못했습니다: ${error.message}`;
