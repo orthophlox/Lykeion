@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { structuredCsv, structuredJson, structuredPassages } from "../src/export.js";
+import { structuredCsv, structuredJson, structuredPassages } from "../src/structured-export.js";
 
 const work = {
   slug: "sample-work",
