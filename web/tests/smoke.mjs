@@ -190,7 +190,10 @@ async function partialSearch(browser, base) {
 }
 
 // 가짜 Supabase: 검토자로 로그인한 상태. 줄 두 개짜리 작품 하나.
-async function reviewer(browser, base, colorScheme, { withProposal = false } = {}) {
+async function reviewer(browser, base, colorScheme, {
+  withProposal = false,
+  accountStatus = { role: "reviewer", admin: false, blocked: false, perms: ["edit", "review", "comment"] },
+} = {}) {
   const page = await open(browser, { colorScheme });
   const calls = [];
   const user = { id: "u1", aud: "authenticated", app_metadata: { provider: "google" }, user_metadata: { full_name: "시험" } };
@@ -213,8 +216,8 @@ async function reviewer(browser, base, colorScheme, { withProposal = false } = {
     let body = [];
     if (url.pathname.includes("/rpc/")) {
       calls.push([name, route.request().postDataJSON()]);
-      body = name === "my_status" ? { role: "reviewer", admin: false, blocked: false, perms: ["edit", "review", "comment"] }
-        : name === "badges" ? { pending: 0, reports: 0, review: 0 } : name === "list_line_edits" ? [] : null;
+      body = name === "my_status" ? accountStatus
+        : name === "badges" ? { pending: 0, reports: 0, review: 0 } : ["list_line_edits", "my_lines", "my_activity"].includes(name) ? [] : null;
     } else if (name === "works") {
       body = url.search.includes("lines_edited=eq") ? [{ slug: work.slug }]
         : route.request().headers().accept?.includes("pgrst.object") ? work : [work];
@@ -235,6 +238,37 @@ async function reviewer(browser, base, colorScheme, { withProposal = false } = {
   const dialogs = [];
   page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.accept(); });
   return { page, calls, dialogs, base };
+}
+
+// 운영 역할 표시와 기여 승인은 서로 독립적이며 실제 관리 메뉴는 그대로 유지된다.
+async function accountRolesSmoke(browser, base) {
+  const cases = [
+    [{ role: "pending", admin: true, superadmin: true, it_admin: true }, "수퍼어드민", null, true, true],
+    [{ role: "pending", admin: true, it_admin: true }, "관리자 · IT 관리자", null, true, true],
+    [{ role: "pending", admin: false, it_admin: true }, "IT 관리자", "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.", false, true],
+    [{ role: "reviewer", admin: false, it_admin: true }, "IT 관리자 · 검토자", null, false, true],
+    [{ role: "pending", admin: false }, "승인 대기 (읽기)", "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.", false, false],
+    [{ role: "reviewer", admin: false, blocked: true }, "수정 제한", "이 계정은 수정이 제한되어 있습니다.", false, false],
+  ];
+  for (const [accountStatus, label, notice, admin, itAdmin] of cases) {
+    const { page } = await reviewer(browser, base, "light", {
+      accountStatus: { blocked: false, perms: [], name: "역할 시험", ...accountStatus },
+    });
+    try {
+      await page.goto(`${base}#/me`);
+      // 초기 로그인 상태 대신 서버에서 받은 계정 상태가 반영될 때까지 기다린다.
+      await page.waitForFunction(() => document.querySelector("#user-name")?.textContent === "역할 시험 님");
+      await page.waitForFunction(expected => [...document.querySelectorAll(".account dt")].find(dt => dt.textContent === "역할")?.nextElementSibling?.textContent === expected, label);
+      const banner = page.locator("#banner");
+      assert.equal(await banner.evaluate(el => el.hidden), notice === null);
+      if (notice) assert.equal(await banner.textContent(), notice);
+      assert.equal(await page.locator("#admin-link").evaluate(el => !el.hidden), admin);
+      assert.equal(await page.locator("#it-admin-link").evaluate(el => !el.hidden), itAdmin);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
 }
 
 // 여러 번역안을 현재 번역과 대조하고, 모바일에서는 한 열로 읽는다.
@@ -357,6 +391,7 @@ try {
   await partialSearch(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
   await catalogHome(browser, mocked.base);
+  await accountRolesSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);
   await mobileTranslationEditor(browser, mocked.base);

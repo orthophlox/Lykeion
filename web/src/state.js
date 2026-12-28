@@ -18,6 +18,26 @@ export const state = {
 // 상태를 읽기 전이거나 DB가 옛 버전이면 구글 이름을 보인다.
 export const displayName = () => state.name ?? state.user?.user_metadata.full_name ?? state.user?.user_metadata.name ?? state.user?.email;
 
+// 계정의 화면 표시용 역할. IT 운영 권한은 기여자·검토자 역할과 독립적이다.
+const EDITORIAL_ROLES = { pending: "승인 대기 (읽기)", editor: "기여자", reviewer: "검토자" };
+export function accountRoleLabel({ blocked, superadmin, admin, itAdmin, role }) {
+  if (blocked) return "수정 제한";
+  if (superadmin) return "수퍼어드민";
+  if (admin) return itAdmin ? "관리자 · IT 관리자" : "관리자";
+  if (itAdmin) {
+    return ["editor", "reviewer"].includes(role) ? `IT 관리자 · ${EDITORIAL_ROLES[role]}` : "IT 관리자";
+  }
+  return EDITORIAL_ROLES[role] ?? "역할 정보 없음";
+}
+
+// 승인 대기는 번역 기여에 관한 상태다. IT 관리자의 운영 권한과 혼동하지 않는다.
+export function accountStatusNotice({ blocked, superadmin, admin, itAdmin, role }) {
+  if (blocked) return "이 계정은 수정이 제한되어 있습니다.";
+  if (superadmin || admin || role !== "pending") return null;
+  if (itAdmin) return "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.";
+  return "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.";
+}
+
 // 화면에 단추를 보일지 정한다. 실제 권한은 DB의 can()이 검사한다.
 export const can = (perm) => !state.blocked && (state.admin || state.perms.includes(perm));
 export const canEdit = () => can("edit");

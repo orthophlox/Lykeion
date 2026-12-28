@@ -3,9 +3,7 @@ import { renderAuth } from "./auth.js";
 import { db, deleteAccount, myLines, setDisplayName } from "./data.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { displayName, state, when } from "./state.js";
-
-const ROLES = { pending: "승인 대기 (읽기)", editor: "기여자", reviewer: "검토자" };
+import { accountRoleLabel, displayName, state, when } from "./state.js";
 
 function nameForm() {
   const input = h("input", { required: true, minlength: 2, maxlength: 30, "aria-label": "표시 이름" });
@@ -61,7 +59,7 @@ export async function meView() {
     h("h2", {}, "계정"),
     h("dl", { class: "account" },
       row("이메일", state.user.email && `${state.user.email} (다른 이용자에게는 보이지 않습니다)`),
-      row("역할", state.blocked ? "수정 제한" : state.admin ? "관리자" : ROLES[state.role]),
+      row("역할", accountRoleLabel(state)),
       row("가입", when(state.since)),
       !state.admin && state.role === "editor" && state.need > 0
         && row("검토자 승격", `검토를 통과한 줄 ${state.passed} / ${state.need}`)),
