@@ -39,7 +39,7 @@ assert.equal(json.passages.length, 5);
 assert.equal(json.passages[0].translation, '번역, "인용"\n둘째 줄');
 
 const csv = structuredCsv(work, rows);
-assert.ok(csv.startsWith('"work_slug","work_title_ko"'));
+assert.ok(csv.startsWith('"work_slug","work_title_ko","work_title","author_ko","author","lang","urn","source_url","license"'));
 assert.ok(csv.includes('"작품, ""시험"""'), "CSV must escape quotes and commas");
 assert.ok(csv.includes('"번역, ""인용""\n둘째 줄"'), "CSV must quote multiline translations");
 assert.ok(csv.includes('"ai_draft"'));
