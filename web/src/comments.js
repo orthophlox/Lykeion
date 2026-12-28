@@ -43,7 +43,7 @@ export function talkButton(passage, article) {
         h(part.type === "add" ? "ins" : part.type === "del" ? "del" : "span", {}, part.text))
       : [c.body];
     const mine = state.user && (state.admin || c.author_id === state.user.id);
-    return h("article", { class: "proposal-card" },
+    return h("div", { class: "proposal-card" },
       h("div", { class: "proposal-card-head" },
         h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"),
         h("time", {}, when(c.created_at))),
