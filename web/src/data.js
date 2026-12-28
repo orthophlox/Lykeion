@@ -153,11 +153,17 @@ export async function progress() {
   }));
 }
 
-// 사람이 고쳤지만 아직 검토하지 않은 줄.
-export async function reviewQueue() {
-  return check(await db.from("passages")
+// 사람이 고쳤지만 아직 검토하지 않은 줄. DB에서 시간순으로 제한한 뒤 화면에 보인다.
+export const REVIEW_QUEUE_LIMIT = 100;
+export async function reviewQueue(slug = "") {
+  let query = db.from("passages")
     .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${REV})`)
-    .eq("rev.is_ai", false).is("rev.reviewed_at", null).order("work_slug").order("seq").limit(100)).data;
+    .eq("rev.is_ai", false).is("rev.reviewed_at", null);
+  if (slug) query = query.eq("work_slug", slug);
+  // current_revision_id는 to-one 외래키다. 시간순 정렬을 최상위 행에 적용한다.
+  // 101번째 행은 추가 대기가 있는지 확인하는 데만 사용한다.
+  return check(await query.order("rev(created_at)", { ascending: true })
+    .order("work_slug").order("seq").limit(REVIEW_QUEUE_LIMIT + 1)).data;
 }
 
 export async function listComments(passageId) {

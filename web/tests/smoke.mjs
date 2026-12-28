@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import { build, preview } from "vite";
 import { arrange, parseTags, tagCounts } from "../src/catalog.js";
 import { bibliographySmoke } from "./bibliography.mjs";
+import { reviewQueueSmoke } from "./review-queue.mjs";
 
 // 작품 정리: 고친 이름과 순서가 먼저, 정하지 않은 것은 뒤에 원래 차례로.
 const listed = arrange(
@@ -317,6 +318,7 @@ try {
   await readOnly(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
   await catalogHome(browser, mocked.base);
+  await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);
   await mobileTranslationEditor(browser, mocked.base);
   for (const scheme of ["light", "dark"]) await reviewerTools(browser, mocked.base, scheme);
