@@ -7,6 +7,7 @@
 //   work.js 작품 개요·표지 | sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
+import { itAdminView } from "./it-admin.js";
 import { dashboardView } from "./dashboard.js";
 import { catalogView } from "./catalog-admin.js";
 import { checkView } from "./check.js";
@@ -76,6 +77,7 @@ function route() {
   if (name === "me") return meView();
   if (name === "check") return checkView();
   if (name === "tag") return homeView(decode(first));
+  if (name === "it-admin") return itAdminView();
   return name === "admin" ? adminView() : homeView();
 }
 
@@ -146,17 +148,18 @@ function banner(text) {
   element.textContent = text ?? "";
 }
 
-function applyStatus({ role, admin, blocked, name = null, since = null, passed = 0, need = 0, perms = defaultPerms(role) }) {
-  Object.assign(state, { role, admin, blocked, name, since, passed, need, perms });
-  showAdminMenu(admin);
+function applyStatus({ role, admin, it_admin = false, superadmin = false, blocked, name = null, since = null, passed = 0, need = 0, perms = defaultPerms(role) }) {
+  Object.assign(state, { role, admin, itAdmin: it_admin && !blocked, superadmin: superadmin && !blocked, blocked, name, since, passed, need, perms });
+  showAdminMenu(admin, state.itAdmin);
 }
 
 // DB가 없으면 누구나 자기 브라우저에서 화면 배치를 시험한다.
-function showAdminMenu(admin) {
+function showAdminMenu(admin, itAdmin = false) {
+  document.querySelector('#it-admin-link').hidden = !itAdmin;
   document.querySelector("#admin-link").hidden = !admin;
   document.querySelector("#layout-link").hidden = Boolean(db) && !admin;
   document.querySelector("#catalog-link").hidden = Boolean(db) && !admin;
-  document.querySelector("#admin-menu").hidden = Boolean(db) && !admin;
+  document.querySelector("#admin-menu").hidden = Boolean(db) && !admin && !itAdmin;
 }
 
 showAdminMenu(false);

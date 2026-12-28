@@ -237,6 +237,9 @@ async function rpc(name, args) {
   return check(await db.rpc(name, args)).data;
 }
 export const myStatus = () => rpc("my_status");
+export const itStorageReport = () => rpc("it_storage_report");
+export const setItAdmin = (id, enabled) => rpc("set_it_admin", { p_user: id, p_enabled: enabled });
+export const setSuperadmin = (id, enabled) => rpc("set_superadmin", { p_user: id, p_enabled: enabled });
 export const setAdmin = (id, admin) => rpc("set_admin", { p_user: id, p_admin: admin });
 export const deleteAccount = () => rpc("delete_account");
 export const listPermissions = () => rpc("list_permissions");

@@ -34,3 +34,9 @@ test("handles missing email and Unicode normalization without altering data", ()
   assert.deepEqual(ids(filterMembers(members, "Ｒｅｖｉｅｗｅｒ")), ["user-3"]);
   assert.equal(members[0].email, "Kim@Example.test");
 });
+
+test("superadmin and IT administrator are separate from contributor roles", () => {
+  assert.equal(memberGroup({ role: "pending", is_admin: true, is_superadmin: true }), "superadmin");
+  assert.equal(memberGroup({ role: "pending", is_it_admin: true }), "it_admin");
+  assert.equal(memberGroup({ role: "pending", is_it_admin: true, is_blocked: true }), "blocked");
+});
