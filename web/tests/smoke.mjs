@@ -169,6 +169,7 @@ async function proposalComparison(browser, base) {
   const first = page.locator("article.line").first();
   await first.getByRole("button", { name: /주석·토론/ }).click();
   await page.getByRole("heading", { name: "번역안 비교 (2)" }).waitFor();
+  await page.getByRole("button", { name: "남기기" }).waitFor(); // 검토자 권한이 준비된 뒤 채택 단추를 확인한다.
   assert.equal(await page.locator(".proposal-card").count(), 3, "현재 번역과 두 번역안이 비교되어야 한다");
   assert.equal(await page.locator(".proposal-diff ins").count() > 0, true, "추가된 낱말이 표시되어야 한다");
   assert.equal(await page.locator(".proposal-diff del").count() > 0, true, "삭제된 낱말이 표시되어야 한다");
