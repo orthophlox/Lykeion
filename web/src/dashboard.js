@@ -59,9 +59,9 @@ export async function dashboardView() {
     const waiting = own.filter((line) => line.state === "waiting").length;
     const done = own.filter((line) => line.state === "done").length;
     const changed = own.filter((line) => line.state === "changed").length;
-    panels.push(section("나의 연구 활동", "내가 참여한 번역과 검토 현황입니다.",
+    panels.push(section("나의 연구 활동", "내가 참여한 번역의 현재 상태를 확인합니다.",
       h("div", { class: "dash-grid dash-grid-personal" },
-        metric("수정한 행", own.length, "내 기여 전체", "#/mine"),
+        metric("수정한 행", own.length, "최근 기여 500건 기준", "#/mine"),
         metric("검토 대기", waiting, "검토를 기다리는 번역", "#/mine"),
         metric("검토 완료", done, "검토를 통과한 번역", "#/mine"),
         metric("후속 수정", changed, "다른 이용자가 다시 수정", "#/mine"))));
@@ -69,14 +69,21 @@ export async function dashboardView() {
     panels.push(h("p", { class: "dash-callout" }, "로그인하면 나의 번역 활동과 검토 현황을 이곳에서 확인할 수 있습니다."));
   }
   if (state.admin) {
-    const pending = Number(admin?.pending || 0);
-    const reports = Number(admin?.reports || 0);
-    const review = Number(admin?.review || 0);
-    panels.push(section("관리자 운영 현황", "처리가 필요한 항목을 확인하고 해당 관리 화면으로 이동합니다.",
-      h("div", { class: "dash-grid dash-grid-admin" },
-        metric("가입 승인 대기", pending, "회원 관리", "#/admin"),
-        metric("미처리 신고", reports, "신고 관리", "#/admin"),
-        metric("번역 검토 대기", review, "검토 현황", "#/review"))));
+    if (admin) {
+      const pending = Number(admin.pending || 0);
+      const reports = Number(admin.reports || 0);
+      const review = Number(admin.review || 0);
+      const outstanding = pending + reports + review;
+      panels.push(section("관리자 운영 현황", "가입 승인·신고·번역 검토의 미처리 항목을 한눈에 확인합니다.",
+        h("div", { class: "dash-grid dash-grid-admin" },
+          metric("전체 처리 대기", outstanding, "아래 세 업무의 합계", "#/admin"),
+          metric("가입 승인 대기", pending, "회원 관리", "#/admin"),
+          metric("미처리 신고", reports, "신고 관리", "#/admin"),
+          metric("번역 검토 대기", review, "검토 현황", "#/review"))));
+    } else {
+      panels.push(section("관리자 운영 현황", "운영 지표를 불러오지 못했습니다.",
+        h("p", { class: "dash-empty", role: "status" }, "잠시 후 새로고침해 주세요. 조회 실패를 0건으로 표시하지 않았습니다.")));
+    }
   }
   panels.push(h("p", { class: "dash-footnote" }, "진행률은 현재 저장된 번역 자료를 기준으로 계산합니다. 자동 분석 결과와 사람의 검토 결과는 구분됩니다."));
   return panels;
