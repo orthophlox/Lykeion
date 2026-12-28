@@ -39,7 +39,12 @@ export function structuredPassages(rows) {
 }
 
 export function structuredCsv(work, rows) {
-  const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const cell = (value) => {
+    const text = String(value ?? "");
+    // CSV를 스프레드시트에서 열 때 사용자 작성 글이 수식으로 실행되지 않게 한다.
+    const safe = /^[\\u0000-\\u0020]*[=+\\-@]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const header = ["work_slug", "work_title_ko", "author_ko", "lang", "ref", "seq", "speaker",
     "original", "translation", "translation_status"];
   const records = structuredPassages(rows).map((row) => [
