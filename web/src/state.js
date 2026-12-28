@@ -1,6 +1,8 @@
 // 화면들이 함께 쓰는 상태. 권한 판단에는 쓰지 않는다(권한은 DB가 검사한다).
 export const state = {
   user: null,     // 로그인한 사용자
+  superadmin: false,
+  itAdmin: false,
   admin: false,   // 관리자 버튼을 보일지
   role: "pending", // pending / editor / reviewer
   blocked: false,

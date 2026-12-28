@@ -1,5 +1,5 @@
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
-import { getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setRole, unblock } from "./data.js";
+import { getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setItAdmin, setSuperadmin, setRole, unblock } from "./data.js";
 import { restoredLinks, workRequests } from "./admin-extra.js";
 import { memberDirectory } from "./admin-members.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -45,21 +45,25 @@ function memberRow(m) {
   const self = m.id === state.user?.id;
   const grant = (admin, label, question) => h("button", { onclick: () => confirm(question) && change(() => setAdmin(m.id, admin)) }, label);
   const actions = m.is_admin ? [h("span", { class: "badge" }, "관리자"),
-      !self && grant(false, "관리자 해제", `${m.display_name} 님의 관리자 권한을 거둘까요?`)]
+      state.superadmin && !m.is_superadmin && !self && grant(false, "관리자 해제", `${m.display_name} 님의 관리자 권한을 거둘까요?`)]
     : m.is_blocked ? [h("button", { onclick: () => change(() => unblock(m.id)) }, "차단 해제")]
     : [
         m.role === "pending" && roleButton("editor", "기여자로 승인"),
         m.role !== "reviewer" && roleButton("reviewer", "검토자로"),
         m.role === "reviewer" && roleButton("editor", "기여자로"),
         m.role !== "pending" && roleButton("pending", "승인 취소"),
-        grant(true, "관리자로 지정", `${m.display_name} (${m.email ?? m.id}) 님을 관리자로 지정할까요?\n` +
+        state.superadmin && grant(true, "관리자로 지정", `${m.display_name} (${m.email ?? m.id}) 님을 관리자로 지정할까요?\n` +
           "관리자는 회원 승인·차단, 역할 지정, 작품 관리를 모두 할 수 있습니다."),
-        rollbackButton({ is_ai: false, author: m }),
+        !m.is_it_admin && rollbackButton({ is_ai: false, author: m }),
       ];
+  const operations = state.superadmin && !self && !m.is_blocked ? [
+    !m.is_superadmin && h("button", { onclick: () => confirm("IT 관리자 권한을 변경할까요?") && change(() => setItAdmin(m.id, !m.is_it_admin)) }, m.is_it_admin ? "IT 관리자 해제" : "IT 관리자로 지정"),
+    h("button", { onclick: () => confirm("수퍼어드민 권한을 변경할까요?") && change(() => setSuperadmin(m.id, !m.is_superadmin)) }, m.is_superadmin ? "수퍼어드민 해제" : "수퍼어드민 지정"),
+  ] : [];
   return h("li", {},
-    h("div", {}, h("strong", {}, m.display_name), ` ${m.email ?? ""}`),
+    h("div", {}, h("strong", {}, m.display_name), m.is_superadmin && h("span", { class: "badge" }, "수퍼어드민"), m.is_it_admin && !m.is_superadmin && h("span", { class: "badge" }, "IT 관리자"), ` ${m.email ?? ""}`),
     h("small", {}, `${m.id} · 수정 ${m.edits}건 · 검토 통과 ${m.passed ?? 0}줄`),
-    h("div", { class: "meta" }, actions));
+    h("div", { class: "meta" }, actions, operations));
 }
 
 const PERMS = {

@@ -24,6 +24,10 @@ create table if not exists public.profiles (
 -- 탈퇴: Authentication에서 계정(이메일 포함)을 지워도 번역 이력은 남아야 하므로 auth.users를 참조하지 않는다.
 alter table public.profiles drop constraint if exists profiles_id_fkey;
 alter table public.profiles add column if not exists is_it_admin boolean not null default false;
+alter table public.profiles add column if not exists is_superadmin boolean not null default false;
+do $ begin
+  alter table public.profiles add constraint superadmin_requires_admin check (not is_superadmin or (is_admin and not is_blocked));
+exception when duplicate_object then null; end $;
 
 create table if not exists public.works (
   slug text primary key,
@@ -521,6 +525,12 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles where id = auth.uid() and is_admin and not is_blocked)
 $$;
 
+-- 수퍼어드민만 운영 권한을 부여한다. DB 운영자가 첫 계정을 UUID로 지정한다.
+create or replace function public.is_superadmin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and is_superadmin and not is_blocked)
+$$;
+
 -- 관리자의 차단/해제. 첫 관리자는 SQL Editor에서 직접 지정한다(README 참조).
 create or replace function public.set_blocked(p_user uuid, p_blocked boolean) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -529,6 +539,8 @@ begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
   -- 유일한 관리자가 실수로 자기 자신을 차단해 운영 권한을 잃지 않게 한다.
   if p_blocked and p_user = auth.uid() then raise exception 'own_block'; end if;
+  if exists (select 1 from public.profiles where id = p_user and is_superadmin) then raise exception 'protected_superadmin'; end if;
+  if exists (select 1 from public.profiles where id = p_user and is_it_admin) and not public.is_superadmin() then raise exception 'superadmin_required'; end if;
   update public.profiles set is_blocked = p_blocked where id = p_user;
 end $$;
 
@@ -591,7 +603,7 @@ end $$;
 
 create or replace function public.my_status() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked, 'it_admin', is_it_admin and not is_blocked,
+  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked, 'it_admin', (is_it_admin or is_superadmin) and not is_blocked, 'superadmin', is_superadmin and not is_blocked,
                                              'name', display_name, 'since', created_at,
                                              'passed', public.passed_lines(id),
                                              'perms', (select coalesce(jsonb_agg(r.perm), '[]') from public.role_permissions r
@@ -634,10 +646,11 @@ begin
   perform pg_advisory_xact_lock(hashtext('lykeion.delete_account'));
   select * into me from public.profiles where id = uid;
   if me.is_blocked then raise exception 'blocked'; end if;
+  if me.is_superadmin then raise exception 'protected_superadmin'; end if;
   if me.is_admin and not exists (select 1 from public.profiles where is_admin and not is_blocked and id <> uid) then
     raise exception 'last_admin';
   end if;
-  update public.profiles set display_name = '탈퇴한 사용자', role = 'pending', is_admin = false, auto_promote = false where id = uid;
+  update public.profiles set display_name = '탈퇴한 사용자', role = 'pending', is_admin = false, is_it_admin = false, is_superadmin = false, auto_promote = false where id = uid;
   delete from public.bookmarks where user_id = uid;
   -- 이력에 따로 적어 둔 옛 이름도 지운다.
   update public.revisions set author_name = null where author_id = uid;
@@ -652,7 +665,7 @@ end $$;
 -- 돌려주는 열이 늘어 다시 만든다.
 drop function if exists public.list_members();
 create or replace function public.list_members()
-returns table (id uuid, display_name text, email text, role text, is_admin boolean, is_blocked boolean, edits bigint, passed bigint)
+returns table (id uuid, display_name text, email text, role text, is_admin boolean, is_blocked boolean, edits bigint, passed bigint, is_it_admin boolean, is_superadmin boolean)
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
@@ -662,7 +675,7 @@ begin
              where i.user_id = p.id and i.provider = 'google' limit 1),
            p.role, p.is_admin, p.is_blocked,
            (select count(*) from public.revisions r where r.author_id = p.id),
-           public.passed_lines(p.id)
+           public.passed_lines(p.id), p.is_it_admin, p.is_superadmin
       from public.profiles p order by p.created_at desc;
 end $$;
 
@@ -681,14 +694,16 @@ end $$;
 -- 관리자 지정·해제. 자기 자신은 바꿀 수 없으므로 관리자가 한 명도 남지 않는 일은 없다.
 create or replace function public.is_it_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and is_it_admin and not is_blocked)
+  select exists (select 1 from public.profiles where id = auth.uid() and (is_it_admin or is_superadmin) and not is_blocked)
 $$;
 
 create or replace function public.set_it_admin(p_user uuid, p_enabled boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not public.is_superadmin() then raise exception 'superadmin_required'; end if;
   if p_user = auth.uid() then raise exception 'own_it_admin'; end if;
+  if exists (select 1 from public.profiles where id = p_user and is_superadmin) then raise exception 'protected_superadmin'; end if;
   update public.profiles set is_it_admin = p_enabled where id = p_user and (not is_blocked or not p_enabled);
   if not found then raise exception 'no_user'; end if;
 end $$;
@@ -697,9 +712,35 @@ create or replace function public.set_admin(p_user uuid, p_admin boolean) return
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not public.is_superadmin() then raise exception 'superadmin_required'; end if;
   if p_user = auth.uid() then raise exception 'own_admin'; end if;
+  if exists (select 1 from public.profiles where id = p_user and is_superadmin) then raise exception 'protected_superadmin'; end if;
   update public.profiles set is_admin = p_admin where id = p_user and (not is_blocked or not p_admin);
   if not found then raise exception 'no_user'; end if;
+end $$;
+
+create or replace function public.set_superadmin(p_user uuid, p_enabled boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- 권한 변경이 교차 실행되어 마지막 수퍼어드민이 없어지는 것을 막는다.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('lykeion.superadmin'));
+  if not public.is_superadmin() then raise exception 'superadmin_required'; end if;
+  if p_user = auth.uid() then raise exception 'own_superadmin'; end if;
+  update public.profiles set is_superadmin = p_enabled, is_admin = case when p_enabled then true else is_admin end
+    where id = p_user and (not is_blocked or not p_enabled);
+  if not found then raise exception 'no_user'; end if;
+end $$;
+
+create or replace function public.it_storage_report() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_it_admin() then raise exception 'it_admin_required'; end if;
+  return jsonb_build_object(
+    'measured_at', now(),
+    'database_bytes', pg_catalog.pg_database_size(pg_catalog.current_database()),
+    'tables', (select jsonb_agg(jsonb_build_object('name', t.name, 'bytes', pg_catalog.pg_total_relation_size(t.name::regclass)) order by t.name)
+      from (values ('public.works'), ('public.passages'), ('public.revisions'), ('public.comments'), ('public.resources')) t(name))
+  );
 end $$;
 
 create or replace function public.auto_promote(p_user uuid) returns void
@@ -867,7 +908,7 @@ declare
   terms jsonb;
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
-  if exists (select 1 from public.profiles where id = p_user and is_admin) then
+  if exists (select 1 from public.profiles where id = p_user and (is_admin or is_it_admin)) then
     raise exception 'cannot_rollback_admin';
   end if;
   if not exists (select 1 from public.profiles where id = p_user) then raise exception 'no_user'; end if;
@@ -1437,6 +1478,12 @@ revoke execute on function public.set_admin(uuid, boolean) from public, anon;
 grant execute on function public.set_admin(uuid, boolean) to authenticated;
 revoke execute on function public.is_it_admin() from public, anon;
 grant execute on function public.is_it_admin() to authenticated;
+revoke execute on function public.is_superadmin() from public, anon;
+grant execute on function public.is_superadmin() to authenticated;
+revoke execute on function public.set_superadmin(uuid, boolean) from public, anon;
+grant execute on function public.set_superadmin(uuid, boolean) to authenticated;
+revoke execute on function public.it_storage_report() from public, anon;
+grant execute on function public.it_storage_report() to authenticated;
 revoke execute on function public.set_it_admin(uuid, boolean) from public, anon;
 grant execute on function public.set_it_admin(uuid, boolean) to authenticated;
 revoke execute on function public.get_promotion() from public, anon;

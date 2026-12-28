@@ -253,7 +253,7 @@ end $$;
 
 -- 작품 개요·표지와 역할. 아래의 확인은 모두 되돌린다.
 begin;
-update profiles set role = 'editor', is_admin = false, is_blocked = false, auto_promote = true;
+update profiles set role = 'editor', is_superadmin = false, is_admin = false, is_blocked = false, auto_promote = true;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.must_fail('select save_work_about(''w'', ''x'')', 'admin_required');
@@ -263,7 +263,7 @@ select pg_temp.must_fail('select save_promotion(1)', 'admin_required');
 select pg_temp.must_fail('select auto_promote(''00000000-0000-0000-0000-00000000000a'')', 'permission denied');
 select pg_temp.must_fail('update work_info set about = ''x''', 'permission denied');
 reset role;
-update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+update profiles set is_admin = true, is_superadmin = true where id = '00000000-0000-0000-0000-00000000000a';
 set local role authenticated;
 select save_work_about('w', ' 개요 ');
 select save_work_cover('w', 'data:image/jpeg;base64,AAAA');
@@ -305,7 +305,7 @@ rollback;
 
 -- 역할별 권한
 begin;
-update profiles set role = 'editor', is_admin = false, is_blocked = false;
+update profiles set role = 'editor', is_superadmin = false, is_admin = false, is_blocked = false;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.must_fail('select set_permission(''editor'', ''review'', true)', 'admin_required');
@@ -630,7 +630,7 @@ reset role;
 
 -- 작품 개요·표지와 역할. 아래의 확인은 모두 되돌린다.
 begin;
-update profiles set role = 'editor', is_admin = false, is_blocked = false, auto_promote = true;
+update profiles set role = 'editor', is_superadmin = false, is_admin = false, is_blocked = false, auto_promote = true;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.must_fail('select save_work_about(''w'', ''x'')', 'admin_required');
@@ -640,7 +640,7 @@ select pg_temp.must_fail('select save_promotion(1)', 'admin_required');
 select pg_temp.must_fail('select auto_promote(''00000000-0000-0000-0000-00000000000a'')', 'permission denied');
 select pg_temp.must_fail('update work_info set about = ''x''', 'permission denied');
 reset role;
-update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+update profiles set is_admin = true, is_superadmin = true where id = '00000000-0000-0000-0000-00000000000a';
 set local role authenticated;
 select save_work_about('w', ' 개요 ');
 select save_work_cover('w', 'data:image/jpeg;base64,AAAA');
@@ -684,7 +684,7 @@ begin;
 insert into works values ('ln','urn:ln','grc','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('ln','1a#1',1,'alpha beta'), ('ln','1a#2',2,'gamma'), ('ln','1a#3',3,'delta');
 select add_ai_draft('ln','1a#1','하나','','m'), add_ai_draft('ln','1a#2','둘','','m');
-update profiles set role = 'editor', is_admin = false, is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
+update profiles set role = 'editor', is_superadmin = false, is_admin = false, is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.must_fail($q$select split_line((select id from passages where work_slug='ln' and ref='1a#1'), 'alpha')$q$, 'reviewer_required');
@@ -772,3 +772,39 @@ select pg_temp.must_fail($$select save_work_meta('stats','x','{}')$$, 'admin_req
 select pg_temp.must_fail($$select save_author_name('t','x')$$, 'admin_required');
 select pg_temp.must_fail($$select set_work_order('{stats}')$$, 'admin_required');
 reset role;
+
+-- 운영 역할: 별도 권한, 조회 제한, 차단된 IT 관리자, 자기 수퍼어드민 해제 방지.
+begin;
+reset role;
+insert into public.profiles (id, display_name) values ('00000000-0000-0000-0000-00000000f001','운영 테스트 A'), ('00000000-0000-0000-0000-00000000f002','운영 테스트 B');
+update profiles set is_superadmin = false, is_it_admin = false, is_admin = false, is_blocked = false, role = 'pending'
+ where id in ('00000000-0000-0000-0000-00000000f001','00000000-0000-0000-0000-00000000f002');
+update profiles set is_admin = true, is_superadmin = true where id = '00000000-0000-0000-0000-00000000f001';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f001';
+select set_it_admin('00000000-0000-0000-0000-00000000f002', true);
+select pg_temp.must_fail($q$select set_superadmin('00000000-0000-0000-0000-00000000f001', false)$q$, 'own_superadmin');
+select pg_temp.must_fail('select delete_account()', 'protected_superadmin');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f002';
+do $$ begin
+  assert public.is_it_admin() and not public.is_admin();
+  assert (public.it_storage_report()->>'database_bytes')::bigint > 0;
+  assert (public.my_status()->>'it_admin')::boolean;
+end $$;
+select pg_temp.must_fail('select * from list_members()', 'admin_required');
+select pg_temp.must_fail($q$select set_superadmin('00000000-0000-0000-0000-00000000f002', true)$q$, 'superadmin_required');
+reset role;
+update profiles set is_admin = true, is_it_admin = false where id = '00000000-0000-0000-0000-00000000f002';
+set local role authenticated;
+select pg_temp.must_fail($q$select set_it_admin('00000000-0000-0000-0000-00000000f001', true)$q$, 'superadmin_required');
+select pg_temp.must_fail($q$select set_blocked('00000000-0000-0000-0000-00000000f001', true)$q$, 'protected_superadmin');
+select pg_temp.must_fail('select it_storage_report()', 'it_admin_required');
+reset role;
+update profiles set is_it_admin = true, is_admin = false, is_blocked = true where id = '00000000-0000-0000-0000-00000000f002';
+set local role authenticated;
+select pg_temp.must_fail('select it_storage_report()', 'it_admin_required');
+reset role;
+set local role anon;
+select pg_temp.must_fail('select it_storage_report()', 'permission denied');
+reset role;
+rollback;
