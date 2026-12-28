@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { resourceCitation, resourceMatches, resourceUrl } from "../src/resource-format.js";
+import { termsSmoke } from "./terms.mjs";
 
 const book = { kind: "translation", title: "시험 고전", author: "홍길동", publisher: "시험사", year: "2024", isbn: "978-1-2345-6789-0", note: "윤리 연구" };
 const article = { kind: "further", title: "Étude sur le λόγος (2025).", grp: "최근 연구", note: "원문 주석", url: "https://example.org/article" };
@@ -61,4 +62,6 @@ export async function bibliographySmoke(browser, base) {
   } finally {
     await page.close();
   }
+  // 같은 연구 도구인 핵심어 색인도 기존 CI 브라우저 점검에서 검증한다.
+  await termsSmoke(browser);
 }
