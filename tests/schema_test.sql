@@ -271,6 +271,7 @@ select pg_temp.must_fail('select save_work_cover(''w'', ''data:image/svg+xml;bas
 select pg_temp.must_fail('select save_work_cover(''w'', ''https://example.com/a.jpg'')', 'check');
 select pg_temp.must_fail('select save_work_about(''없는작품'', ''x'')', 'no_work');
 select pg_temp.must_fail('select set_admin(''00000000-0000-0000-0000-00000000000a'', false)', 'own_admin');
+select pg_temp.must_fail('select set_blocked(''00000000-0000-0000-0000-00000000000a'', true)', 'own_block');
 select set_admin('00000000-0000-0000-0000-00000000000b', true);
 select set_admin('00000000-0000-0000-0000-00000000000b', false);
 reset role;
