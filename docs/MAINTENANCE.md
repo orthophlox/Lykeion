@@ -35,7 +35,7 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 화면 배치 | `web/src/layout.js`(항목 목록 `ITEMS`), `layout-editor.js`, DB `layout` 표. 새 버튼은 `ITEMS.tools`와 `reading.js`의 `tools`에 같은 이름으로 추가 |
 | 설정 점검, 원문 올리기 | `pipeline/check_setup.py`, `.github/workflows/check.yml`, `load.yml` |
 | 개인정보 안내 | `web/public/privacy.html` (수집하는 것이 바뀌면 함께 고치기) |
-| 바로가기·보기 설정·여러 줄·내보내기 | `web/src/reading.js`, `bulk.js`, `export.js` |
+| 바로가기·보기 설정·여러 줄·인쇄·EPUB·JSON·CSV 내보내기 | `web/src/reading.js`, `bulk.js`, `export.js` |
 | 번역 지침·모델 | `docs/TRANSLATION_GUIDE.md`, `pipeline/translate.py` (`SYSTEM`, `MODEL`) |
 | 낱말 뜻 지침 | `pipeline/gloss.py` |
 | 사전 추가 | `pipeline/dictionary.py`, `setup_lexicon.sh`, `web/src/lexicon.js` |
@@ -103,3 +103,10 @@ python pipeline/restore.py --dry-run
 ```
 
 별도 백업 디렉터리를 검사하려면 `--directory /path/to/translations`를 함께 지정합니다. 검증에 실패하면 복원은 시작되지 않습니다. 이 사전 검사는 파일 구조 검증이며, 실제 Supabase 복원과 서비스 동작까지 검증하는 일회용 프로젝트 복원 테스트를 대체하지 않습니다.
+
+
+### 구조화 내보내기
+
+작품 본문 화면의 인쇄 화면에서 JSON 또는 CSV를 내보낼 수 있습니다. 두 형식 모두 행 번호, 순서, 화자, 원문, 현재 번역, 번역 상태를 포함합니다. JSON에는 작품의 저자·서명·언어·출전·라이선스 정보도 포함합니다. CSV는 UTF-8 BOM과 RFC 4180 방식의 따옴표 이스케이프를 사용합니다.
+
+번역 상태 값은 `reviewed`(검토 완료), `ai_draft`(AI 초벌), `unreviewed`(사람이 작성했으나 검토 전), `untranslated`(번역 없음)입니다. 개인 계정 정보는 내보내지 않습니다.
