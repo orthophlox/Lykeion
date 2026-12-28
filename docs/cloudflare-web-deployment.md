@@ -42,21 +42,6 @@ node scripts/check-static-assets.mjs --require-lexicon
 
 로그인 코드는 현재 `location.origin + location.pathname`으로 리다이렉트 주소를 구성한다. 추후 별도 승인으로 Workers 미리보기 주소가 생기면 해당 정확한 주소를 Supabase Auth redirect URL 허용 목록에 추가할 필요가 있다. 기존 GitHub Pages 주소, 기존 Supabase 프로젝트와 Google OAuth의 Supabase 콜백은 유지한다. 이 문서와 초기 설정은 허용 목록을 직접 수정하지 않는다.
 
-## 확정 도메인: exarchivo.com
-
-사용자는 기존 블로그를 Lykeion으로 교체하여 루트 도메인 `https://exarchivo.com`을 최종 주소로 사용하기로 결정했다. 초기 후보 구성에는 실제 custom domain route를 등록하지 않는다. `www.exarchivo.com` 및 다른 서브도메인은 변경 대상으로 확정되지 않았다.
-
-전환은 아래 순서와 별도 명시적 승인으로만 진행한다.
-
-1. 현재 블로그의 콘텐츠·첨부파일 및 설정을 사용자가 승인한 방식으로 백업하고 복구 절차를 확인한다.
-2. 현재 도메인 등록기관, DNS 호스트·Cloudflare zone 여부와 필요한 DNS 레코드(웹, 메일 MX/TXT 및 기타 서브도메인)를 확인해 전환 전 기록한다. 도메인 전체 네임서버나 메일 레코드를 무조건 변경하지 않는다.
-3. 별도 Workers 미리보기 주소에서 전체 사전 포함 빌드, 로그인, 공개/관리자 기능과 기존 GitHub Pages의 보존을 검증한다.
-4. 실제 연결 전 Supabase Auth에 정확한 `https://exarchivo.com/` 리다이렉트 URL을 추가할 계획을 확인한다. 기존 허용 URL과 OAuth 콜백은 유지한다.
-5. 별도 사용자 승인 후 Cloudflare의 Custom Domain 연결 절차를 이용해 루트 주소만 전환한다. 도메인/인증서를 확인하고 기존 블로그 접속 변경 및 이전 URL 보존 정책을 적용한다. 참고: [Workers Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
-6. HTTPS와 인증/권한, 작품 본문·사전·검색, 관련 파일 경로와 메일 서비스 영향을 확인한다. 문제가 생기면 기존 웹 DNS 기록 및 기존 호스팅 연결을 복구하고 Supabase 데이터에는 변경을 가하지 않는다.
-
-현재 도메인 DNS, 블로그, Cloudflare 계정, 기존 Supabase는 조회하거나 수정하지 않았다. 주소 확정은 즉시 전환에 대한 승인이 아니다.
-
 ## 배포 전 검증 체크리스트
 
 - [ ] 전체 사전 포함 산출물의 한도 검사.
@@ -68,3 +53,21 @@ node scripts/check-static-assets.mjs --require-lexicon
 - [ ] 별도 승인 후에만 기존 서비스 트래픽/DNS 전환. 초기에는 GitHub Pages를 유지하고 원래 호스팅으로 롤백할 수 있도록 준비.
 
 참고: [Workers 정적 자산](https://developers.cloudflare.com/workers/static-assets/), [GitHub Pages에서 Workers로 이전](https://developers.cloudflare.com/workers/static-assets/migration-guides/github-pages-to-workers/), [Wrangler 설정](https://developers.cloudflare.com/workers/wrangler/configuration/).
+
+## R2 공개 파일 저장소 준비
+
+R2는 Supabase DB를 대신하지 않는다. 후보 이전 대상은 저장소의 공개 정적 파일과 배포 시 생성하는 압축 사전/형태 분석 shard뿐이다. DB 행, 번역 revision, 계정·권한·댓글, Supabase Auth/Storage의 비공개 객체는 이 절차에서 복사하지 않는다.
+
+현재 브라우저는 작품 JSON, 미터 데이터, 읽을거리 JSON과 사전 shard를 상대 경로 `data/...`에서 요청한다. R2에 객체를 업로드해도 앱이 자동으로 그 파일을 읽지는 않는다. 별도 승인 후 공개 HTTPS origin을 정하고 CORS/CSP, 캐시, Content-Type 및 gzip 응답을 설정하고, 브라우저 URL 구성과 fallback을 추가해 검증해야 한다. 특히 JSON 원본과 `.json.gz` 객체는 기존 압축 해제 코드와 호환되는지 확인한다.
+
+제안된 복사 절차는 로컬/CI에서 파일 목록, byte 크기와 SHA-256 manifest를 만들고, R2 업로드 결과를 다시 읽어 해시를 비교하는 방식이다. 키는 저장소의 상대 경로를 보존한다. 실행은 dry-run이 기본이며, 명시적 대상 bucket과 별도 R2 자격 증명이 주어지기 전에는 업로드하지 않는다. 대상이 비어 있지 않거나 경로가 중복될 경우 중단한다. 검증이 끝나도 기존 원본을 삭제하지 않는다.
+
+R2 public access는 기본 비활성이다. 운영 공개와 custom domain 설정은 별도 승인 뒤에만 진행한다. R2의 인터넷 egress는 무료로 안내되지만 저장량과 Class A/B 요청에는 비용과 무료 사용량 한도가 있으므로 실제 월 비용은 사용량에 따라 산정한다. 참고: [공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/), [요금](https://developers.cloudflare.com/r2/pricing/).
+
+### 적용 순서
+
+1. 공개 데이터 디렉터리와 생성 산출물을 manifest로 측정한다.
+2. local R2 simulator 또는 CI fixture로 dry-run과 업로드/다운로드 해시 검증을 시험한다.
+3. 별도 승인 뒤 비운 preview bucket에 복사하고 파일을 공개하지 않은 상태에서 검증한다.
+4. 공개 URL/CORS/캐시를 승인 후 시험하고 브라우저 동작을 확인한다.
+5. 앱 전환 후에도 기존 정적 호스팅을 유지한다. 충분한 관찰 기간과 명시적 승인 없이 원본이나 GitHub Pages 자료를 삭제하지 않는다.
