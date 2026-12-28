@@ -25,9 +25,9 @@ create table if not exists public.profiles (
 alter table public.profiles drop constraint if exists profiles_id_fkey;
 alter table public.profiles add column if not exists is_it_admin boolean not null default false;
 alter table public.profiles add column if not exists is_superadmin boolean not null default false;
-do $ begin
+do $$ begin
   alter table public.profiles add constraint superadmin_requires_admin check (not is_superadmin or (is_admin and not is_blocked));
-exception when duplicate_object then null; end $;
+exception when duplicate_object then null; end $$;
 
 create table if not exists public.works (
   slug text primary key,
