@@ -115,7 +115,7 @@ async function readOnly(browser, base) {
 }
 
 // 가짜 Supabase: 검토자로 로그인한 상태. 줄 두 개짜리 작품 하나.
-async function reviewer(browser, base, colorScheme) {
+async function reviewer(browser, base, colorScheme, { withProposal = false } = {}) {
   const page = await open(browser, { colorScheme });
   const calls = [];
   const user = { id: "u1", aud: "authenticated", app_metadata: { provider: "google" }, user_metadata: { full_name: "시험" } };
@@ -125,7 +125,13 @@ async function reviewer(browser, base, colorScheme) {
   })), user);
   const work = { slug: "plato-crito", lang: "grc", title: "Δοκιμή", title_ko: "시험 작품", author: "Πλάτων", author_ko: "플라톤", source_url: "", license: "x" };
   const rows = ["ἔστι γὰρ οἷον ἀρχὴ τῶν ζῴων.", "ἐπιζητοῦμεν δὲ θεωρῆσαι καὶ γνῶναι."].map((text, i) =>
-    ({ id: i + 1, ref: `1a#${i + 1}`, seq: i + 1, text, speaker: "", current_revision_id: null, rev: null, talk: [] }));
+    ({ id: i + 1, ref: `1a#${i + 1}`, seq: i + 1, text, speaker: "",
+      current_revision_id: withProposal && i === 0 ? 11 : null,
+      rev: withProposal && i === 0 ? { id: 11, body: "현재 번역 문장입니다.", notes: "", comment: "", is_ai: false } : null, talk: [] }));
+  const comments = withProposal ? [
+    { id: 21, author_id: "u2", author_name: "연구자 A", kind: "proposal", source: "", body: "현재 번역 문장입니다.", created_at: "2026-12-28T06:00:00Z", author: { display_name: "연구자 A" } },
+    { id: 22, author_id: "u3", author_name: "연구자 B", kind: "proposal", source: "", body: "새로운 번역 문장입니다.", created_at: "2026-12-28T06:10:00Z", author: { display_name: "연구자 B" } },
+  ] : [];
   await page.route("http://sb.test/**", async (route) => {
     const url = new URL(route.request().url());
     const name = url.pathname.split("/").pop();
@@ -141,6 +147,7 @@ async function reviewer(browser, base, colorScheme) {
     else if (name === "work_stats") body = [{ slug: work.slug, total: 2, translated: 1, edited: 0, reviewed: 0, last_at: null, first_empty: "1a#2" }];
     else if (name === "moved_lines") body = url.search.includes("ref=eq.1a%232") ? [{ merged_into: "1a#1" }] : [];
     else if (name === "passages") body = rows;
+    else if (name === "comments") body = comments;
     else if (name === "user") body = user;
     await route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify(body),
@@ -153,6 +160,26 @@ async function reviewer(browser, base, colorScheme) {
   const dialogs = [];
   page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.accept(); });
   return { page, calls, dialogs, base };
+}
+
+// 여러 번역안을 현재 번역과 대조하고, 모바일에서는 한 열로 읽는다.
+async function proposalComparison(browser, base) {
+  const { page } = await reviewer(browser, base, "light", { withProposal: true });
+  await page.goto(`${base}#/w/plato-crito`);
+  const first = page.locator("article.line").first();
+  await first.getByRole("button", { name: "이 줄의 도구" }).click();
+  await first.getByRole("button", { name: /주석·토론/ }).click();
+  await page.getByRole("heading", { name: "번역안 비교 (2)" }).waitFor();
+  await page.getByRole("button", { name: "남기기" }).waitFor(); // 검토자 권한이 준비된 뒤 채택 단추를 확인한다.
+  assert.equal(await page.locator(".proposal-card").count(), 3, "현재 번역과 두 번역안이 비교되어야 한다");
+  assert.equal(await page.locator(".proposal-diff ins").count() > 0, true, "추가된 낱말이 표시되어야 한다");
+  assert.equal(await page.locator(".proposal-diff del").count() > 0, true, "삭제된 낱말이 표시되어야 한다");
+  assert.equal(await page.getByRole("button", { name: "채택" }).count(), 2, "검토자에게 두 채택 단추가 보여야 한다");
+  await page.setViewportSize({ width: 390, height: 700 });
+  const columns = await page.locator(".proposal-grid").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  assert.equal(columns, 1, "모바일 번역안 비교는 한 열이어야 한다");
+  assert.deepEqual(page.errors, []);
+  await page.close();
 }
 
 // 관리자가 고친 제목과 태그가 목록에 보이고, 태그를 누르면 모아 본다. 진행률 그래프도 뜬다.
@@ -233,6 +260,7 @@ try {
   browser = await chromium.launch();
   await readOnly(browser, plain.base);
   await catalogHome(browser, mocked.base);
+  await proposalComparison(browser, mocked.base);
   for (const scheme of ["light", "dark"]) await reviewerTools(browser, mocked.base, scheme);
   console.log("SMOKE TESTS PASSED");
 } finally {

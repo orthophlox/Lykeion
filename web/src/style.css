@@ -465,3 +465,22 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 @media(max-width:48rem) {
   .mine-work-list li { grid-template-columns:minmax(0,1fr) auto; }
 }
+
+
+/* 여러 번역안 비교: 현재 번역을 기준으로 후보를 나란히 읽는다. */
+.proposal-comparison { margin:1rem 0; }
+.proposal-comparison > h3 { border-bottom:1px solid var(--line); padding-bottom:.35rem; }
+.proposal-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.7rem; }
+.proposal-card { min-width:0; margin:0; padding:.8rem; border:1px solid var(--line); background:var(--card); }
+.proposal-card.current { border-top:2px solid var(--muted); }
+.proposal-card:not(.current) { border-top:2px solid var(--accent); }
+.proposal-card-head { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; color:var(--muted); font-size:.82rem; }
+.proposal-card-head time { white-space:nowrap; }
+.proposal-diff { white-space:pre-wrap; overflow-wrap:anywhere; }
+.proposal-card .meta { margin-top:.6rem; }
+.proposal-diff ins { background:rgba(60,140,70,.2); }
+.proposal-diff del { background:rgba(190,60,50,.16); }
+@media(max-width:48rem) {
+  .proposal-grid { grid-template-columns:minmax(0,1fr); }
+  .proposal-card { padding:.7rem; }
+}
