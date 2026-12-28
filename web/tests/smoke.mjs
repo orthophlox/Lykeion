@@ -98,6 +98,41 @@ async function readOnly(browser, base) {
     });
     assert.ok(fits, `${width}px에서 화면이 옆으로 넘친다`);
   }
+  // 개인 책갈피: 작품별 필터, 메모 검색, 저장 후 새로고침, 삭제.
+  await page.evaluate(() => localStorage.setItem("lyceum.marks", JSON.stringify([
+    { slug: "plato-apologia-socratis", ref: "17a#1", memo: "소크라테스 변론" },
+    { slug: "plato-crito", ref: "43a#1", memo: "정의와 법" },
+  ])));
+  await page.goto(`${base}#/marks`);
+  await page.getByText("책갈피 2개 중 2개 표시").waitFor();
+  const markList = page.locator("#app .recent");
+  const markSearch = page.getByRole("searchbox", { name: "책갈피 검색" });
+  await page.getByLabel("책갈피 작품").selectOption("plato-crito");
+  await page.getByText("책갈피 2개 중 1개 표시").waitFor();
+  assert.equal(await markList.locator("li:visible").count(), 1);
+  await markSearch.fill("변론");
+  await page.getByText("조건에 맞는 책갈피가 없습니다.").waitFor();
+  await page.getByLabel("책갈피 작품").selectOption("");
+  await page.getByText("책갈피 2개 중 1개 표시").waitFor();
+  assert.equal(await markList.locator("li:visible a").getAttribute("href"), "#/w/plato-apologia-socratis/at/17a%231");
+  await markSearch.fill("");
+  const mark = markList.locator("li").filter({ has: page.locator('a[href="#/w/plato-crito/at/43a%231"]') });
+  await mark.getByRole("textbox").fill("정의와 공동체");
+  await mark.getByRole("button", { name: "메모 저장" }).click();
+  await mark.getByText("저장했습니다.").waitFor();
+  await page.reload();
+  await page.getByText("책갈피 2개 중 2개 표시").waitFor();
+  await markSearch.fill("공동체 정의");
+  await page.getByText("책갈피 2개 중 1개 표시").waitFor();
+  assert.equal(await mark.getByRole("textbox").inputValue(), "정의와 공동체");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    "360px에서 책갈피 화면이 옆으로 넘친다");
+  await mark.getByRole("button", { name: "빼기" }).click();
+  await page.getByText("책갈피 1개 중 0개 표시").waitFor();
+  await markSearch.fill("");
+  await page.getByText("책갈피 1개 중 1개 표시").waitFor();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.marks")).length), 1);
+
   // 작품 정리: 순서를 바꾸는 버튼은 배열과 화면을 함께 옮긴다. 읽기 전용에서는 저장하지 않는다.
   await page.goto(`${base}#/catalog`);
   const names = page.locator(".catalog-author summary strong");
