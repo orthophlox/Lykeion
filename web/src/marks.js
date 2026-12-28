@@ -3,6 +3,7 @@ import { db, listMarks, listWorks, setMark } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
+import { loadMarkList } from "./marks-list.js";
 
 const PLACE = "lyceum.place";
 
@@ -63,11 +64,10 @@ const normalized = (value) => String(value ?? "").normalize("NFKC").toLocaleLowe
 
 export async function marksView() {
   if (!canMark()) return [h("h1", {}, "책갈피"), h("p", {}, "로그인하면 책갈피를 쓸 수 있습니다.")];
-  const [marks, works] = await Promise.all([listMarks(), listWorks()]);
-  const title = new Map(works.map((w) => [w.slug, w.title_ko]));
-  const workName = (slug) => title.get(slug) ?? slug;
+  const { marks, catalogUnavailable, workName } = await loadMarkList(listMarks, listWorks);
   const work = h("select", { "aria-label": "책갈피 작품" });
   const search = h("input", { type: "search", "aria-label": "책갈피 검색", placeholder: "제목·판본 번호·메모 검색" });
+  const reset = h("button", { type: "button" }, "필터 초기화");
   const status = h("p", { class: "notes", role: "status" });
   const empty = h("p");
   const list = h("ul", { class: "recent" });
@@ -91,6 +91,7 @@ export async function marksView() {
       if (!li.hidden) count++;
     }
     status.textContent = `책갈피 ${items.size}개 중 ${count}개 표시`;
+    reset.disabled = !search.value && !work.value;
     empty.hidden = count > 0;
     empty.textContent = items.size ? "조건에 맞는 책갈피가 없습니다." : "아직 없습니다. 본문 줄의 ☆를 누르세요.";
   }
@@ -138,10 +139,17 @@ export async function marksView() {
   filter();
   work.addEventListener("change", filter);
   search.addEventListener("input", filter);
+  reset.addEventListener("click", () => {
+    search.value = "";
+    work.value = "";
+    filter();
+    search.focus();
+  });
   return [
     h("h1", {}, "책갈피"),
     h("p", { class: "lead" }, db ? "책갈피와 메모는 본인만 볼 수 있습니다." : "읽기 전용 미리보기입니다. 책갈피는 이 브라우저에만 저장됩니다."),
-    h("div", { class: "jump search" }, work, search),
+    catalogUnavailable && h("p", { class: "notes" }, "작품 제목을 불러오지 못해 작품 식별자로 표시합니다. 제목을 보려면 페이지를 새로고침해 주세요."),
+    h("div", { class: "jump search" }, work, search, reset),
     status, empty, list,
   ];
 }
