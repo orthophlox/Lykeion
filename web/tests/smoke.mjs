@@ -167,6 +167,7 @@ async function proposalComparison(browser, base) {
   const { page } = await reviewer(browser, base, "light", { withProposal: true });
   await page.goto(`${base}#/w/plato-crito`);
   const first = page.locator("article.line").first();
+  await first.getByRole("button", { name: "이 줄의 도구" }).click();
   await first.getByRole("button", { name: /주석·토론/ }).click();
   await page.getByRole("heading", { name: "번역안 비교 (2)" }).waitFor();
   await page.getByRole("button", { name: "남기기" }).waitFor(); // 검토자 권한이 준비된 뒤 채택 단추를 확인한다.
