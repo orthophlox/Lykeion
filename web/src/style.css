@@ -454,3 +454,14 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
   .dash-progress { grid-column:1; }
   .dash-works small { grid-column:2; grid-row:2 / span 2; }
 }
+
+/* 검토 대기열과 개인 기여의 작품별 집계. 작은 화면에서는 항목을 세로로 쌓는다. */
+.review-queue-work { margin:1rem 0 1.5rem; }
+.review-queue-work h3 { border-bottom:1px solid var(--line); padding-bottom:.35rem; font-size:1rem; }
+.mine-work-list { list-style:none; padding:0; margin:.5rem 0; }
+.mine-work-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15rem .8rem; padding:.55rem 0; border-bottom:1px solid var(--line); }
+.mine-work-list strong { font-variant-numeric:tabular-nums; }
+.mine-work-list small { grid-column:1 / -1; color:var(--muted); }
+@media(max-width:48rem) {
+  .mine-work-list li { grid-template-columns:minmax(0,1fr) auto; }
+}
