@@ -19,11 +19,11 @@ export function structuredCsv(work, rows) {
     const safe = /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
     return `"${safe.replace(/"/g, '""')}"`;
   };
-  const header = ["work_slug", "work_title_ko", "author_ko", "lang", "ref", "seq", "speaker",
-    "original", "translation", "translation_status"];
+  const header = ["work_slug", "work_title_ko", "work_title", "author_ko", "author", "lang", "urn",
+    "source_url", "license", "ref", "seq", "speaker", "original", "translation", "translation_status"];
   const records = structuredPassages(rows).map((row) => [
-    work.slug, work.title_ko, work.author_ko, work.lang, row.ref, row.seq, row.speaker,
-    row.original, row.translation, row.translation_status,
+    work.slug, work.title_ko, work.title, work.author_ko, work.author, work.lang, work.urn,
+    work.source_url, work.license, row.ref, row.seq, row.speaker, row.original, row.translation, row.translation_status,
   ]);
   return [header, ...records].map((record) => record.map(cell).join(",")).join("\r\n");
 }
