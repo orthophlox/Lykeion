@@ -32,4 +32,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_REVIEW_MODEL: ${{ vars.OPENAI_REVIEW_MODEL }}
-        run: python .github/scripts/pr_review.py
+        shell: bash
+        run: |
+          if [[ ! -f .github/scripts/pr_review.py ]]; then
+            echo "Review automation is introduced by this PR; full review starts on subsequent PRs."
+            echo "Bootstrap PR: human review required before enabling the new reviewer." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python -m py_compile .github/scripts/pr_review.py
+          python .github/scripts/pr_review.py
