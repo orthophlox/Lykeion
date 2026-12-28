@@ -62,6 +62,14 @@ cd web && npm ci && npm run build
 
 브라우저 저장 키는 옛 이름 `lyceum.`을 그대로 씁니다. 바꾸면 이용자의 책갈피, 화면 설정, 임시 저장 글이 사라집니다.
 
+## PR·CI·자동 병합
+
+- `auto-pr.yml`은 `feat/**`, `fix/**`, `refactor/**`, `docs/**`, `test/**` 브랜치에 PR을 만들고 CI를 별도로 실행합니다.
+- GitHub의 `GITHUB_TOKEN`으로 만든 PR은 일반 `pull_request` workflow를 자동으로 시작하지 않으므로, `auto-pr.yml`이 CI와 자동 병합 workflow를 명시적으로 dispatch합니다.
+- `auto-merge.yml`은 PR의 정확한 head SHA가 유지되고, 모든 check가 완료·성공하며, Draft가 아니고, 공식 `CHANGES_REQUESTED` 리뷰가 없을 때만 squash 병합합니다.
+- CI가 아직 실행 중이면 최대 20분간 기다립니다. 실패하거나 시간이 초과되면 병합하지 않고 PR을 열어 둡니다. 수동으로 만든 PR은 `pull_request_target` 이벤트로 같은 검사를 거칩니다.
+- 별도 AI 코드 리뷰 자동화는 사용하지 않습니다. 사이트의 원전·번역 검토 기능은 그대로 유지합니다.
+
 ## 보안 규칙
 
 1. **권한은 DB에서만 판단합니다.** 화면에서 버튼을 숨기는 것은 보안이 아닙니다.
