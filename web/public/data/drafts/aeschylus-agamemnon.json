@@ -1,0 +1,8247 @@
+{
+ "0": {
+  "text": "파수꾼",
+  "notes": "",
+  "model": "claude"
+ },
+ "1": {
+  "text": "신들께 비나니, 이 고역에서 풀어 주소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "2": {
+  "text": "한 해를 꼬박 이어 온 이 파수, 그동안 나는",
+  "notes": "",
+  "model": "claude"
+ },
+ "3": {
+  "text": "아트레우스 아들들의 지붕 위에 개처럼 팔꿈치를 괴고 누워",
+  "notes": "",
+  "model": "claude"
+ },
+ "4": {
+  "text": "밤하늘 별들의 모임을 속속들이 알게 되었고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "5": {
+  "text": "인간에게 겨울과 여름을 가져다주는",
+  "notes": "",
+  "model": "claude"
+ },
+ "6": {
+  "text": "빛나는 군주들, 창공에 두드러진",
+  "notes": "",
+  "model": "claude"
+ },
+ "7": {
+  "text": "[별들, 그것들이 지고 뜨는 때까지도].",
+  "notes": "[ ]는 원문의 삭제 의심 표시다.",
+  "model": "claude"
+ },
+ "8": {
+  "text": "그리고 지금도 나는 횃불 신호를 지킨다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "9": {
+  "text": "트로이아에서 소식을 실어 올 불빛,",
+  "notes": "",
+  "model": "claude"
+ },
+ "10": {
+  "text": "함락의 기별을 알리는 불빛을. 남자처럼 일을 꾀하며",
+  "notes": "",
+  "model": "claude"
+ },
+ "11": {
+  "text": "기대에 찬 여인의 마음이 그렇게 명령하기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "12": {
+  "text": "밤새 뒤척이며 이슬에 젖는",
+  "notes": "",
+  "model": "claude"
+ },
+ "13": {
+  "text": "내 잠자리, 꿈조차 찾아오지 않는",
+  "notes": "",
+  "model": "claude"
+ },
+ "14": {
+  "text": "이 자리에 누우면, 잠 대신 두려움이 곁에 서서",
+  "notes": "",
+  "model": "claude"
+ },
+ "15": {
+  "text": "눈꺼풀을 편히 붙이고 잠들지 못하게 하기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "16": {
+  "text": "그래서 노래를 부르거나 흥얼거려 볼까 하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "17": {
+  "text": "잠을 쫓을 노래의 약을 달여 볼 때면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "18": {
+  "text": "그럴 때면 나는 이 집안의 불행을 탄식하며 운다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "19": {
+  "text": "예전처럼 훌륭하게 다스려지지 않는 이 집안을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "20": {
+  "text": "하지만 이제는 다행스럽게 고역에서 벗어나기를,",
+  "notes": "",
+  "model": "claude"
+ },
+ "21": {
+  "text": "어둠 속에서 기쁜 소식의 불이 나타나기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "22": {
+  "text": "오, 반갑구나, 밤의 횃불이여, 한낮 같은",
+  "notes": "",
+  "model": "claude"
+ },
+ "23": {
+  "text": "빛을 비추며, 이 경사를 맞아",
+  "notes": "",
+  "model": "claude"
+ },
+ "24": {
+  "text": "아르고스에서 숱한 춤판을 벌이게 할 불빛이여.",
+  "notes": "",
+  "model": "claude"
+ },
+ "25": {
+  "text": "만세, 만세!",
+  "notes": "",
+  "model": "claude"
+ },
+ "26": {
+  "text": "아가멤논의 부인께 똑똑히 알리노니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "27": {
+  "text": "어서 잠자리에서 일어나 온 집안에",
+  "notes": "",
+  "model": "claude"
+ },
+ "28": {
+  "text": "이 횃불을 맞는 상서로운 환호성을",
+  "notes": "",
+  "model": "claude"
+ },
+ "29": {
+  "text": "드높이 올리시라고. 정말로 일리온 도성이",
+  "notes": "",
+  "model": "claude"
+ },
+ "30": {
+  "text": "함락되었으니, 저 봉화가 뚜렷이 알리는 대로.",
+  "notes": "",
+  "model": "claude"
+ },
+ "31": {
+  "text": "나도 몸소 첫 춤을 추겠다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "32": {
+  "text": "주인의 주사위가 잘 떨어진 것은 내 몫으로도 칠 테니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "33": {
+  "text": "이 봉화가 내게 여섯 눈을 세 번 던져 주었기 때문이다.",
+  "notes": "세 개의 주사위가 모두 6이 나오는 최고의 패를 말한다.",
+  "model": "claude"
+ },
+ "34": {
+  "text": "아무튼 주인께서 돌아오시면, 이 집 주인의",
+  "notes": "",
+  "model": "claude"
+ },
+ "35": {
+  "text": "정다운 손을 내 손으로 맞잡을 수 있기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "36": {
+  "text": "그 밖의 일은 입을 다물겠다. 커다란 황소가",
+  "notes": "",
+  "model": "claude"
+ },
+ "37": {
+  "text": "내 혀를 밟고 있으니. 이 집이 말을 할 수만 있다면",
+  "notes": "",
+  "model": "claude"
+ },
+ "38": {
+  "text": "누구보다 분명하게 일러 주리라. 나로서는",
+  "notes": "",
+  "model": "claude"
+ },
+ "39": {
+  "text": "아는 사람에게는 기꺼이 말하지만, 모르는 사람 앞에서는 다 잊는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "40": {
+  "text": "올해로 열 해째다, 프리아모스의",
+  "notes": "",
+  "model": "claude"
+ },
+ "41": {
+  "text": "강력한 적수,",
+  "notes": "",
+  "model": "claude"
+ },
+ "42": {
+  "text": "메넬라오스 왕과 아가멤논,",
+  "notes": "",
+  "model": "claude"
+ },
+ "43": {
+  "text": "제우스에게서 두 옥좌와 두 왕홀의",
+  "notes": "",
+  "model": "claude"
+ },
+ "44": {
+  "text": "영예를 받은 아트레우스 아들들의 굳센 한 쌍이",
+  "notes": "",
+  "model": "claude"
+ },
+ "45": {
+  "text": "천 척의 배로 된 아르고스인의 원정군을,",
+  "notes": "",
+  "model": "claude"
+ },
+ "46": {
+  "text": "이 땅에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "47": {
+  "text": "싸움을 도울 군대를 일으켜 떠난 지가.",
+  "notes": "",
+  "model": "claude"
+ },
+ "48": {
+  "text": "가슴속에서 큰 소리로 전쟁을 외치며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "49": {
+  "text": "마치 독수리들처럼, 새끼 잃은",
+  "notes": "",
+  "model": "claude"
+ },
+ "50": {
+  "text": "아득한 고통에 겨워 둥지 위 높이",
+  "notes": "",
+  "model": "claude"
+ },
+ "51": {
+  "text": "맴을 돌며",
+  "notes": "",
+  "model": "claude"
+ },
+ "52": {
+  "text": "날개의 노를 저어 가는 독수리들처럼.",
+  "notes": "",
+  "model": "claude"
+ },
+ "53": {
+  "text": "둥지를 지키며",
+  "notes": "",
+  "model": "claude"
+ },
+ "54": {
+  "text": "새끼를 돌본 수고가 헛되이 되었기에.",
+  "notes": "",
+  "model": "claude"
+ },
+ "55": {
+  "text": "그러면 높은 곳에서 누군가, 아폴론이든",
+  "notes": "",
+  "model": "claude"
+ },
+ "56": {
+  "text": "판이든 제우스든, 새들의",
+  "notes": "",
+  "model": "claude"
+ },
+ "57": {
+  "text": "날카로운 통곡 소리, 하늘에 더불어 사는 이들의",
+  "notes": "",
+  "model": "claude"
+ },
+ "58": {
+  "text": "울부짖음을 듣고, 죄지은 자들에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "59": {
+  "text": "뒤늦게라도 벌하는 에리뉘스를 보낸다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "60": {
+  "text": "그처럼 더 강한 분, 손님의 수호신",
+  "notes": "",
+  "model": "claude"
+ },
+ "61": {
+  "text": "제우스께서 아트레우스의 아들들을",
+  "notes": "",
+  "model": "claude"
+ },
+ "62": {
+  "text": "알렉산드로스에게 보내시니, 많은 남자를 거친 여자 때문에",
+  "notes": "",
+  "model": "claude"
+ },
+ "63": {
+  "text": "수없이 맞붙어 싸우고 팔다리가 무거워지며",
+  "notes": "",
+  "model": "claude"
+ },
+ "64": {
+  "text": "무릎이 먼지 속에 꺾이고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "65": {
+  "text": "첫 제물의 의식에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "66": {
+  "text": "창대가 부러지는 일을 다나오스인에게도",
+  "notes": "",
+  "model": "claude"
+ },
+ "67": {
+  "text": "트로이아인에게도 똑같이 안기시려는 것이다. 일은 지금",
+  "notes": "",
+  "model": "claude"
+ },
+ "68": {
+  "text": "지금 되어 가는 대로일 뿐, 정해진 끝을 향해 이루어진다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "69": {
+  "text": "밑에서 불을 지펴도, 위에서 술을 부어도,",
+  "notes": "",
+  "model": "claude"
+ },
+ "70": {
+  "text": "불 없는 제물을 올리며 눈물을 흘려도",
+  "notes": "",
+  "model": "claude"
+ },
+ "71": {
+  "text": "완강한 노여움을 달랠 수는 없으리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "72": {
+  "text": "하지만 우리는 늙은 몸이라 보답하지 못하고",
+  "notes": "",
+  "model": "claude"
+ },
+ "73": {
+  "text": "그때의 원정에서 뒤에 남겨진 채,",
+  "notes": "",
+  "model": "claude"
+ },
+ "74": {
+  "text": "어린아이 같은 힘을",
+  "notes": "",
+  "model": "claude"
+ },
+ "75": {
+  "text": "지팡이에 의지하며 머물러 있다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "76": {
+  "text": "가슴속에서 솟아오르는",
+  "notes": "",
+  "model": "claude"
+ },
+ "77": {
+  "text": "어린 골수는",
+  "notes": "",
+  "model": "claude"
+ },
+ "78": {
+  "text": "노인의 것과 다를 바 없어 거기에는 아레스가 자리하지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "79": {
+  "text": "몹시 늙은 이는 잎사귀가 이미",
+  "notes": "",
+  "model": "claude"
+ },
+ "80": {
+  "text": "말라 시들어, 세 발로 길을",
+  "notes": "",
+  "model": "claude"
+ },
+ "81": {
+  "text": "걸으며, 어린아이보다 나을 것 없이",
+  "notes": "",
+  "model": "claude"
+ },
+ "82": {
+  "text": "대낮에 나타난 꿈처럼 떠돈다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "83": {
+  "text": "그런데 그대, 튄다레오스의",
+  "notes": "",
+  "model": "claude"
+ },
+ "84": {
+  "text": "따님이신 클뤼타임네스트라 왕비여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "85": {
+  "text": "무슨 일입니까? 무슨 새 소식입니까? 무엇을 들으셨기에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "86": {
+  "text": "어떤 기별을",
+  "notes": "",
+  "model": "claude"
+ },
+ "87": {
+  "text": "믿으셨기에 사방에 사람을 보내 제물을 태우십니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "88": {
+  "text": "도성을 다스리는 모든 신,",
+  "notes": "",
+  "model": "claude"
+ },
+ "89": {
+  "text": "높은 곳의 신들과 땅속의 신들,",
+  "notes": "",
+  "model": "claude"
+ },
+ "90": {
+  "text": "하늘의 신들과 장터의 신들,",
+  "notes": "",
+  "model": "claude"
+ },
+ "91": {
+  "text": "그 모든 제단이 제물로 타오르고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "92": {
+  "text": "여기저기서 하늘까지 닿는",
+  "notes": "",
+  "model": "claude"
+ },
+ "93": {
+  "text": "불길이 치솟습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "94": {
+  "text": "정결한 기름의",
+  "notes": "",
+  "model": "claude"
+ },
+ "95": {
+  "text": "부드럽고 거짓 없는 달램을 받고서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "96": {
+  "text": "궁궐 깊은 곳에서 내온 왕가의 제주를 머금고서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "97": {
+  "text": "이 일들에 대해 말할 수 있고",
+  "notes": "",
+  "model": "claude"
+ },
+ "98": {
+  "text": "말해도 되는 것은 허락하여 말씀해 주시고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "99": {
+  "text": "이 근심을 고치는 의사가 되어 주소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "100": {
+  "text": "지금 이 근심은 어느 때는 나쁜 생각이 되었다가,",
+  "notes": "",
+  "model": "claude"
+ },
+ "101": {
+  "text": "어느 때는 제물에서 다정하게 빛나는",
+  "notes": "",
+  "model": "claude"
+ },
+ "102": {
+  "text": "희망이, 마음을 갉아먹는 고통의",
+  "notes": "",
+  "model": "claude"
+ },
+ "103": {
+  "text": "끝없는 시름을 막아 주기도 합니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "104": {
+  "text": "나는 말할 수 있다, 한창때의 사내들이 길 떠날 때 나타난",
+  "notes": "",
+  "model": "claude"
+ },
+ "105": {
+  "text": "상서로운 지배의 징조를. 타고난 나이가",
+  "notes": "",
+  "model": "claude"
+ },
+ "106": {
+  "text": "아직도 신들에게서 설득의 힘을,",
+  "notes": "",
+  "model": "claude"
+ },
+ "107": {
+  "text": "노래의 기운을 불어넣기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "108": {
+  "text": "어떻게 아카이아인의",
+  "notes": "",
+  "model": "claude"
+ },
+ "109": {
+  "text": "두 옥좌의 권력, 헬라스 젊은이들을",
+  "notes": "",
+  "model": "claude"
+ },
+ "110": {
+  "text": "한마음으로 이끄는 두 지휘자를",
+  "notes": "",
+  "model": "claude"
+ },
+ "111": {
+  "text": "사나운 새가 복수의 창과 손을 들려",
+  "notes": "",
+  "model": "claude"
+ },
+ "112": {
+  "text": "테우크로스의 땅으로 보냈는지를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "113": {
+  "text": "새들의 왕 두 마리가 함선들의 왕들에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "115": {
+  "text": "나타났다, 하나는 검고 하나는 꼬리가 희었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "116": {
+  "text": "궁전 가까이,",
+  "notes": "",
+  "model": "claude"
+ },
+ "117": {
+  "text": "창을 휘두르는 손 쪽,",
+  "notes": "",
+  "model": "claude"
+ },
+ "118": {
+  "text": "눈에 잘 띄는 자리에서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "119": {
+  "text": "새끼를 잔뜩 밴 어미 토끼를 뜯어 먹고 있었다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "120": {
+  "text": "마지막 달음질마저 가로막힌 그 토끼를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "121": {
+  "text": "슬프다, 슬프다 노래하라, 그러나 좋은 것이 이기기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "122": {
+  "text": "군대의 지혜로운 예언자는, 기질이 서로 다른",
+  "notes": "",
+  "model": "claude"
+ },
+ "123": {
+  "text": "아트레우스의 두 호전적인 아들을 보고서, 토끼를 먹는 새들이",
+  "notes": "",
+  "model": "claude"
+ },
+ "124": {
+  "text": "원정을 이끄는 통솔자들임을 알아차리고",
+  "notes": "",
+  "model": "claude"
+ },
+ "125": {
+  "text": "징조를 풀어 이렇게 말했다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "126": {
+  "text": "\"때가 되면 이 원정길은",
+  "notes": "",
+  "model": "claude"
+ },
+ "127": {
+  "text": "프리아모스의 도성을 잡을 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "128": {
+  "text": "그리고 성탑 앞의",
+  "notes": "",
+  "model": "claude"
+ },
+ "129": {
+  "text": "백성이 모아 둔 모든 가축 떼를",
+  "notes": "",
+  "model": "claude"
+ },
+ "130": {
+  "text": "운명의 여신이 거칠게 약탈할 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "131": {
+  "text": "다만 신들의 어떤 노여움도",
+  "notes": "",
+  "model": "claude"
+ },
+ "132": {
+  "text": "트로이아에 물릴 큰 재갈, 이 원정군을",
+  "notes": "",
+  "model": "claude"
+ },
+ "133": {
+  "text": "미리 쳐서 어둡게 만들지 않기를. 정결한 아르테미스께서는",
+  "notes": "",
+  "model": "claude"
+ },
+ "135": {
+  "text": "가여운 마음에 노여워하고 계시기 때문이오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "136": {
+  "text": "아버지의 날개 달린 개들이",
+  "notes": "'아버지'는 제우스, '날개 달린 개들'은 독수리를 말한다.",
+  "model": "claude"
+ },
+ "137": {
+  "text": "새끼를 낳기도 전의 가련한 토끼를 뱃속 새끼째 제물로 삼은 것을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "138": {
+  "text": "그분은 독수리의 잔치를 미워하시오.\"",
+  "notes": "",
+  "model": "claude"
+ },
+ "139": {
+  "text": "슬프다, 슬프다 노래하라, 그러나 좋은 것이 이기기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "140": {
+  "text": "\"아름다우신 여신께서는",
+  "notes": "",
+  "model": "claude"
+ },
+ "141": {
+  "text": "사나운 사자의 연약한 새끼들에게도,",
+  "notes": "",
+  "model": "claude"
+ },
+ "142": {
+  "text": "들에 사는 모든 짐승의",
+  "notes": "",
+  "model": "claude"
+ },
+ "143": {
+  "text": "젖 빠는 새끼들에게도 다정하고 즐거워하시건만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "144": {
+  "text": "이 일에 들어맞는 결과가 이루어지기를 바라시오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "145": {
+  "text": "[참새들의] 길하면서도 흠 있는 환영에.",
+  "notes": "[στρουθῶν](참새들)은 삭제 의심 표시가 있다.",
+  "model": "claude"
+ },
+ "146": {
+  "text": "그러니 나는 치유자 파이안을 부르오.",
+  "notes": "파이안은 여기서 아폴론의 칭호다.",
+  "model": "claude"
+ },
+ "147": {
+  "text": "그분이 다나오스인에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "148": {
+  "text": "맞바람을 일으켜, 배를 붙들어 두는",
+  "notes": "",
+  "model": "claude"
+ },
+ "150": {
+  "text": "오랜 출항의 지체를 만들지 않으시기를,",
+  "notes": "",
+  "model": "claude"
+ },
+ "151": {
+  "text": "또 하나의 제사, 법도에 어긋나고 함께 먹을 수 없는 제사,",
+  "notes": "",
+  "model": "claude"
+ },
+ "152": {
+  "text": "남편을 두려워하지 않는, 집안에 뿌리내린",
+  "notes": "",
+  "model": "claude"
+ },
+ "153": {
+  "text": "다툼을 짓는 제사를 재촉하시면서. 무섭게 다시 고개를 드는",
+  "notes": "",
+  "model": "claude"
+ },
+ "155": {
+  "text": "교활한 집지기, 잊지 않고 자식의 원수를 갚는 분노가 기다리고 있기 때문이오.\"",
+  "notes": "",
+  "model": "claude"
+ },
+ "156": {
+  "text": "칼카스는 길가의 새들을 보고 이처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "157": {
+  "text": "왕가에 정해진 운명을 큰 복과 함께 외쳤다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "158": {
+  "text": "이에 화답하여",
+  "notes": "",
+  "model": "claude"
+ },
+ "159": {
+  "text": "슬프다, 슬프다 노래하라, 그러나 좋은 것이 이기기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "160": {
+  "text": "제우스, 그분이 누구시든,",
+  "notes": "",
+  "model": "claude"
+ },
+ "161": {
+  "text": "이 이름으로 불리기를 좋아하신다면",
+  "notes": "",
+  "model": "claude"
+ },
+ "162": {
+  "text": "나는 그 이름으로 그분을 부른다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "163": {
+  "text": "모든 것을 저울에 달아 보아도",
+  "notes": "",
+  "model": "claude"
+ },
+ "164": {
+  "text": "견줄 만한 것이 없다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "165": {
+  "text": "제우스 말고는. 헛된 근심의 짐을",
+  "notes": "",
+  "model": "claude"
+ },
+ "166": {
+  "text": "마음에서 참으로 내던져야 한다면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "167": {
+  "text": "예전에 위대했던 이,",
+  "notes": "",
+  "model": "claude"
+ },
+ "168": {
+  "text": "누구와도 싸울 대담함이 넘쳤던 이는,",
+  "notes": "",
+  "model": "claude"
+ },
+ "170": {
+  "text": "전에 있었다는 말조차 듣지 못할 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "171": {
+  "text": "그 뒤에 태어난 이도 세 번 메치는",
+  "notes": "",
+  "model": "claude"
+ },
+ "172": {
+  "text": "적수를 만나 사라졌다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "173": {
+  "text": "그러나 누구든 마음을 다해 제우스의 승리를 노래하면",
+  "notes": "",
+  "model": "claude"
+ },
+ "175": {
+  "text": "온전한 지혜를 얻으리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "176": {
+  "text": "그분은 인간을 생각의 길로",
+  "notes": "",
+  "model": "claude"
+ },
+ "177": {
+  "text": "이끄시고, '겪음으로써 배운다'는 것을",
+  "notes": "",
+  "model": "claude"
+ },
+ "178": {
+  "text": "확고한 법으로 세우셨다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "179": {
+  "text": "잠 속에서도 가슴 앞에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "180": {
+  "text": "아픔을 되새기는 괴로움이 방울져 내리고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "181": {
+  "text": "원치 않는 이에게도 분별이 찾아온다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "182": {
+  "text": "이는 아마도 존엄한 키잡이 자리에 앉은 신들의",
+  "notes": "",
+  "model": "claude"
+ },
+ "183": {
+  "text": "억지로 베푸시는 은혜이리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "184": {
+  "text": "그때 아카이아 함대의",
+  "notes": "",
+  "model": "claude"
+ },
+ "185": {
+  "text": "나이 많은 지휘관은",
+  "notes": "",
+  "model": "claude"
+ },
+ "186": {
+  "text": "어떤 예언자도 탓하지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "187": {
+  "text": "덮쳐 온 운명에 숨결을 맞추었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "188": {
+  "text": "출항하지 못해 곳간이 비어",
+  "notes": "",
+  "model": "claude"
+ },
+ "189": {
+  "text": "아카이아 백성이 짓눌릴 때,",
+  "notes": "",
+  "model": "claude"
+ },
+ "190": {
+  "text": "칼키스 맞은편,",
+  "notes": "",
+  "model": "claude"
+ },
+ "191": {
+  "text": "물결이 밀려왔다 밀려가는 아울리스 땅에 머물며.",
+  "notes": "",
+  "model": "claude"
+ },
+ "192": {
+  "text": "스트뤼몬에서 불어온 바람은",
+  "notes": "",
+  "model": "claude"
+ },
+ "193": {
+  "text": "해로운 지체와 굶주림과 나쁜 정박을 가져오고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "194": {
+  "text": "사람들을 떠돌게 하고, 배와",
+  "notes": "",
+  "model": "claude"
+ },
+ "195": {
+  "text": "밧줄을 아끼지 않으며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "196": {
+  "text": "시간을 두 배로 늘려",
+  "notes": "",
+  "model": "claude"
+ },
+ "197": {
+  "text": "아르고스의 꽃다운 젊은이들을",
+  "notes": "",
+  "model": "claude"
+ },
+ "198": {
+  "text": "시들고 닳게 했다. 그리하여 예언자가",
+  "notes": "",
+  "model": "claude"
+ },
+ "199": {
+  "text": "이 모진 폭풍을 이길",
+  "notes": "",
+  "model": "claude"
+ },
+ "200": {
+  "text": "또 다른, 지휘관들에게는",
+  "notes": "",
+  "model": "claude"
+ },
+ "201": {
+  "text": "더 무거운 처방을 외치며",
+  "notes": "",
+  "model": "claude"
+ },
+ "202": {
+  "text": "아르테미스를 내세우자, 아트레우스의",
+  "notes": "",
+  "model": "claude"
+ },
+ "203": {
+  "text": "아들들은 왕홀로 땅을 치며",
+  "notes": "",
+  "model": "claude"
+ },
+ "204": {
+  "text": "눈물을 참지 못했다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "205": {
+  "text": "그때 나이 많은 왕이 소리 내어 말했다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "206": {
+  "text": "\"따르지 않는 것도 무거운 운명이요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "207": {
+  "text": "집안의 기쁨인",
+  "notes": "",
+  "model": "claude"
+ },
+ "208": {
+  "text": "자식을 베어,",
+  "notes": "",
+  "model": "claude"
+ },
+ "209": {
+  "text": "처녀를 잡는 피의 흐름으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "210": {
+  "text": "제단 곁에서 아비의 손을 더럽히는 것도",
+  "notes": "",
+  "model": "claude"
+ },
+ "211": {
+  "text": "무거운 운명이다. 이 가운데 어느 것이 재앙이 아니겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "212": {
+  "text": "내 어찌 동맹을 저버리고",
+  "notes": "",
+  "model": "claude"
+ },
+ "213": {
+  "text": "함대를 버리는 자가 되겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "214": {
+  "text": "바람을 잠재울 제사와",
+  "notes": "",
+  "model": "claude"
+ },
+ "215": {
+  "text": "처녀의 피를",
+  "notes": "",
+  "model": "claude"
+ },
+ "216": {
+  "text": "격정에 넘치도록 열렬히 바라는 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "217": {
+  "text": "마땅한 일이다. 부디 잘되기를.\"",
+  "notes": "",
+  "model": "claude"
+ },
+ "218": {
+  "text": "그가 필연의 멍에를 쓰자,",
+  "notes": "",
+  "model": "claude"
+ },
+ "219": {
+  "text": "마음의 바람은 불경하고",
+  "notes": "",
+  "model": "claude"
+ },
+ "220": {
+  "text": "부정하고 불결한 쪽으로 돌아섰고, 그때부터",
+  "notes": "",
+  "model": "claude"
+ },
+ "221": {
+  "text": "그는 무슨 짓이든 하겠다는 생각으로 바뀌었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "222": {
+  "text": "수치스러운 꾀를 내는 가련한 광기,",
+  "notes": "",
+  "model": "claude"
+ },
+ "223": {
+  "text": "모든 고통의 시작인 광기가 인간을 대담하게 만들기 때문이다. 그리하여 그는",
+  "notes": "",
+  "model": "claude"
+ },
+ "225": {
+  "text": "딸을 제물로 바치는 자가 되기를 감행했다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "226": {
+  "text": "여자 때문에 벌인 복수의 전쟁을 돕고",
+  "notes": "",
+  "model": "claude"
+ },
+ "227": {
+  "text": "함대를 위한 첫 제사로 삼으려고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "228": {
+  "text": "애원도, \"아버지\" 하고 부르는 외침도,",
+  "notes": "",
+  "model": "claude"
+ },
+ "229": {
+  "text": "처녀의 나이도",
+  "notes": "",
+  "model": "claude"
+ },
+ "230": {
+  "text": "싸움에 목마른 지휘관들은 아랑곳하지 않았다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "231": {
+  "text": "아버지는 기도를 마친 뒤 시종들에게 일렀다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "232": {
+  "text": "새끼 염소처럼 제단 위에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "233": {
+  "text": "옷자락에 휘감긴 채 온 힘으로 앞으로 엎드린 딸을",
+  "notes": "",
+  "model": "claude"
+ },
+ "235": {
+  "text": "번쩍 들어 올리고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "236": {
+  "text": "아름다운 뱃머리 같은 입을 막아",
+  "notes": "",
+  "model": "claude"
+ },
+ "237": {
+  "text": "집안에 저주가 될",
+  "notes": "",
+  "model": "claude"
+ },
+ "238": {
+  "text": "소리를 억누르라고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "239": {
+  "text": "재갈의 억센 힘, 말 못 하게 하는 힘으로.",
+  "notes": "",
+  "model": "claude"
+ },
+ "240": {
+  "text": "그녀는 사프란빛 옷을 땅으로 흘러내리며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "241": {
+  "text": "제사를 집행하는 이들 하나하나에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "242": {
+  "text": "눈에서 연민을 구하는 화살을 쏘았다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "243": {
+  "text": "그림 속 모습처럼 또렷하게, 말을 건네고",
+  "notes": "",
+  "model": "claude"
+ },
+ "244": {
+  "text": "싶어 하면서. 여러 번",
+  "notes": "",
+  "model": "claude"
+ },
+ "245": {
+  "text": "아버지의 잔치 자리, 풍성한 식탁 곁에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "246": {
+  "text": "노래했고, 남자를 모르는 순결한 목소리로",
+  "notes": "",
+  "model": "claude"
+ },
+ "247": {
+  "text": "사랑하는 아버지의 세 번째 헌주에 따르는",
+  "notes": "",
+  "model": "claude"
+ },
+ "248": {
+  "text": "복된 찬가를 정답게 받들었던 그녀이기에.",
+  "notes": "원문 끝의 줄표는 문장이 끊기는 표시다.",
+  "model": "claude"
+ },
+ "249": {
+  "text": "그다음 일은 나는 보지 못했고 말하지도 않는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "250": {
+  "text": "그러나 칼카스의 기술은 헛되지 않았다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "251": {
+  "text": "정의의 저울은 겪은 자에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "252": {
+  "text": "배움을 기울여 준다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "253": {
+  "text": "앞일은 일어나면 듣게 될 터, 그전에는 내버려 두라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "254": {
+  "text": "미리 듣는 것은 미리 탄식하는 것과 같다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "255": {
+  "text": "새벽빛과 함께 환히 드러날 것이기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "256": {
+  "text": "아무튼 이 일 뒤에는 좋은 결과가 있기를,",
+  "notes": "",
+  "model": "claude"
+ },
+ "257": {
+  "text": "아피아 땅을 홀로 지키는 울타리,",
+  "notes": "아피아는 펠로폰네소스의 옛 이름이다.",
+  "model": "claude"
+ },
+ "258": {
+  "text": "가장 가까이 계신 이분이 바라시는 대로.",
+  "notes": "",
+  "model": "claude"
+ },
+ "259": {
+  "text": "클뤼타임네스트라여, 당신의 권위를 받들어 왔습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "260": {
+  "text": "남자의 옥좌가 비었을 때는",
+  "notes": "",
+  "model": "claude"
+ },
+ "261": {
+  "text": "통치자의 부인을 공경하는 것이 도리이기 때문입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "262": {
+  "text": "좋은 소식을 들으신 것인지, 아니면 듣지 못한 채",
+  "notes": "",
+  "model": "claude"
+ },
+ "263": {
+  "text": "기쁜 소식을 바라며 제사를 올리시는 것인지,",
+  "notes": "",
+  "model": "claude"
+ },
+ "264": {
+  "text": "기꺼이 듣겠습니다. 말씀하지 않으셔도 탓하지 않겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "265": {
+  "text": "속담처럼, 기쁜 소식을 안고",
+  "notes": "",
+  "model": "claude"
+ },
+ "266": {
+  "text": "새벽이 어머니인 밤에게서 태어나기를!",
+  "notes": "",
+  "model": "claude"
+ },
+ "267": {
+  "text": "여러분은 바라던 것보다 큰 기쁨을 듣게 될 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "268": {
+  "text": "아르고스인들이 프리아모스의 도성을 함락했어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "269": {
+  "text": "뭐라고 하셨습니까? 믿기지 않아 말씀을 놓쳤습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "270": {
+  "text": "트로이아가 아카이아인의 것이 됐다고요. 분명히 말했나요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "271": {
+  "text": "기쁨이 스며들어 눈물을 불러냅니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "272": {
+  "text": "그 눈이 여러분의 충심을 드러내는군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "273": {
+  "text": "그런데 믿을 만한 것이 무엇입니까? 증거가 있으십니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "274": {
+  "text": "있지요. 없을 리가요? 신이 속이신 게 아니라면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "275": {
+  "text": "꿈에 나타난 환영을 쉽게 믿으시는 겁니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "276": {
+  "text": "잠든 마음의 헛생각 따위는 받아들이지 않아요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "277": {
+  "text": "그러면 날개 없는 어떤 뜬소문이 마음을 부풀렸습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "278": {
+  "text": "내 분별을 어린 계집아이 것처럼 몹시 깔보는군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "279": {
+  "text": "그러면 도성은 언제 함락되었습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "280": {
+  "text": "방금 이 빛을 낳은 바로 그 밤이라고 말하겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "281": {
+  "text": "어떤 전령이 그렇게 빨리 올 수 있겠습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "282": {
+  "text": "헤파이스토스지요. 이데산에서 밝은 빛을 내보냈어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "283": {
+  "text": "봉화가 봉화를, 파발의 불이 이곳까지",
+  "notes": "",
+  "model": "claude"
+ },
+ "284": {
+  "text": "이어 보냈지요. 이데산은 렘노스의 헤르메스 바위로,",
+  "notes": "",
+  "model": "claude"
+ },
+ "285": {
+  "text": "그 섬에서 온 커다란 횃불을 세 번째로",
+  "notes": "",
+  "model": "claude"
+ },
+ "286": {
+  "text": "제우스의 산, 아토스의 봉우리가 받았어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "287": {
+  "text": "바다의 등을 넘을 만큼 높이 솟구쳐,",
+  "notes": "",
+  "model": "claude"
+ },
+ "288": {
+  "text": "달려가는 횃불의 힘이 기꺼이",
+  "notes": "",
+  "model": "claude"
+ },
+ "289": {
+  "text": "… 소나무 불꽃이, 마치 태양처럼 황금빛으로,",
+  "notes": "첫머리에 빠진 부분이 있다(…).",
+  "model": "claude"
+ },
+ "290": {
+  "text": "마키스토스의 망루에 빛을 전했지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "291": {
+  "text": "그곳은 머뭇거리지도, 어리석게 잠에",
+  "notes": "",
+  "model": "claude"
+ },
+ "292": {
+  "text": "지지도 않고 전령의 몫을 다했어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "293": {
+  "text": "봉화의 빛은 멀리 에우리포스의 물결 너머로 가",
+  "notes": "",
+  "model": "claude"
+ },
+ "294": {
+  "text": "메사피온의 파수꾼들에게 도착을 알렸지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "295": {
+  "text": "그들은 마주 불을 밝혀 소식을 앞으로 넘겼어요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "296": {
+  "text": "마른 히스 더미에 불을 붙여서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "297": {
+  "text": "횃불은 기운차게, 조금도 흐려지지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "298": {
+  "text": "밝은 달처럼 아소포스 들판을",
+  "notes": "",
+  "model": "claude"
+ },
+ "299": {
+  "text": "뛰어넘어 키타이론 바위에 이르러",
+  "notes": "",
+  "model": "claude"
+ },
+ "300": {
+  "text": "불의 전령을 이어받을 또 다른 불을 깨웠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "301": {
+  "text": "파수꾼들은 멀리서 보낸 빛을 마다하지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "302": {
+  "text": "시킨 것보다 더 크게 불을 피웠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "303": {
+  "text": "빛은 고르고 호수 너머로 내리꽂혀",
+  "notes": "",
+  "model": "claude"
+ },
+ "304": {
+  "text": "아이기플랑크토스산에 다다라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "305": {
+  "text": "불의 명령을 지체하지 말라고 재촉했어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "306": {
+  "text": "그들은 아낌없는 기세로 불을 지펴",
+  "notes": "",
+  "model": "claude"
+ },
+ "307": {
+  "text": "커다란 불꽃의 수염을 보냈고, 타오르는 불길은",
+  "notes": "",
+  "model": "claude"
+ },
+ "308": {
+  "text": "사로니코스 해협을 굽어보는 곶마저 넘어",
+  "notes": "",
+  "model": "claude"
+ },
+ "309": {
+  "text": "앞으로 나아갔지요. 그러고는 내리꽂혀,",
+  "notes": "",
+  "model": "claude"
+ },
+ "310": {
+  "text": "도성에 이웃한 망루, 아라크나이온 봉우리에 닿았고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "311": {
+  "text": "거기서 아트레우스 아들들의 이 지붕으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "312": {
+  "text": "이데산의 불을 조상으로 둔 이 빛이 떨어진 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "313": {
+  "text": "이것이 내가 정한 횃불 주자들의 규칙이에요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "314": {
+  "text": "하나가 다음 하나에게서 이어받아 채워 가지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "315": {
+  "text": "첫 주자와 마지막 주자가 함께 이기는 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "316": {
+  "text": "이것이 내가 여러분에게 말하는 증거이자 신표예요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "317": {
+  "text": "남편이 트로이아에서 내게 전해 준 것이지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "318": {
+  "text": "부인, 신들께는 이따가 기도드리겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "319": {
+  "text": "우선 그 말씀을 처음부터 끝까지 다시 듣고",
+  "notes": "",
+  "model": "claude"
+ },
+ "320": {
+  "text": "감탄하고 싶으니, 한 번 더 말씀해 주십시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "321": {
+  "text": "바로 오늘 아카이아인들이 트로이아를 차지했어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "322": {
+  "text": "생각건대 도성 안에는 섞이지 않는 외침이 뚜렷할 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "323": {
+  "text": "식초와 기름을 한 그릇에 부으면",
+  "notes": "",
+  "model": "claude"
+ },
+ "324": {
+  "text": "서로 갈라져 어울리지 않는다고 말하겠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "325": {
+  "text": "그처럼 잡힌 자와 이긴 자의 목소리도",
+  "notes": "",
+  "model": "claude"
+ },
+ "326": {
+  "text": "두 가지 운명에 따라 따로따로 들릴 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "327": {
+  "text": "한쪽은 남편과 형제의 시신을",
+  "notes": "",
+  "model": "claude"
+ },
+ "328": {
+  "text": "부둥켜안고 쓰러지고, 아이들은",
+  "notes": "",
+  "model": "claude"
+ },
+ "329": {
+  "text": "늙은 아버지의 시신을 안고, 이미 자유를 잃은",
+  "notes": "",
+  "model": "claude"
+ },
+ "330": {
+  "text": "목으로 가장 사랑하는 이들의 죽음을 통곡하지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "331": {
+  "text": "다른 쪽은 싸움 뒤 밤새 헤맨 고된 몸으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "332": {
+  "text": "굶주린 채 도성에 있는 것으로 아침을 먹으려 하는데,",
+  "notes": "",
+  "model": "claude"
+ },
+ "333": {
+  "text": "정해진 차례의 표지도 없이",
+  "notes": "",
+  "model": "claude"
+ },
+ "334": {
+  "text": "저마다 운수의 제비를 뽑은 대로예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "335": {
+  "text": "그들은 창으로 빼앗은 트로이아의 집들에",
+  "notes": "",
+  "model": "claude"
+ },
+ "336": {
+  "text": "벌써 머물면서, 한데의 서리와",
+  "notes": "",
+  "model": "claude"
+ },
+ "337": {
+  "text": "이슬에서 벗어나, 복받은 사람처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "338": {
+  "text": "파수도 서지 않고 온밤을 자겠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "339": {
+  "text": "그들이 만약 함락된 땅의",
+  "notes": "",
+  "model": "claude"
+ },
+ "340": {
+  "text": "도성을 지키는 신들과 신들의 성소를 잘 공경한다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "341": {
+  "text": "빼앗은 자가 도로 빼앗기는 일은 없을 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "342": {
+  "text": "다만 어떤 욕망이 먼저 군대를 덮쳐,",
+  "notes": "",
+  "model": "claude"
+ },
+ "343": {
+  "text": "이익에 져서 손대서는 안 될 것을 약탈하지 않기를!",
+  "notes": "",
+  "model": "claude"
+ },
+ "344": {
+  "text": "집으로 무사히 돌아오려면",
+  "notes": "",
+  "model": "claude"
+ },
+ "345": {
+  "text": "왕복 경주로의 나머지 한쪽을 되돌아 달려야 하니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "346": {
+  "text": "그리고 설령 군대가 신들께 죄짓지 않고 돌아온다 해도,",
+  "notes": "",
+  "model": "claude"
+ },
+ "347": {
+  "text": "죽은 이들의 원한은 깨어 있을지 몰라요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "348": {
+  "text": "갑작스러운 재앙이 덮치지 않는다 해도.",
+  "notes": "",
+  "model": "claude"
+ },
+ "349": {
+  "text": "이것이 여자인 내게서 여러분이 듣는 말이에요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "350": {
+  "text": "좋은 일이 의심할 바 없이 이기기를 바라요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "351": {
+  "text": "많은 복 가운데 나는 이 누림을 택했으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "352": {
+  "text": "부인, 분별 있는 남자처럼 사려 깊게 말씀하십니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "353": {
+  "text": "믿을 만한 증거를 말씀으로 들었으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "354": {
+  "text": "저는 신들께 제대로 인사드릴 채비를 하겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "355": {
+  "text": "수고에 값하는 은혜가 이루어졌기 때문입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "356": {
+  "text": "오, 제우스 왕이여, 그리고 다정한 밤이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "357": {
+  "text": "큰 영광을 안겨 준 이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "358": {
+  "text": "그대는 트로이아의 성탑 위에",
+  "notes": "",
+  "model": "claude"
+ },
+ "359": {
+  "text": "촘촘한 그물을 던져, 어른도",
+  "notes": "",
+  "model": "claude"
+ },
+ "360": {
+  "text": "아이도 그 누구도 뛰어넘지 못하게 했다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "361": {
+  "text": "예속의 거대한 그물,",
+  "notes": "",
+  "model": "claude"
+ },
+ "362": {
+  "text": "모두를 잡는 파멸의 그물을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "363": {
+  "text": "손님의 수호신, 위대한 제우스를 나는 두려워 받든다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "364": {
+  "text": "이 일을 이루신 분, 알렉산드로스를 향해",
+  "notes": "",
+  "model": "claude"
+ },
+ "365": {
+  "text": "오랫동안 활을 당기고 계셨으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "366": {
+  "text": "화살이 때에 못 미치거나 별들 너머로",
+  "notes": "",
+  "model": "claude"
+ },
+ "367": {
+  "text": "헛되이 날아가지 않게 하시려 함이었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "368": {
+  "text": "그들은 제우스의 타격을 입었다고 말할 수 있으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "369": {
+  "text": "이것만은 자취를 따라 밝혀낼 수 있다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "370": {
+  "text": "[~처럼] 그분이 정하신 대로 그는 당했다. 어떤 이는 말했다,",
+  "notes": "[ὡς]는 삭제 의심 표시가 있다.",
+  "model": "claude"
+ },
+ "371": {
+  "text": "신성해서 손대선 안 될 것의 아름다움을",
+  "notes": "",
+  "model": "claude"
+ },
+ "372": {
+  "text": "짓밟는 인간들까지 신들은 마음 쓰려",
+  "notes": "",
+  "model": "claude"
+ },
+ "373": {
+  "text": "하지 않는다고. 그러나 그 사람은 경건하지 않다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "375": {
+  "text": "감당 못 할 일을 저지른 대가, 재앙이 드러났다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "376": {
+  "text": "정당한 것 이상으로 거만하게 숨 쉬고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "377": {
+  "text": "집안에 재물이 지나치게,",
+  "notes": "",
+  "model": "claude"
+ },
+ "378": {
+  "text": "가장 좋은 정도를 넘어 넘쳐날 때. 다만 해를",
+  "notes": "",
+  "model": "claude"
+ },
+ "379": {
+  "text": "입지 않을 만큼,",
+  "notes": "",
+  "model": "claude"
+ },
+ "380": {
+  "text": "바른 마음을 지닌 이에게 넉넉할 만큼만 있기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "381": {
+  "text": "부에 싫증 나도록 배불러",
+  "notes": "",
+  "model": "claude"
+ },
+ "382": {
+  "text": "정의의 큰 제단을",
+  "notes": "",
+  "model": "claude"
+ },
+ "383": {
+  "text": "걷어차 없애 버리는 사람에게는",
+  "notes": "",
+  "model": "claude"
+ },
+ "384": {
+  "text": "막아 줄 성벽이 없기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "385": {
+  "text": "가련한 설득의 여신이 억지로 몰아붙인다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "386": {
+  "text": "미리 꾀하는 파멸의 견딜 수 없는 딸이.",
+  "notes": "",
+  "model": "claude"
+ },
+ "387": {
+  "text": "어떤 약도 소용없다. 해악은 감춰지지 않고",
+  "notes": "",
+  "model": "claude"
+ },
+ "388": {
+  "text": "무섭게 빛나는 불빛처럼 드러난다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "390": {
+  "text": "나쁜 청동처럼,",
+  "notes": "",
+  "model": "claude"
+ },
+ "391": {
+  "text": "닳고 부딪치면",
+  "notes": "",
+  "model": "claude"
+ },
+ "392": {
+  "text": "검게 물들어 버리듯,",
+  "notes": "",
+  "model": "claude"
+ },
+ "393": {
+  "text": "심판받을 때 그렇게 된다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "394": {
+  "text": "아이가 날아가는 새를 뒤쫓듯 하여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "395": {
+  "text": "도성에 견딜 수 없는 상처를 안기고서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "396": {
+  "text": "그의 기도는 어느 신도 듣지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "397": {
+  "text": "그런 일을 가까이하는",
+  "notes": "",
+  "model": "claude"
+ },
+ "398": {
+  "text": "불의한 사내는 신이 쓰러뜨린다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "399": {
+  "text": "파리스도 그런 자였으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "400": {
+  "text": "아트레우스 아들들의 집에 와서",
+  "notes": "",
+  "model": "claude"
+ },
+ "401": {
+  "text": "남의 아내를 훔쳐",
+  "notes": "",
+  "model": "claude"
+ },
+ "402": {
+  "text": "손님을 맞는 식탁을 욕되게 했다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "403": {
+  "text": "그녀는 백성에게는 방패 부딪는 소란과",
+  "notes": "",
+  "model": "claude"
+ },
+ "404": {
+  "text": "창을 든 무리와",
+  "notes": "",
+  "model": "claude"
+ },
+ "405": {
+  "text": "수병의 무장을 남겨 두고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "406": {
+  "text": "일리온에는 지참금 대신 파멸을 가져가며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "407": {
+  "text": "가볍게 문들을",
+  "notes": "",
+  "model": "claude"
+ },
+ "408": {
+  "text": "빠져나갔다, 감당 못 할 일을 감행하고서. 집안의",
+  "notes": "",
+  "model": "claude"
+ },
+ "409": {
+  "text": "예언자들은 깊이 탄식하며 이렇게 말했다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "410": {
+  "text": "\"아아, 아아, 집이여, 집이여, 그리고 어른들이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "411": {
+  "text": "아아, 침상이여, 남편을 사랑하던 발자취여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "412": {
+  "text": "버림받은 이들의 침묵을 볼 수 있으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "413": {
+  "text": "업신여김을 당해도 욕하지 않는 더없이 아픈 침묵을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "414": {
+  "text": "바다 건너간 이를 그리워한 나머지",
+  "notes": "",
+  "model": "claude"
+ },
+ "415": {
+  "text": "환영이 집안을 다스리는 듯하리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "416": {
+  "text": "아름다운 조각상의 우아함도",
+  "notes": "",
+  "model": "claude"
+ },
+ "417": {
+  "text": "남편에게는 밉기만 하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "418": {
+  "text": "바라볼 눈이 없는 곳에서는",
+  "notes": "",
+  "model": "claude"
+ },
+ "419": {
+  "text": "모든 아프로디테가 사라진다.",
+  "notes": "아프로디테는 사랑의 매력을 뜻한다.",
+  "model": "claude"
+ },
+ "420": {
+  "text": "꿈에 나타나는 슬픈",
+  "notes": "",
+  "model": "claude"
+ },
+ "421": {
+  "text": "환상들이 찾아와",
+  "notes": "",
+  "model": "claude"
+ },
+ "422": {
+  "text": "헛된 기쁨을 가져다준다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "423": {
+  "text": "누가 좋은 것을 본다고 여길 때, 그것은 헛되니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "424": {
+  "text": "손 사이로",
+  "notes": "",
+  "model": "claude"
+ },
+ "425": {
+  "text": "빠져나가 환영은 곧바로 사라진다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "426": {
+  "text": "잠의 길을 따르는 날개를 타고.\"",
+  "notes": "",
+  "model": "claude"
+ },
+ "427": {
+  "text": "집 안 화덕 곁의 슬픔은",
+  "notes": "",
+  "model": "claude"
+ },
+ "428": {
+  "text": "이러하고, 이보다 더 큰 것도 있다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "429": {
+  "text": "헬라스 땅에서 함께 떠난 모든 이를 두고",
+  "notes": "",
+  "model": "claude"
+ },
+ "430": {
+  "text": "저마다의 집에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "431": {
+  "text": "가슴을 견디기 힘들게 하는 슬픔이 뚜렷하다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "432": {
+  "text": "참으로 많은 것이 속을 건드린다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "433": {
+  "text": "떠나보낸 사람은",
+  "notes": "",
+  "model": "claude"
+ },
+ "434": {
+  "text": "누구인지 알건만, 사람 대신",
+  "notes": "",
+  "model": "claude"
+ },
+ "435": {
+  "text": "항아리와 재가",
+  "notes": "",
+  "model": "claude"
+ },
+ "436": {
+  "text": "저마다의 집에 돌아온다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "437": {
+  "text": "시신을 금으로 바꾸는 환전상 아레스,",
+  "notes": "",
+  "model": "claude"
+ },
+ "438": {
+  "text": "창의 싸움에서 저울을 든 그는",
+  "notes": "",
+  "model": "claude"
+ },
+ "440": {
+  "text": "일리온에서 불에 태운 것을,",
+  "notes": "",
+  "model": "claude"
+ },
+ "441": {
+  "text": "무겁고",
+  "notes": "",
+  "model": "claude"
+ },
+ "442": {
+  "text": "눈물겨운 금가루를 가족에게 보낸다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "443": {
+  "text": "사람 대신 재를 채운,",
+  "notes": "",
+  "model": "claude"
+ },
+ "444": {
+  "text": "다루기 좋은 항아리를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "445": {
+  "text": "그들은 탄식하며 사람을 칭송한다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "446": {
+  "text": "이 사람은 싸움에 능했다고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "447": {
+  "text": "저 사람은 살육 속에서 장하게 쓰러졌다고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "448": {
+  "text": "남의 아내 때문에.",
+  "notes": "",
+  "model": "claude"
+ },
+ "449": {
+  "text": "누군가는 이렇게 소리 죽여 투덜거리고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "450": {
+  "text": "복수의 앞장을 선 아트레우스의 아들들에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "451": {
+  "text": "원망 섞인 슬픔이 스며든다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "452": {
+  "text": "다른 이들은 그곳 성벽 둘레에서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "453": {
+  "text": "일리온 땅의 무덤을",
+  "notes": "",
+  "model": "claude"
+ },
+ "454": {
+  "text": "아름다운 모습 그대로 차지하고 있으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "455": {
+  "text": "적의 땅이 차지한 자들을 덮어 버렸다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "456": {
+  "text": "백성의 노여움 섞인 말은 무겁다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "457": {
+  "text": "그것은 민중이 내린 저주의 빚을 치르게 한다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "458": {
+  "text": "나의 근심은",
+  "notes": "",
+  "model": "claude"
+ },
+ "460": {
+  "text": "어둠에 덮인 무언가를 듣게 될까 기다린다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "461": {
+  "text": "많은 이를 죽인 자를",
+  "notes": "",
+  "model": "claude"
+ },
+ "462": {
+  "text": "신들은 놓치지 않기 때문이다. 검은",
+  "notes": "",
+  "model": "claude"
+ },
+ "463": {
+  "text": "에리뉘스들은 때가 되면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "464": {
+  "text": "정의를 저버리고 행운을 누리는 자를",
+  "notes": "",
+  "model": "claude"
+ },
+ "465": {
+  "text": "삶을 뒤집어 닳게 하여",
+  "notes": "",
+  "model": "claude"
+ },
+ "466": {
+  "text": "흐릿하게 만든다. 보이지 않는 곳으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "467": {
+  "text": "사라지고 나면 그에게는 아무 힘도",
+  "notes": "",
+  "model": "claude"
+ },
+ "468": {
+  "text": "없다. 지나치게 칭송을 듣는 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "469": {
+  "text": "위험하다. 제우스의 눈길이",
+  "notes": "",
+  "model": "claude"
+ },
+ "470": {
+  "text": "머리를 내리치기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "471": {
+  "text": "나는 시샘받지 않는 복을 택하련다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "472": {
+  "text": "도시를 파괴하는 자도 되고 싶지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "473": {
+  "text": "나 자신이 사로잡혀 남 밑에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "474": {
+  "text": "사는 꼴도 보고 싶지 않다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "475": {
+  "text": "기쁜 소식의 불에 실려",
+  "notes": "",
+  "model": "claude"
+ },
+ "476": {
+  "text": "빠른 소문이 도성에",
+  "notes": "",
+  "model": "claude"
+ },
+ "477": {
+  "text": "퍼졌다. 그러나 그것이 참인지",
+  "notes": "",
+  "model": "claude"
+ },
+ "478": {
+  "text": "누가 알랴, 어쩌면 신이 보낸 거짓인지도.",
+  "notes": "",
+  "model": "claude"
+ },
+ "479": {
+  "text": "누가 그토록 어린애 같고 정신이 나갔기에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "480": {
+  "text": "불길의 새 전갈에",
+  "notes": "",
+  "model": "claude"
+ },
+ "481": {
+  "text": "가슴이 달아올랐다가",
+  "notes": "",
+  "model": "claude"
+ },
+ "482": {
+  "text": "말이 바뀌면 낙심하겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "483": {
+  "text": "보이는 것이 확실해지기도 전에 고마워 맞장구치는 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "484": {
+  "text": "여자의 다스림에나 어울린다.",
+  "notes": "화자를 따로 나누지 않고 합창단의 말로 옮겼다. [ἐν]은 삭제 의심 표시가 있다.",
+  "model": "claude"
+ },
+ "485": {
+  "text": "여자의 경계는 너무 쉽게 믿어 금세 넘어가고",
+  "notes": "",
+  "model": "claude"
+ },
+ "486": {
+  "text": "빠르게 번진다. 그러나 여자가 퍼뜨린",
+  "notes": "",
+  "model": "claude"
+ },
+ "487": {
+  "text": "소문은 금세 죽어 사라진다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "488": {
+  "text": "빛을 나르는 횃불과",
+  "notes": "",
+  "model": "claude"
+ },
+ "490": {
+  "text": "봉화와 불의 이어받기가",
+  "notes": "",
+  "model": "claude"
+ },
+ "491": {
+  "text": "과연 참이었는지, 아니면 꿈처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "492": {
+  "text": "즐거운 이 빛이 와서 마음을 속였는지 곧 알게 되리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "493": {
+  "text": "저기 해변에서 오는 전령이 보인다, 올리브 가지로",
+  "notes": "",
+  "model": "claude"
+ },
+ "494": {
+  "text": "그늘을 드리우고서. 진흙과 붙어 사는 누이,",
+  "notes": "",
+  "model": "claude"
+ },
+ "495": {
+  "text": "목마른 먼지가 내게 이렇게 증언한다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "496": {
+  "text": "그는 말없이 알리지도 않을 것이고, 산의 나무를",
+  "notes": "",
+  "model": "claude"
+ },
+ "497": {
+  "text": "태워 불의 연기로 신호하지도 않을 것이며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "498": {
+  "text": "오히려 말로써 더 기뻐하라고 외치거나, 아니면…",
+  "notes": "",
+  "model": "claude"
+ },
+ "499": {
+  "text": "그와 반대되는 말은 입에 담고 싶지 않다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "500": {
+  "text": "좋게 나타난 일에 좋은 것이 더해지기를!",
+  "notes": "",
+  "model": "claude"
+ },
+ "501": {
+  "text": "이 도성을 두고 이와 달리 비는 자가 있다면",
+  "notes": "",
+  "model": "claude"
+ },
+ "502": {
+  "text": "제 마음의 잘못을 제 스스로 거두기를!",
+  "notes": "",
+  "model": "claude"
+ },
+ "503": {
+  "text": "아아, 아르고스 땅, 조상의 땅이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "504": {
+  "text": "십 년째 되는 오늘에야 네게 이르렀구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "505": {
+  "text": "수많은 희망이 부서진 끝에 하나를 이루었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "506": {
+  "text": "이 아르고스 땅에서 죽어",
+  "notes": "",
+  "model": "claude"
+ },
+ "507": {
+  "text": "가장 정든 무덤의 한몫을 차지하리라고는 생각도 못 했으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "508": {
+  "text": "이제 반갑다, 땅이여, 반갑다, 햇빛이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "509": {
+  "text": "이 나라의 가장 높으신 제우스여, 그리고 퓌토의 군주여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "510": {
+  "text": "이제는 우리에게 활로 화살을 쏘지 마소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "511": {
+  "text": "스카만드로스 강가에서 적대하신 것으로 충분합니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "512": {
+  "text": "이제는 다시 구원자, 치유자가 되어 주소서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "513": {
+  "text": "아폴론 왕이시여. 그리고 모여 계신 모든 신께",
+  "notes": "",
+  "model": "claude"
+ },
+ "514": {
+  "text": "인사드립니다. 나의 수호자",
+  "notes": "",
+  "model": "claude"
+ },
+ "515": {
+  "text": "헤르메스, 전령들이 우러르는 정다운 전령이시여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "516": {
+  "text": "그리고 우리를 떠나보낸 영웅들이여, 창에서 살아남은",
+  "notes": "",
+  "model": "claude"
+ },
+ "517": {
+  "text": "군대를 다시 너그러이 맞아 주소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "518": {
+  "text": "아아, 왕들의 궁전이여, 정든 지붕이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "519": {
+  "text": "엄숙한 자리와 해를 마주 보는 신들이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "520": {
+  "text": "예전에 그러하셨다면, 이제 그 빛나는 눈으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "521": {
+  "text": "오랜만에 돌아오신 왕을 예를 갖추어 맞아 주소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "522": {
+  "text": "아가멤논 왕께서 어둠 속에 빛을 가지고",
+  "notes": "",
+  "model": "claude"
+ },
+ "523": {
+  "text": "여러분과 여기 모든 이에게 함께 오셨기 때문입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "524": {
+  "text": "그러니 그분을 반갑게 맞이하십시오. 그럴 만합니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "525": {
+  "text": "정의를 가져오시는 제우스의 곡괭이로",
+  "notes": "",
+  "model": "claude"
+ },
+ "526": {
+  "text": "트로이아를 파헤쳐 그 땅을 갈아엎으셨으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "527": {
+  "text": "제단과 신들의 성소는 흔적도 없고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "528": {
+  "text": "온 땅의 씨가 말라 버렸습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "529": {
+  "text": "이런 멍에를 트로이아에 씌우고",
+  "notes": "",
+  "model": "claude"
+ },
+ "530": {
+  "text": "아트레우스의 큰아들, 복된 분이신 왕께서",
+  "notes": "",
+  "model": "claude"
+ },
+ "531": {
+  "text": "오셨으니, 지금 살아 있는 인간 가운데",
+  "notes": "",
+  "model": "claude"
+ },
+ "532": {
+  "text": "가장 존경받으실 만합니다. 파리스도, 죗값을 함께 문 도성도",
+  "notes": "",
+  "model": "claude"
+ },
+ "533": {
+  "text": "저지른 짓이 당한 것보다 컸다고 뽐낼 수 없습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "534": {
+  "text": "납치와 도둑질의 판결을 받아",
+  "notes": "",
+  "model": "claude"
+ },
+ "535": {
+  "text": "빼앗은 것을 잃고, 조상의 집을",
+  "notes": "",
+  "model": "claude"
+ },
+ "536": {
+  "text": "그 땅과 함께 송두리째 베어 넘겼으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "537": {
+  "text": "프리아모스의 자손은 죗값을 갑절로 치렀습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "538": {
+  "text": "군대에서 온 아카이아인의 전령이여, 반갑습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "539": {
+  "text": "반갑고말고요. 이제는 신들이 죽으라 해도 마다하지 않겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "540": {
+  "text": "이 조국 땅을 향한 그리움에 시달리셨습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "541": {
+  "text": "그래서 기쁨에 겨워 눈에 눈물이 고일 만큼입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "542": {
+  "text": "그러면 달콤한 병을 앓으셨던 셈이군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "543": {
+  "text": "어째서요? 가르쳐 주셔야 그 말씀을 알아듣겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "544": {
+  "text": "당신들을 그리워하는 이들을 당신들도 그리워했으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "545": {
+  "text": "이 땅이 그리워하는 군대를 그리워했다는 말씀입니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "546": {
+  "text": "어두운 마음에서 여러 번 탄식할 만큼이었지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "547": {
+  "text": "무엇 때문에 마음에 그런 우울한 근심이 있었습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "548": {
+  "text": "오래전부터 저는 침묵을 화를 막는 약으로 삼아 왔습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "549": {
+  "text": "어째서요? 주인들이 안 계신 동안 누가 두려우셨습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "550": {
+  "text": "그래서 지금은, 당신 말마따나, 죽는 것도 큰 기쁨일 정도입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "551": {
+  "text": "일이 잘 끝났으니까요. 긴 세월의 일이란",
+  "notes": "",
+  "model": "claude"
+ },
+ "552": {
+  "text": "어떤 것은 잘되었다고 할 수 있고",
+  "notes": "",
+  "model": "claude"
+ },
+ "553": {
+  "text": "어떤 것은 탓할 만하기도 합니다. 신들 말고 누가",
+  "notes": "",
+  "model": "claude"
+ },
+ "554": {
+  "text": "평생 내내 고통 없이 살겠습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "555": {
+  "text": "우리의 고생과 험한 잠자리를 말한다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "556": {
+  "text": "좁은 뱃전 통로와 형편없는 깔개를, 그리고 낮 동안",
+  "notes": "",
+  "model": "claude"
+ },
+ "557": {
+  "text": "우리 몫으로 받지 못해 탄식하지 않은 것이 무엇이겠습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "558": {
+  "text": "뭍에서는 또 괴로움이 더했습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "559": {
+  "text": "잠자리가 적의 성벽 가까이 있었으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "560": {
+  "text": "하늘에서, 또 땅의 풀밭에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "561": {
+  "text": "이슬이 내려 적셔, 옷을",
+  "notes": "",
+  "model": "claude"
+ },
+ "562": {
+  "text": "끊임없이 상하게 하고 머리털에 벌레가 끓게 했지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "563": {
+  "text": "또 새들마저 죽이는 겨울을 말하자면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "564": {
+  "text": "이데산의 눈이 얼마나 견디기 힘든 겨울을 안겼던지,",
+  "notes": "",
+  "model": "claude"
+ },
+ "565": {
+  "text": "혹은 더위, 한낮에 바다가",
+  "notes": "",
+  "model": "claude"
+ },
+ "566": {
+  "text": "바람 한 점 없는 잠자리에서 물결 없이 곯아떨어질 때의 더위를…",
+  "notes": "",
+  "model": "claude"
+ },
+ "567": {
+  "text": "그러나 무엇 하러 이것을 슬퍼합니까? 고생은 지나갔습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "568": {
+  "text": "지나갔고말고요. 죽은 이들에게는",
+  "notes": "",
+  "model": "claude"
+ },
+ "569": {
+  "text": "다시 일어설 마음조차 쓸 일이 없습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "570": {
+  "text": "무엇 하러 잃은 이들을 낱낱이 헤아리며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "571": {
+  "text": "산 사람이 운명의 심술을 아파해야 합니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "572": {
+  "text": "불행에는 길게 작별을 고해야 한다고 생각합니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "573": {
+  "text": "아르고스 군대의 살아남은 우리에게는",
+  "notes": "",
+  "model": "claude"
+ },
+ "574": {
+  "text": "이득이 이기고, 고통은 맞저울에서 처집니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "575": {
+  "text": "그러니 이 햇빛 앞에서 바다와 땅 위로",
+  "notes": "",
+  "model": "claude"
+ },
+ "576": {
+  "text": "날아가며 이렇게 자랑해도 마땅합니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "577": {
+  "text": "\"마침내 트로이아를 함락한 아르고스의 원정군이",
+  "notes": "",
+  "model": "claude"
+ },
+ "578": {
+  "text": "헬라스의 신들께 바치려고 이 전리품을",
+  "notes": "",
+  "model": "claude"
+ },
+ "579": {
+  "text": "신전마다 못 박아 걸었으니, 오래갈 영광이로다.\"",
+  "notes": "",
+  "model": "claude"
+ },
+ "580": {
+  "text": "이런 말을 듣는 이는 도성과",
+  "notes": "",
+  "model": "claude"
+ },
+ "581": {
+  "text": "장군들을 칭송해야 합니다. 이 일을 이루어 주신",
+  "notes": "",
+  "model": "claude"
+ },
+ "582": {
+  "text": "제우스의 은혜도 높여야지요. 제 말은 다 했습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "583": {
+  "text": "말씀에 설득되었으니 부인하지 않겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "584": {
+  "text": "노인에게도 잘 배우는 것은 언제나 젊은 일이니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "585": {
+  "text": "그러나 이 소식은 집안과 클뤼타임네스트라께서 가장",
+  "notes": "",
+  "model": "claude"
+ },
+ "586": {
+  "text": "마음 쓰실 일이고, 아울러 저까지 넉넉하게 해 주었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "587": {
+  "text": "나는 진작에 기쁨의 환호성을 올렸어요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "588": {
+  "text": "밤에 첫 불의 전령이 와서",
+  "notes": "",
+  "model": "claude"
+ },
+ "589": {
+  "text": "일리온의 함락과 파멸을 알렸을 때.",
+  "notes": "",
+  "model": "claude"
+ },
+ "590": {
+  "text": "그때 누군가는 나를 나무랐지요. \"봉화를",
+  "notes": "",
+  "model": "claude"
+ },
+ "591": {
+  "text": "믿고서 트로이아가 이제 무너졌다고 생각하시오?",
+  "notes": "",
+  "model": "claude"
+ },
+ "592": {
+  "text": "마음이 들뜨다니 참으로 여자답구려.\"",
+  "notes": "",
+  "model": "claude"
+ },
+ "593": {
+  "text": "그런 말을 들으면 나는 정신 나간 사람처럼 보였어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "594": {
+  "text": "그래도 나는 제사를 드렸고, 여인의 방식대로",
+  "notes": "",
+  "model": "claude"
+ },
+ "595": {
+  "text": "사람들이 도성 곳곳에서 저마다",
+  "notes": "",
+  "model": "claude"
+ },
+ "596": {
+  "text": "신들의 자리에서 상서로운 환호성을 올리며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "597": {
+  "text": "제물을 삼키는 향기로운 불길을 잠재웠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "598": {
+  "text": "그러니 이제 당신이 내게 더 긴 말을 할 필요가 있나요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "599": {
+  "text": "왕께 직접 모든 이야기를 들을 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "600": {
+  "text": "나는 존경하는 남편이 돌아오시는 것을",
+  "notes": "",
+  "model": "claude"
+ },
+ "601": {
+  "text": "가장 훌륭하게 맞으려고 서두르겠어요. 여자에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "602": {
+  "text": "이보다 더 달게 볼 빛이 어디 있겠어요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "603": {
+  "text": "신이 지켜 주어 남편이 원정에서 돌아올 때",
+  "notes": "",
+  "model": "claude"
+ },
+ "604": {
+  "text": "문을 열어 드리는 날보다? 남편에게 이렇게 전해 주세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "605": {
+  "text": "도성이 사랑하는 분이여, 어서 빨리 오시라고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "606": {
+  "text": "와 보시면 집에는 충실한 아내가 있으리라고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "607": {
+  "text": "떠나실 때 그대로, 그분에게는 착하고",
+  "notes": "",
+  "model": "claude"
+ },
+ "608": {
+  "text": "적에게는 사나운 집 지키는 개이며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "609": {
+  "text": "다른 모든 점에서도 한결같아, 긴 세월 동안",
+  "notes": "",
+  "model": "claude"
+ },
+ "610": {
+  "text": "봉인 하나 깨뜨리지 않았다고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "611": {
+  "text": "다른 남자와의 즐거움도, 흠 잡힐 소문도",
+  "notes": "",
+  "model": "claude"
+ },
+ "612": {
+  "text": "나는 몰라요, 청동을 담금질하는 법을 모르듯이.",
+  "notes": "",
+  "model": "claude"
+ },
+ "613": {
+  "text": "이 자랑은 진실로 가득하니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "614": {
+  "text": "고귀한 여인이 외쳐도 부끄럽지 않지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "615": {
+  "text": "부인께서는 이렇게 말씀하셨습니다. 똑똑한",
+  "notes": "",
+  "model": "claude"
+ },
+ "616": {
+  "text": "해석자를 두고 알아듣는다면, 그럴듯한 말씀이지요.",
+  "notes": "앞의 말을 겉과 다르게 읽을 수 있음을 넌지시 비치는 구절로, 구문 해석이 갈린다.",
+  "model": "claude"
+ },
+ "617": {
+  "text": "그런데 전령이여, 말해 주십시오. 메넬라오스를 묻습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "618": {
+  "text": "이 땅의 정다운 통치자이신 그분도",
+  "notes": "",
+  "model": "claude"
+ },
+ "619": {
+  "text": "무사히 살아서 여러분과 함께 돌아오셨습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "620": {
+  "text": "거짓을 좋게 말해서 가까운 분들이 오래도록",
+  "notes": "",
+  "model": "claude"
+ },
+ "621": {
+  "text": "그 열매를 누리게 할 수는 없습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "622": {
+  "text": "그러면 어떻게 좋으면서 참된 말씀을 하실 수는 없을까요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "623": {
+  "text": "그 둘이 갈라지면 감추기가 쉽지 않지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "624": {
+  "text": "그분은 아카이아 군대에서 사라졌습니다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "625": {
+  "text": "그분도, 그 배도. 거짓을 말하는 게 아닙니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "626": {
+  "text": "모두가 보는 가운데 일리온에서 배를 띄우셨습니까,",
+  "notes": "",
+  "model": "claude"
+ },
+ "627": {
+  "text": "아니면 모두를 덮친 폭풍이 군대에서 채어 갔습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "628": {
+  "text": "뛰어난 궁수처럼 과녁을 맞히셨습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "629": {
+  "text": "긴 재앙을 짧게 말씀하셨군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "630": {
+  "text": "그러면 다른 뱃사람들 사이에서는",
+  "notes": "",
+  "model": "claude"
+ },
+ "631": {
+  "text": "살아 계시다고 합니까, 돌아가셨다고 합니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "632": {
+  "text": "분명히 전할 만큼 아는 이는 아무도 없습니다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "633": {
+  "text": "땅의 만물을 기르는 태양 말고는.",
+  "notes": "",
+  "model": "claude"
+ },
+ "634": {
+  "text": "그러면 신들의 노여움으로 함대에 폭풍이",
+  "notes": "",
+  "model": "claude"
+ },
+ "635": {
+  "text": "어떻게 닥쳐왔다가 끝났는지 말씀해 주십시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "636": {
+  "text": "상서로운 날을 나쁜 소식 전하는 혀로",
+  "notes": "",
+  "model": "claude"
+ },
+ "637": {
+  "text": "더럽히는 것은 마땅치 않습니다. 신들께 바치는 영예는 따로지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "638": {
+  "text": "전령이 침울한 얼굴로 도성에",
+  "notes": "",
+  "model": "claude"
+ },
+ "639": {
+  "text": "무너진 군대의 끔찍한 재앙을 가져올 때,",
+  "notes": "",
+  "model": "claude"
+ },
+ "640": {
+  "text": "도성에는 온 백성의 상처 하나가 생기고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "641": {
+  "text": "많은 집에서 많은 남자가 끌려 나와",
+  "notes": "",
+  "model": "claude"
+ },
+ "642": {
+  "text": "아레스가 즐겨 쓰는 두 가닥 채찍에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "643": {
+  "text": "두 날의 재앙, 피투성이 한 쌍에 희생되었을 때,",
+  "notes": "",
+  "model": "claude"
+ },
+ "644": {
+  "text": "이런 고통을 짊어진 전령이라면",
+  "notes": "",
+  "model": "claude"
+ },
+ "645": {
+  "text": "에리뉘스의 이 찬가를 읊는 것이 어울리겠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "646": {
+  "text": "그러나 구원의 기쁜 소식을 안고",
+  "notes": "",
+  "model": "claude"
+ },
+ "647": {
+  "text": "행복에 즐거워하는 도성에 온 사람이",
+  "notes": "",
+  "model": "claude"
+ },
+ "648": {
+  "text": "어떻게 좋은 것에 나쁜 것을 섞어,",
+  "notes": "",
+  "model": "claude"
+ },
+ "649": {
+  "text": "신들의 노여움으로 아카이아인을 덮친 폭풍을 말하겠습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "650": {
+  "text": "전에는 둘도 없는 원수였던",
+  "notes": "",
+  "model": "claude"
+ },
+ "651": {
+  "text": "불과 바다가 맹세를 맺고, 그 신의를 보여",
+  "notes": "",
+  "model": "claude"
+ },
+ "652": {
+  "text": "가련한 아르고스 군대를 함께 부수었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "653": {
+  "text": "밤에 사나운 물결의 재난이 일어났지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "654": {
+  "text": "트라케의 바람이 배들을 서로",
+  "notes": "",
+  "model": "claude"
+ },
+ "655": {
+  "text": "부딪쳐 부수었고, 배들은 태풍의 거센 힘과",
+  "notes": "",
+  "model": "claude"
+ },
+ "656": {
+  "text": "퍼붓는 빗줄기 속에서 뿔로 들이받히듯 하다가,",
+  "notes": "",
+  "model": "claude"
+ },
+ "657": {
+  "text": "못된 목자의 소용돌이에 휘말려 사라졌습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "658": {
+  "text": "그리고 햇살이 환히 떠올랐을 때,",
+  "notes": "",
+  "model": "claude"
+ },
+ "659": {
+  "text": "우리가 보니 아이가이온 바다에는 아카이아 사람들의 시체와",
+  "notes": "",
+  "model": "claude"
+ },
+ "660": {
+  "text": "배의 잔해가 꽃처럼 피어 있었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "661": {
+  "text": "그러나 우리와 선체가 멀쩡한 우리 배는",
+  "notes": "",
+  "model": "claude"
+ },
+ "662": {
+  "text": "누군가가 몰래 빼냈거나 사정하여 구해 주었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "663": {
+  "text": "사람이 아닌 어떤 신이 키를 잡아 준 것이지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "664": {
+  "text": "구원하는 행운의 여신이 기꺼이 배에 앉아,",
+  "notes": "",
+  "model": "claude"
+ },
+ "665": {
+  "text": "정박해서 거센 물결을 맞지도 않고",
+  "notes": "",
+  "model": "claude"
+ },
+ "666": {
+  "text": "바위투성이 땅에 좌초하지도 않게 했습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "667": {
+  "text": "그리하여 바다의 하데스를 벗어난 뒤,",
+  "notes": "",
+  "model": "claude"
+ },
+ "668": {
+  "text": "환한 낮에도 우리의 행운을 믿지 못하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "669": {
+  "text": "지치고 참혹하게 부서진 군대의",
+  "notes": "",
+  "model": "claude"
+ },
+ "670": {
+  "text": "새로운 고통을 근심 속에 곱씹었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "671": {
+  "text": "지금도 그들 가운데 누가 숨 쉬고 있다면",
+  "notes": "",
+  "model": "claude"
+ },
+ "672": {
+  "text": "우리가 죽었다고 말하겠지요. 왜 안 그러겠습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "673": {
+  "text": "우리도 그들이 같은 처지라고 여기니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "674": {
+  "text": "부디 가장 좋게 되기를! 메넬라오스께서는",
+  "notes": "",
+  "model": "claude"
+ },
+ "675": {
+  "text": "무엇보다 먼저 돌아오시리라 기대하십시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "676": {
+  "text": "햇살 한 줄기라도 그분이",
+  "notes": "",
+  "model": "claude"
+ },
+ "677": {
+  "text": "살아서 눈 뜨고 있음을 알고 있다면, 아직 그 가문을",
+  "notes": "",
+  "model": "claude"
+ },
+ "678": {
+  "text": "아주 없애려 하지 않으시는 제우스의 계책으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "679": {
+  "text": "그분이 다시 집에 돌아오실 희망이 있습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "680": {
+  "text": "이만큼 들으셨으니 참말을 들었다고 아십시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "681": {
+  "text": "대체 누가 이토록",
+  "notes": "",
+  "model": "claude"
+ },
+ "682": {
+  "text": "온전히 참되게 이름을 지었는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "683": {
+  "text": "우리 눈에 보이지 않는 누군가가",
+  "notes": "",
+  "model": "claude"
+ },
+ "684": {
+  "text": "정해진 일을 미리 알고",
+  "notes": "",
+  "model": "claude"
+ },
+ "685": {
+  "text": "혀를 바르게 놀린 것인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "686": {
+  "text": "창을 신랑 삼고 다툼을 둘러싸게 한",
+  "notes": "",
+  "model": "claude"
+ },
+ "687": {
+  "text": "헬레네라고. 과연 이름에 걸맞게",
+  "notes": "",
+  "model": "claude"
+ },
+ "688": {
+  "text": "배를 잡고, 남자를 잡고,",
+  "notes": "헬레네의 이름을 '잡다'(ἑλεῖν)와 잇는 말놀이다.",
+  "model": "claude"
+ },
+ "690": {
+  "text": "도시를 잡는 여인이, 곱고 값진",
+  "notes": "",
+  "model": "claude"
+ },
+ "691": {
+  "text": "휘장을 헤치고",
+  "notes": "",
+  "model": "claude"
+ },
+ "692": {
+  "text": "거인 서풍의 숨결을 타고 배를 띄웠으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "693": {
+  "text": "방패를 든 수많은 사냥꾼 사내들이",
+  "notes": "",
+  "model": "claude"
+ },
+ "695": {
+  "text": "노 자국의 사라진 자취를 따라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "696": {
+  "text": "시모에이스강의",
+  "notes": "",
+  "model": "claude"
+ },
+ "697": {
+  "text": "잎 우거진 기슭에 배를 댄 이들을 쫓았다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "698": {
+  "text": "피 흘리는 다툼 때문에.",
+  "notes": "",
+  "model": "claude"
+ },
+ "699": {
+  "text": "일리온에는, 뜻을 이루고야 마는",
+  "notes": "",
+  "model": "claude"
+ },
+ "700": {
+  "text": "분노가 이름 그대로의 인연을",
+  "notes": "",
+  "model": "claude"
+ },
+ "701": {
+  "text": "몰고 왔으니, 손님 맞는 식탁과",
+  "notes": "",
+  "model": "claude"
+ },
+ "702": {
+  "text": "화덕을 함께하는 제우스를",
+  "notes": "",
+  "model": "claude"
+ },
+ "703": {
+  "text": "욕보인 죗값을 뒷날에",
+  "notes": "",
+  "model": "claude"
+ },
+ "704": {
+  "text": "받아 내려는 것이었다,",
+  "notes": "κῆδος에는 '혼인 인연'과 '근심·초상'의 두 뜻이 있다.",
+  "model": "claude"
+ },
+ "706": {
+  "text": "신부를 기리는 노래를 소리 높여 받든 이들에게서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "707": {
+  "text": "그때 신랑의 친족에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "708": {
+  "text": "부를 차례가 돌아온 혼례의 노래를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "709": {
+  "text": "그러나 프리아모스의 오래된 도성은",
+  "notes": "",
+  "model": "claude"
+ },
+ "710": {
+  "text": "다른 노래를 배워,",
+  "notes": "",
+  "model": "claude"
+ },
+ "711": {
+  "text": "아마도 큰 소리로 통곡에 찬 노래를 부르며",
+  "notes": "",
+  "model": "claude"
+ },
+ "712": {
+  "text": "파리스를 '끔찍한 신랑'이라 부르리라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "713": {
+  "text": "백성 때문에",
+  "notes": "",
+  "model": "claude"
+ },
+ "714": {
+  "text": "온통 파괴되고 통곡에 찬 세월을,",
+  "notes": "",
+  "model": "claude"
+ },
+ "715": {
+  "text": "가련한 피 흘림을 견뎌 내고서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "716": {
+  "text": "어떤 사람이 새끼 사자를",
+  "notes": "",
+  "model": "claude"
+ },
+ "717": {
+  "text": "젖도 못 뗀 것을 집에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "718": {
+  "text": "그렇게 길렀으니, 어미젖을 찾는 것이었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "720": {
+  "text": "삶의 첫 무렵에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "721": {
+  "text": "온순하고 아이들과 잘 어울려",
+  "notes": "",
+  "model": "claude"
+ },
+ "722": {
+  "text": "노인들에게도 귀여움을 받았다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "723": {
+  "text": "갓난아기처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "724": {
+  "text": "자주 품에 안겼고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "725": {
+  "text": "배고픔에 몰리면 밝은 얼굴로",
+  "notes": "",
+  "model": "claude"
+ },
+ "726": {
+  "text": "손을 향해 꼬리를 쳤다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "727": {
+  "text": "그러나 자라자 어버이에게서",
+  "notes": "",
+  "model": "claude"
+ },
+ "728": {
+  "text": "물려받은 본성을 드러냈다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "729": {
+  "text": "길러 준 은혜를 갚는답시고",
+  "notes": "",
+  "model": "claude"
+ },
+ "730": {
+  "text": "양을 죽이는 참극으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "731": {
+  "text": "청하지 않은 잔치를 차렸다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "732": {
+  "text": "집은 피로 얼룩지고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "733": {
+  "text": "집안사람들에게는 맞설 수 없는 고통,",
+  "notes": "",
+  "model": "claude"
+ },
+ "734": {
+  "text": "많은 죽음을 부르는 큰 화가 닥쳤다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "735": {
+  "text": "신의 뜻으로, 파멸의",
+  "notes": "",
+  "model": "claude"
+ },
+ "736": {
+  "text": "사제가 그 집에서 길러진 것이었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "737": {
+  "text": "이처럼 처음에 일리온 도성에 온 것은,",
+  "notes": "",
+  "model": "claude"
+ },
+ "738": {
+  "text": "말하자면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "739": {
+  "text": "바람 없는 바다의 고요 같은 마음,",
+  "notes": "",
+  "model": "claude"
+ },
+ "740": {
+  "text": "부를 꾸미는 잔잔한 장식,",
+  "notes": "",
+  "model": "claude"
+ },
+ "741": {
+  "text": "눈에서 쏘는 부드러운 화살,",
+  "notes": "",
+  "model": "claude"
+ },
+ "742": {
+  "text": "마음을 물어뜯는 사랑의 꽃이었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "743": {
+  "text": "그러나 그녀는 길을 틀어",
+  "notes": "",
+  "model": "claude"
+ },
+ "745": {
+  "text": "혼인의 쓰디쓴 끝을 이루었으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "746": {
+  "text": "함께 살기에도 사귀기에도 나쁜 이로",
+  "notes": "",
+  "model": "claude"
+ },
+ "747": {
+  "text": "프리아모스의 자손에게 달려든,",
+  "notes": "",
+  "model": "claude"
+ },
+ "748": {
+  "text": "손님의 수호신 제우스가 보낸,",
+  "notes": "",
+  "model": "claude"
+ },
+ "749": {
+  "text": "신부들을 울리는 에리뉘스였다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "750": {
+  "text": "인간들 사이에 예부터 전해 온",
+  "notes": "",
+  "model": "claude"
+ },
+ "751": {
+  "text": "오래된 말이 있으니, 사람의 복이",
+  "notes": "",
+  "model": "claude"
+ },
+ "752": {
+  "text": "크게 다 자라면",
+  "notes": "",
+  "model": "claude"
+ },
+ "753": {
+  "text": "자식을 낳고, 자식 없이 죽지 않으며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "755": {
+  "text": "좋은 운수에서는 그 후손에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "756": {
+  "text": "채워도 끝없는 비참이 싹튼다는 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "757": {
+  "text": "그러나 나는 남들과 달리 홀로 이렇게",
+  "notes": "",
+  "model": "claude"
+ },
+ "758": {
+  "text": "생각한다. 불경한 행실이",
+  "notes": "",
+  "model": "claude"
+ },
+ "759": {
+  "text": "뒤에 더 많은 것을 낳으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "760": {
+  "text": "제 핏줄을 닮은 것들이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "761": {
+  "text": "곧고 바른 집안에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "762": {
+  "text": "언제나 고운 자식 같은 운명이 따른다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "763": {
+  "text": "오래된 오만은",
+  "notes": "",
+  "model": "claude"
+ },
+ "764": {
+  "text": "흔히 새로운 오만을 낳으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "765": {
+  "text": "인간들의 재앙 속에서 젊게 뛰노는 것을,",
+  "notes": "",
+  "model": "claude"
+ },
+ "766": {
+  "text": "이르든 늦든 정해진",
+  "notes": "",
+  "model": "claude"
+ },
+ "767": {
+  "text": "태어남의 날이 올 때에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "768": {
+  "text": "그리고 맞서 싸울 수도 이길 수도 없는 악령,",
+  "notes": "",
+  "model": "claude"
+ },
+ "769": {
+  "text": "불경한 대담함을 낳으니, 집안에 드리우는",
+  "notes": "",
+  "model": "claude"
+ },
+ "770": {
+  "text": "검은 파멸의 여신,",
+  "notes": "",
+  "model": "claude"
+ },
+ "771": {
+  "text": "그 어버이를 꼭 닮은 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "772": {
+  "text": "그러나 정의의 여신은",
+  "notes": "",
+  "model": "claude"
+ },
+ "773": {
+  "text": "연기에 그을린 집에서 빛나며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "775": {
+  "text": "올바른 [삶]을 귀히 여긴다.",
+  "notes": "[βίον]은 삭제 의심 표시가 있다.",
+  "model": "claude"
+ },
+ "776": {
+  "text": "금을 뿌린 저택이라도",
+  "notes": "",
+  "model": "claude"
+ },
+ "777": {
+  "text": "손이 더러우면 눈을 돌려",
+  "notes": "",
+  "model": "claude"
+ },
+ "778": {
+  "text": "떠나고, 경건한 곳으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "779": {
+  "text": "간다. 칭송으로 잘못 찍어 낸",
+  "notes": "",
+  "model": "claude"
+ },
+ "780": {
+  "text": "부의 힘은 받들지 않는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "781": {
+  "text": "그리고 모든 일을 끝까지 이끌어 간다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "782": {
+  "text": "자, 왕이여, 트로이아를 무너뜨린 분,",
+  "notes": "",
+  "model": "claude"
+ },
+ "783": {
+  "text": "아트레우스의 자손이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "785": {
+  "text": "어떻게 인사드려야 합니까? 어떻게 받들어야",
+  "notes": "",
+  "model": "claude"
+ },
+ "786": {
+  "text": "알맞은 예의를 넘지도",
+  "notes": "",
+  "model": "claude"
+ },
+ "787": {
+  "text": "모자라지도 않겠습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "788": {
+  "text": "많은 인간이 겉보기를 앞세워",
+  "notes": "",
+  "model": "claude"
+ },
+ "789": {
+  "text": "정의를 어깁니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "790": {
+  "text": "불행한 사람을 보면 누구나",
+  "notes": "",
+  "model": "claude"
+ },
+ "791": {
+  "text": "함께 탄식할 채비가 되어 있지만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "792": {
+  "text": "슬픔의 이빨은 조금도 속까지 닿지 않습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "793": {
+  "text": "또 기쁨을 함께하는 척 비슷한 꼴을 하고서",
+  "notes": "",
+  "model": "claude"
+ },
+ "794": {
+  "text": "웃음 없는 얼굴을 억지로 꾸미지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "795": {
+  "text": "그러나 양 떼를 잘 알아보는 목자라면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "796": {
+  "text": "물 탄 우정으로 꼬리 치면서",
+  "notes": "",
+  "model": "claude"
+ },
+ "797": {
+  "text": "충심에서 우러난 듯 보이는",
+  "notes": "",
+  "model": "claude"
+ },
+ "798": {
+  "text": "사람의 눈을 놓치지 않습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "799": {
+  "text": "그대가 그때 헬레네 때문에 군대를 보내실 때,",
+  "notes": "",
+  "model": "claude"
+ },
+ "800": {
+  "text": "숨기지 않고 말씀드리자면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "801": {
+  "text": "제 눈에 그대는 아주 볼품없이 그려졌고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "802": {
+  "text": "마음의 키를 잘 잡지 못한다고 여겼습니다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "803": {
+  "text": "죽어 가는 사내들에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "804": {
+  "text": "제사에서 얻은 용기를 불어넣으려 하셨으니.",
+  "notes": "전승 본문의 뜻이 불확실한 곳이다.",
+  "model": "claude"
+ },
+ "805": {
+  "text": "그러나 지금은 마음속 깊이, 정다운 마음으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "806": {
+  "text": "…",
+  "notes": "이 행은 원문이 빠져 있다.",
+  "model": "claude"
+ },
+ "807": {
+  "text": "잘 마친 이들에게 고생은 즐거운 것입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "808": {
+  "text": "때가 되면 두루 물어보아 아시게 될 것입니다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "809": {
+  "text": "시민 가운데 누가 바르게, 누가 그릇되게 도성을 지키고 있었는지.",
+  "notes": "",
+  "model": "claude"
+ },
+ "810": {
+  "text": "먼저 아르고스와 이 땅의 신들께",
+  "notes": "",
+  "model": "claude"
+ },
+ "811": {
+  "text": "인사드리는 것이 도리입니다. 그분들은 나와 함께",
+  "notes": "",
+  "model": "claude"
+ },
+ "812": {
+  "text": "귀환을 이루셨고, 프리아모스의 도성에 내가 내린",
+  "notes": "",
+  "model": "claude"
+ },
+ "813": {
+  "text": "벌도 함께하셨으니. 신들께서는 말로 하는 변론을",
+  "notes": "",
+  "model": "claude"
+ },
+ "814": {
+  "text": "듣지 않고서, 일리온에 죽음과 파멸을 내리는 표를",
+  "notes": "",
+  "model": "claude"
+ },
+ "815": {
+  "text": "망설임 없이 피의 항아리에",
+  "notes": "",
+  "model": "claude"
+ },
+ "816": {
+  "text": "던지셨습니다. 반대쪽 항아리에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "817": {
+  "text": "손이 채워 주리라는 희망만 다가갔을 뿐, 비어 있었지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "818": {
+  "text": "함락된 도성은 지금도 연기로 뚜렷이 알 수 있습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "819": {
+  "text": "파멸의 돌풍은 살아 있고, 함께 죽어 가는",
+  "notes": "",
+  "model": "claude"
+ },
+ "820": {
+  "text": "재는 기름진 부의 숨결을 뿜어 올립니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "821": {
+  "text": "이 일에 대해 신들께 오래 잊지 않는 감사를",
+  "notes": "",
+  "model": "claude"
+ },
+ "822": {
+  "text": "바쳐야 합니다. 분에 넘치는 노여움의 그물을",
+  "notes": "",
+  "model": "claude"
+ },
+ "823": {
+  "text": "둘러쳤고, 한 여인 때문에",
+  "notes": "",
+  "model": "claude"
+ },
+ "824": {
+  "text": "아르고스의 맹수가 도성을 가루로 만들었으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "825": {
+  "text": "목마의 새끼, 방패를 든 무리가",
+  "notes": "",
+  "model": "claude"
+ },
+ "826": {
+  "text": "플레이아데스가 질 무렵 뛰어 내달렸습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "827": {
+  "text": "날고기를 먹는 사자가 성탑을 뛰어넘어",
+  "notes": "",
+  "model": "claude"
+ },
+ "828": {
+  "text": "왕가의 피를 실컷 핥았습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "829": {
+  "text": "신들께는 이렇게 긴 첫말을 올렸습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "830": {
+  "text": "그대의 마음가짐에 관해서는, 들은 말을 기억하며",
+  "notes": "",
+  "model": "claude"
+ },
+ "831": {
+  "text": "나도 같은 말을 하니, 그대 편에 서겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "832": {
+  "text": "잘되는 친구를 시샘 없이 공경하는 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "833": {
+  "text": "타고난 사람이 드뭅니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "834": {
+  "text": "악의의 독이 가슴에 자리 잡으면",
+  "notes": "",
+  "model": "claude"
+ },
+ "835": {
+  "text": "그 병을 지닌 이의 짐을 곱절로 만들어,",
+  "notes": "",
+  "model": "claude"
+ },
+ "836": {
+  "text": "제 자신의 고통에 짓눌리면서",
+  "notes": "",
+  "model": "claude"
+ },
+ "837": {
+  "text": "남의 행복을 보고 탄식하기 때문입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "838": {
+  "text": "나는 알고 하는 말입니다. 사귐이라는 거울을",
+  "notes": "",
+  "model": "claude"
+ },
+ "839": {
+  "text": "잘 알기 때문이지요. 내게 몹시 다정해 보이던 자들은",
+  "notes": "",
+  "model": "claude"
+ },
+ "840": {
+  "text": "그림자의 허상이었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "841": {
+  "text": "오직 오뒷세우스, 마지못해 배를 탔던 그만이",
+  "notes": "",
+  "model": "claude"
+ },
+ "842": {
+  "text": "멍에를 메고는 기꺼이 내 곁말이 되었습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "843": {
+  "text": "그가 죽었든 살아 있든 하는 말입니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "844": {
+  "text": "그 밖에 도성과 신들에 관한 일은",
+  "notes": "",
+  "model": "claude"
+ },
+ "845": {
+  "text": "모두의 모임을 열어 회합에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "846": {
+  "text": "의논합시다. 잘되어 있는 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "847": {
+  "text": "어떻게 오래도록 좋게 남을지 의논해야 하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "848": {
+  "text": "치유의 약이 필요한 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "849": {
+  "text": "지혜롭게 지지거나 잘라 내어",
+  "notes": "",
+  "model": "claude"
+ },
+ "850": {
+  "text": "병의 해를 물리치도록 애써 봅시다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "851": {
+  "text": "이제 나는 궁전과 화덕 있는 집 안으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "852": {
+  "text": "들어가, 먼저 신들께 인사드리겠습니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "853": {
+  "text": "나를 멀리 보냈다가 다시 데려오신 분들께.",
+  "notes": "",
+  "model": "claude"
+ },
+ "854": {
+  "text": "승리가 따랐으니, 굳건히 머물기를!",
+  "notes": "",
+  "model": "claude"
+ },
+ "855": {
+  "text": "시민 여러분, 여기 모인 아르고스의 원로 여러분,",
+  "notes": "",
+  "model": "claude"
+ },
+ "856": {
+  "text": "남편을 사랑하는 내 마음을 여러분 앞에서 말하기를",
+  "notes": "",
+  "model": "claude"
+ },
+ "857": {
+  "text": "부끄러워하지 않겠어요. 세월이 지나면 사람에게서",
+  "notes": "",
+  "model": "claude"
+ },
+ "858": {
+  "text": "수줍음은 사라지니까요. 남에게서 배운 것이 아니라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "859": {
+  "text": "이분이 일리온 아래 계시던 동안 내가 보낸",
+  "notes": "",
+  "model": "claude"
+ },
+ "860": {
+  "text": "견디기 힘든 삶을 말하겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "861": {
+  "text": "첫째, 여자가 남편과 떨어져",
+  "notes": "",
+  "model": "claude"
+ },
+ "862": {
+  "text": "집에 홀로 앉아 있는 것은 끔찍한 불행이에요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "863": {
+  "text": "심술궂은 소문을 숱하게 들으면서요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "864": {
+  "text": "한 사람이 와서는, 또 다른 사람이 더 나쁜",
+  "notes": "",
+  "model": "claude"
+ },
+ "865": {
+  "text": "재앙을 덧붙여 가져와 온 집에 떠들어 대지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "866": {
+  "text": "만일 이 남편이 집으로 흘러든",
+  "notes": "",
+  "model": "claude"
+ },
+ "867": {
+  "text": "소문만큼 상처를 입었다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "868": {
+  "text": "그물보다 구멍이 많았다고 해야 할 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "869": {
+  "text": "말이 불어난 대로 그가 죽었다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "870": {
+  "text": "세 몸을 가진 두 번째 게뤼온이 되어,",
+  "notes": "",
+  "model": "claude"
+ },
+ "871": {
+  "text": "[위에 덮은 것만도 많이, 아래 것은 말하지 않겠어요,]",
+  "notes": "[ ]는 원문의 삭제 의심 표시다.",
+  "model": "claude"
+ },
+ "872": {
+  "text": "몸마다 한 번씩 죽어",
+  "notes": "",
+  "model": "claude"
+ },
+ "873": {
+  "text": "세 겹의 흙 외투를 받았다고 뽐낼 수 있었겠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "874": {
+  "text": "그런 심술궂은 소문 때문에",
+  "notes": "",
+  "model": "claude"
+ },
+ "875": {
+  "text": "남들이 억지로 붙든 내 목에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "876": {
+  "text": "높이 맨 올가미를 여러 번 풀었어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "877": {
+  "text": "그래서 우리 아이가 여기 곁에 서 있지 않은 거예요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "878": {
+  "text": "당신과 나의 믿음을 굳게 하는 보증,",
+  "notes": "",
+  "model": "claude"
+ },
+ "879": {
+  "text": "마땅히 있어야 할 오레스테스가요. 이상하게 여기지 마세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "880": {
+  "text": "창으로 맺은 다정한 벗,",
+  "notes": "",
+  "model": "claude"
+ },
+ "881": {
+  "text": "포키스 사람 스트로피오스가 기르고 있으니까요. 그는 내게",
+  "notes": "",
+  "model": "claude"
+ },
+ "882": {
+  "text": "두 가지 재앙을 미리 일러 주었어요. 일리온 아래서",
+  "notes": "",
+  "model": "claude"
+ },
+ "883": {
+  "text": "당신이 겪는 위험과, 백성이 아우성치는 무정부 상태가",
+  "notes": "",
+  "model": "claude"
+ },
+ "884": {
+  "text": "평의회를 뒤엎을지 모른다는 것을요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "885": {
+  "text": "쓰러진 자를 더 걷어차는 것이 인간의 타고난 버릇이니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "886": {
+  "text": "이 해명에는 거짓이 없어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "887": {
+  "text": "내게서는 솟구치던 눈물의 샘이",
+  "notes": "",
+  "model": "claude"
+ },
+ "888": {
+  "text": "말라 버려 한 방울도 남지 않았어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "889": {
+  "text": "늦도록 잠 못 든 눈은 상했지요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "890": {
+  "text": "당신 소식을 전할 횃불이 내내 켜지지 않는 것을",
+  "notes": "",
+  "model": "claude"
+ },
+ "891": {
+  "text": "울며 지켜보느라고요. 꿈속에서도",
+  "notes": "",
+  "model": "claude"
+ },
+ "892": {
+  "text": "모기가 앵앵거리는 가냘픈 날갯짓에",
+  "notes": "",
+  "model": "claude"
+ },
+ "893": {
+  "text": "잠이 깼어요, 잠든 시간보다 더 많은",
+  "notes": "",
+  "model": "claude"
+ },
+ "894": {
+  "text": "당신의 수난을 보면서요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "895": {
+  "text": "이제 이 모든 것을 견뎌 낸 뒤, 근심 없는 마음으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "896": {
+  "text": "이분을 이렇게 부르겠어요. 외양간을 지키는 개,",
+  "notes": "",
+  "model": "claude"
+ },
+ "897": {
+  "text": "배를 살리는 앞 밧줄, 높은 지붕을 받치는",
+  "notes": "",
+  "model": "claude"
+ },
+ "898": {
+  "text": "밑동 튼튼한 기둥, 아버지의 외아들,",
+  "notes": "",
+  "model": "claude"
+ },
+ "899": {
+  "text": "뱃사람에게 뜻밖에 나타난 땅,",
+  "notes": "",
+  "model": "claude"
+ },
+ "900": {
+  "text": "폭풍 뒤에 보는 가장 아름다운 날,",
+  "notes": "",
+  "model": "claude"
+ },
+ "901": {
+  "text": "목마른 길손에게 솟는 샘물이라고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "902": {
+  "text": "어떤 고난이든 벗어나는 것은 즐거운 일이니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "903": {
+  "text": "나는 그분이 이런 인사를 받으실 만하다고 여겨요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "904": {
+  "text": "시샘은 멀리 가기를! 지난날의 많은 고통을",
+  "notes": "",
+  "model": "claude"
+ },
+ "905": {
+  "text": "우리는 견뎠으니까요. 이제, 사랑하는 분이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "906": {
+  "text": "이 수레에서 내리세요. 하지만 왕이시여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "907": {
+  "text": "일리온을 무너뜨린 그 발은 땅에 딛지 마세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "908": {
+  "text": "하녀들아, 왜 꾸물거리느냐? 너희에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "909": {
+  "text": "가시는 길바닥에 천을 깔라는 일을 맡기지 않았느냐?",
+  "notes": "",
+  "model": "claude"
+ },
+ "910": {
+  "text": "어서 자줏빛 깔린 길을 만들어라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "911": {
+  "text": "정의의 여신이 그분을 뜻밖의 집으로 이끌도록.",
+  "notes": "",
+  "model": "claude"
+ },
+ "912": {
+  "text": "그 밖의 일은 잠에 지지 않는 내 마음이",
+  "notes": "",
+  "model": "claude"
+ },
+ "913": {
+  "text": "신들의 도움으로 정해진 대로 바르게 처리하겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "914": {
+  "text": "레다의 딸이여, 내 집을 지키는 이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "915": {
+  "text": "내가 비운 기간에 어울리게 말했구려.",
+  "notes": "",
+  "model": "claude"
+ },
+ "916": {
+  "text": "길게도 늘였으니. 하지만 알맞은 칭송이라면",
+  "notes": "",
+  "model": "claude"
+ },
+ "917": {
+  "text": "그 영예는 남에게서 와야 하는 법이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "918": {
+  "text": "그리고 여자에게 하듯 나를",
+  "notes": "",
+  "model": "claude"
+ },
+ "919": {
+  "text": "호사롭게 받들지 말고, 이민족 사내에게 하듯",
+  "notes": "",
+  "model": "claude"
+ },
+ "920": {
+  "text": "땅에 엎드려 입 벌려 외치지도 마시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "921": {
+  "text": "옷감을 깔아 내 길을 시샘받게",
+  "notes": "",
+  "model": "claude"
+ },
+ "922": {
+  "text": "하지도 마시오. 이런 것으로는 신들을 높여야 하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "923": {
+  "text": "죽을 몸으로 수놓은 고운 천 위를",
+  "notes": "",
+  "model": "claude"
+ },
+ "924": {
+  "text": "걷는 것은 나로서는 도무지 두렵지 않을 수 없소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "925": {
+  "text": "나를 신이 아니라 사람으로 공경하라는 말이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "926": {
+  "text": "발 닦개와 수놓은 천은",
+  "notes": "",
+  "model": "claude"
+ },
+ "927": {
+  "text": "그 이름부터 다르게 울리오. 그릇된 생각을 품지 않는 것이",
+  "notes": "",
+  "model": "claude"
+ },
+ "928": {
+  "text": "신의 가장 큰 선물이오. 행복하다는 말은",
+  "notes": "",
+  "model": "claude"
+ },
+ "929": {
+  "text": "복된 가운데 삶을 마친 사람에게 해야 하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "930": {
+  "text": "모든 일에서 이처럼 할 수 있다면 나는 두려울 것이 없소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "931": {
+  "text": "그래도 이 말에 속마음을 숨기지 말고 대답해 주세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "932": {
+  "text": "내 속마음은 바꾸지 않을 것이니 그리 아시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "933": {
+  "text": "두려운 일이 있었다면 그렇게 하겠다고 신들께 서원했을까요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "934": {
+  "text": "누가 잘 알고서 이것이 할 일이라고 일러 주었다면 그랬을 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "935": {
+  "text": "프리아모스가 이 일을 이루었다면 어떻게 했을 것 같으세요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "936": {
+  "text": "틀림없이 수놓은 천 위를 걸었을 것 같소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "937": {
+  "text": "그러니 사람들의 비난을 꺼리지 마세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "938": {
+  "text": "하지만 백성의 목소리는 큰 힘이 있소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "939": {
+  "text": "시샘받지 않는 이는 부러움도 받지 못해요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "940": {
+  "text": "싸움을 바라는 것은 여자답지 않소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "941": {
+  "text": "하지만 복 받은 이에게는 져 주는 것도 어울려요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "942": {
+  "text": "당신도 이 다툼의 승리를 그렇게 중히 여기오?",
+  "notes": "",
+  "model": "claude"
+ },
+ "943": {
+  "text": "내 말을 들어주세요. 기꺼이 내게 져 주시면 당신이 이기는 거예요.",
+  "notes": "전승 본문과 끊어 읽기가 갈리는 곳이다.",
+  "model": "claude"
+ },
+ "944": {
+  "text": "그래, 그것이 당신 뜻이라면, 누가 어서",
+  "notes": "",
+  "model": "claude"
+ },
+ "945": {
+  "text": "신발을 풀어라, 발밑에서 종노릇하는 이것을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "946": {
+  "text": "신들의 자줏빛 천을 밟고 가는 나에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "947": {
+  "text": "멀리서 어떤 시샘의 눈길도 닿지 않기를!",
+  "notes": "",
+  "model": "claude"
+ },
+ "948": {
+  "text": "발로 집안 살림을 망치고, 재물과",
+  "notes": "",
+  "model": "claude"
+ },
+ "949": {
+  "text": "은을 주고 산 천을 못 쓰게 하는 것은 몹시 부끄럽소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "950": {
+  "text": "이 일은 이쯤 합시다. 이 낯선 여인을",
+  "notes": "",
+  "model": "claude"
+ },
+ "951": {
+  "text": "친절하게 안으로 들이시오. 부드럽게 다스리는 이를",
+  "notes": "",
+  "model": "claude"
+ },
+ "952": {
+  "text": "신은 멀리서 너그러이 굽어보시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "953": {
+  "text": "기꺼이 종의 멍에를 쓰는 사람은 없기 때문이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "954": {
+  "text": "이 여인은 많은 재물 가운데 가려 뽑은",
+  "notes": "",
+  "model": "claude"
+ },
+ "955": {
+  "text": "꽃으로, 군대의 선물이 되어 나를 따라왔소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "956": {
+  "text": "이 일에서는 당신 말을 듣기로 굴복했으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "957": {
+  "text": "자줏빛 천을 밟고 궁전으로 들어가겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "958": {
+  "text": "바다가 있는데, 누가 그것을 말리겠어요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "959": {
+  "text": "은만큼 값진 자줏빛 염료를, 언제나 새로운",
+  "notes": "",
+  "model": "claude"
+ },
+ "960": {
+  "text": "옷의 물감을 넉넉히 길러 내는 바다가 있어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "961": {
+  "text": "왕이시여, 신들 덕분에 이 집에는 이런 것이 넉넉히",
+  "notes": "",
+  "model": "claude"
+ },
+ "962": {
+  "text": "있어요. 이 집은 가난을 모른답니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "963": {
+  "text": "많은 옷을 밟게 하겠다고 서원했을 거예요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "964": {
+  "text": "신탁소에서 그러라는 말씀이 집에 내려졌다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "965": {
+  "text": "이분의 목숨을 데려올 방도를 꾀하던 내가요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "966": {
+  "text": "뿌리가 있으면 잎이 집까지 뻗어 와",
+  "notes": "",
+  "model": "claude"
+ },
+ "967": {
+  "text": "천랑성의 더위를 막는 그늘을 드리우는 법이에요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "968": {
+  "text": "당신이 집의 화덕으로 돌아오시니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "969": {
+  "text": "겨울에 따스함이 온 것을 알려 주시고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "970": {
+  "text": "제우스께서 시디신 포도알에서 포도주를",
+  "notes": "",
+  "model": "claude"
+ },
+ "971": {
+  "text": "빚으실 때에는 집 안에 서늘함이 생겨요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "972": {
+  "text": "온전한 주인이 집 안을 거닐 때면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "973": {
+  "text": "제우스여, 이루어 주시는 제우스여, 내 기도를 이루어 주소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "974": {
+  "text": "그대가 이루시려는 일을 부디 돌보아 주소서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "975": {
+  "text": "어찌하여 이 두려움은",
+  "notes": "",
+  "model": "claude"
+ },
+ "976": {
+  "text": "징조를 살피는 내 가슴 앞에",
+  "notes": "",
+  "model": "claude"
+ },
+ "977": {
+  "text": "끈질기게 맴돌고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "978": {
+  "text": "부르지도 삯을 주지도 않은 노래가 예언을 하는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "980": {
+  "text": "어찌하여 뜻 모를 꿈처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "981": {
+  "text": "뱉어 버리고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "982": {
+  "text": "믿음직한 용기가",
+  "notes": "",
+  "model": "claude"
+ },
+ "983": {
+  "text": "마음의 정든 자리에 앉지 못하는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "984": {
+  "text": "배의 고물 밧줄을 함께 던져 올리며",
+  "notes": "",
+  "model": "claude"
+ },
+ "985": {
+  "text": "해변의 모래가",
+  "notes": "",
+  "model": "claude"
+ },
+ "986": {
+  "text": "날린 뒤로 오랜 세월이 흘렀다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "987": {
+  "text": "함대의 군대가 일리온으로 떠난 그때로부터.",
+  "notes": "",
+  "model": "claude"
+ },
+ "988": {
+  "text": "나는 내 눈으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "989": {
+  "text": "귀환을 확인했으니, 내가 증인이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "990": {
+  "text": "그런데도 내 마음은 안에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "991": {
+  "text": "스스로 배운 에리뉘스의 만가를",
+  "notes": "",
+  "model": "claude"
+ },
+ "992": {
+  "text": "뤼라 없이 읊조리며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "993": {
+  "text": "희망의 정다운 용기를 조금도 지니지 못한다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "995": {
+  "text": "속은 헛되이 떠드는 것이 아니며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "996": {
+  "text": "바른 것을 아는 마음 곁에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "997": {
+  "text": "심장은 이루어질 일의 소용돌이에 휘돌고 있다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "998": {
+  "text": "나는 빈다, 내 예감이",
+  "notes": "",
+  "model": "claude"
+ },
+ "999": {
+  "text": "거짓이 되어 떨어져",
+  "notes": "",
+  "model": "claude"
+ },
+ "1000": {
+  "text": "이루어지지 않기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1001": {
+  "text": "참으로 넘치는 건강은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1002": {
+  "text": "끝을 모르고 채워지지 않는다. 병이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1003": {
+  "text": "벽을 맞댄 이웃으로 밀고 들어오기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1005": {
+  "text": "곧게 나아가던 사람의 운명도",
+  "notes": "",
+  "model": "claude"
+ },
+ "1006": {
+  "text": "…",
+  "notes": "이 행은 원문이 빠져 있다.",
+  "model": "claude"
+ },
+ "1007": {
+  "text": "보이지 않는 암초에 부딪친다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1008": {
+  "text": "그때 조심하는 마음이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1009": {
+  "text": "모아 둔 재물 가운데 얼마를",
+  "notes": "",
+  "model": "claude"
+ },
+ "1010": {
+  "text": "알맞게 헤아려 던져 버리면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1011": {
+  "text": "재앙을 너무 가득 실은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1012": {
+  "text": "집 전체가 가라앉지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1013": {
+  "text": "배를 물에 빠뜨리지도 않는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1014": {
+  "text": "참으로 제우스께서 주시는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1015": {
+  "text": "넉넉한 선물은, 해마다의 밭고랑에서 나와",
+  "notes": "",
+  "model": "claude"
+ },
+ "1016": {
+  "text": "굶주림의 병을 없앤다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1017": {
+  "text": "그러나 사람의 죽음과 함께 한번 땅에",
+  "notes": "",
+  "model": "claude"
+ },
+ "1020": {
+  "text": "떨어진 검은 피를 누가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1021": {
+  "text": "주문을 외워 도로 불러올리겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1022": {
+  "text": "죽은 이를 일으키는 법을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1023": {
+  "text": "바로 배운 그 사람마저",
+  "notes": "",
+  "model": "claude"
+ },
+ "1024": {
+  "text": "제우스께서는 경계 삼아 멈추게 하시지 않았던가?",
+  "notes": "아스클레피오스를 가리킨다.",
+  "model": "claude"
+ },
+ "1025": {
+  "text": "만일 신들이 정해 놓은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1026": {
+  "text": "운명이 다른 운명을 막아",
+  "notes": "",
+  "model": "claude"
+ },
+ "1027": {
+  "text": "더 많이 가져가지 못하게 하지 않았다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1028": {
+  "text": "내 심장이 혀를 앞질러",
+  "notes": "",
+  "model": "claude"
+ },
+ "1029": {
+  "text": "이것을 쏟아 놓았으리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1030": {
+  "text": "그러나 지금은 어둠 속에서 웅얼거린다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1031": {
+  "text": "속이 쓰리고, 마음에 불이 타올라도",
+  "notes": "",
+  "model": "claude"
+ },
+ "1032": {
+  "text": "언젠가 때맞게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1033": {
+  "text": "실타래를 풀 희망도 없이.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1035": {
+  "text": "너도 안으로 들어가거라. 카산드라, 너 말이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1036": {
+  "text": "제우스께서 노여움 없이 너를 이 집에 두어,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1037": {
+  "text": "여러 종들과 함께 가산을 지키는 제단 곁에 서서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1038": {
+  "text": "정화수를 나누게 하셨으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1039": {
+  "text": "이 수레에서 내려라. 거만하게 굴지 말고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1040": {
+  "text": "알크메네의 아들도 언젠가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1041": {
+  "text": "팔려 가 종의 보리빵을 견뎌 먹었다고 하지 않느냐.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1042": {
+  "text": "그런 운명의 강제가 기울어 온다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1043": {
+  "text": "대대로 부유한 주인을 만난 것은 큰 다행이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1044": {
+  "text": "바란 적도 없이 풍성한 수확을 거둔 자들은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1045": {
+  "text": "종에게 매사에 모질고 정도를 넘는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1046": {
+  "text": "우리에게서는 관례대로의 대접을 받을 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1047": {
+  "text": "그대에게 분명히 말씀하시고 말을 마치셨소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1048": {
+  "text": "운명의 그물에 걸려 있으니",
+  "notes": "",
+  "model": "claude"
+ },
+ "1049": {
+  "text": "따를 수 있으면 따르시오. 따르지 않을지도 모르겠지만.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1050": {
+  "text": "저 아이가 제비처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "1051": {
+  "text": "알 수 없는 이민족의 말을 하는 것이 아니라면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1052": {
+  "text": "알아듣게 말해서 설득해 보겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1053": {
+  "text": "따라가시오. 지금 형편에서 가장 좋은 말씀을 하시는 거요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1054": {
+  "text": "말씀대로 수레의 이 자리를 떠나시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1055": {
+  "text": "여기 문밖에서 이 아이와",
+  "notes": "",
+  "model": "claude"
+ },
+ "1056": {
+  "text": "시간을 허비할 겨를이 없어요. 집 한가운데 화덕에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1057": {
+  "text": "벌써 양들이 도살을 기다리며 서 있으니까요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1058": {
+  "text": "이런 기쁨을 누리리라고는 바라지도 못한 우리를 위해.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1059": {
+  "text": "너는 이 일에 함께할 것이라면 꾸물대지 마라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1060": {
+  "text": "말을 알아듣지 못해 받아들이지 못한다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1061": {
+  "text": "말 대신 그 이방의 손짓으로 알려라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1062": {
+  "text": "낯선 여인에게는 똑똑한 통역이 필요한 듯합니다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1063": {
+  "text": "거동이 갓 잡힌 짐승 같군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1064": {
+  "text": "미쳐서 나쁜 생각에 귀를 기울이는 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1065": {
+  "text": "갓 함락된 도성을 떠나",
+  "notes": "",
+  "model": "claude"
+ },
+ "1066": {
+  "text": "여기 와서는, 재갈을 견딜 줄을 모르는군요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1067": {
+  "text": "피거품과 함께 기운을 다 뿜어내기 전까지는.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1068": {
+  "text": "더 말을 던져 모욕을 당하지는 않겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1069": {
+  "text": "나는 가엾게 여기니 화내지 않으리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1070": {
+  "text": "자, 가련한 여인이여, 이 수레를 비우고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1071": {
+  "text": "이 강제에 굴복하여 새 멍에를 메어 보라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1072": {
+  "text": "오토토토이, 아아, 땅이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1073": {
+  "text": "아폴론이여! 아폴론이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1074": {
+  "text": "어찌하여 록시아스를 두고 그렇게 울부짖는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1075": {
+  "text": "그분은 만가를 받을 신이 아니시다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1076": {
+  "text": "오토토토이, 아아, 땅이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1077": {
+  "text": "아폴론이여! 아폴론이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1078": {
+  "text": "이 여인은 또다시 불길한 소리로 신을 부른다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1079": {
+  "text": "통곡 자리에 함께할 분이 아니신데도.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1080": {
+  "text": "아폴론이여! 아폴론이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1081": {
+  "text": "길의 수호자여, 나를 파멸시키는 분이여!",
+  "notes": "아폴론의 이름을 '파멸시키는 자'(ἀπόλλων)와 잇는 말놀이다.",
+  "model": "claude"
+ },
+ "1082": {
+  "text": "두 번째로 나를 여지없이 파멸시키셨으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1083": {
+  "text": "제 불행을 두고 예언하려는 듯하다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1084": {
+  "text": "종이 된 마음에도 신의 영감은 남아 있구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1085": {
+  "text": "아폴론이여! 아폴론이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1086": {
+  "text": "길의 수호자여, 나를 파멸시키는 분이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1087": {
+  "text": "아, 대체 나를 어디로 데려오셨습니까? 어떤 지붕 아래로?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1088": {
+  "text": "아트레우스 아들들의 집이오. 그것을 모르신다면",
+  "notes": "",
+  "model": "claude"
+ },
+ "1089": {
+  "text": "내가 말해 드리겠소. 이 말이 거짓이라고는 못 할 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1090": {
+  "text": "아니, 신들이 미워하는 집, 숱한 일을 아는 집,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1091": {
+  "text": "피붙이를 죽인 재앙, 목을 벤 일들,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1092": {
+  "text": "사람을 도살하는 곳, 바닥에 피를 뿌리는 곳이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1093": {
+  "text": "낯선 여인은 개처럼 냄새를 잘 맡는 듯하다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1094": {
+  "text": "살인의 자취를 뒤쫓아 찾아내려 한다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1095": {
+  "text": "이 증거들을 보고 믿는 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1096": {
+  "text": "여기 도살당한 것을 울부짖는 아기들,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1097": {
+  "text": "그리고 구워져 아비에게 먹힌 살점들.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1098": {
+  "text": "예언자로서 당신의 명성은 우리도 들어 알고 있었소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1099": {
+  "text": "그러나 우리는 예언 풀이꾼을 찾는 것이 아니오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1100": {
+  "text": "아아, 대체 무엇을 꾸미는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1101": {
+  "text": "이 새로운 큰 고통은 무엇인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1102": {
+  "text": "이 집 안에서 큰, 큰 악을 꾸미고 있으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1103": {
+  "text": "가족에게는 견딜 수 없고 고칠 길 없는 것. 도움은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1104": {
+  "text": "멀리 떨어져 있구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1105": {
+  "text": "이 예언은 무슨 말인지 모르겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1106": {
+  "text": "앞의 것은 알았소. 온 도성이 떠드는 일이니까.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1107": {
+  "text": "아, 모진 여인이여, 이 일을 해내려는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1108": {
+  "text": "잠자리를 함께하는 남편을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1109": {
+  "text": "목욕으로 말끔히 씻기고서… 그 끝을 어찌 말하랴?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1110": {
+  "text": "곧 이 일이 벌어지리라. 손이, 또 손이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1111": {
+  "text": "번갈아 뻗쳐 온다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1112": {
+  "text": "아직도 알아듣지 못하겠소. 수수께끼에 이어",
+  "notes": "",
+  "model": "claude"
+ },
+ "1113": {
+  "text": "흐릿한 신탁이 나오니 어찌할 바를 모르겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1114": {
+  "text": "에에, 아아, 아아, 여기 나타나는 것이 무엇인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1115": {
+  "text": "하데스의 그물인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1116": {
+  "text": "아니, 덫은 잠자리를 함께하는 여자, 살인을 함께하는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1117": {
+  "text": "여자다. 이 가문에 물리지 않는 불화의 무리여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1118": {
+  "text": "돌에 맞아 죽을 제물을 두고 환성을 올려라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1119": {
+  "text": "이 집에 소리 높여 외치라고 부르는 그 에리뉘스는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1120": {
+  "text": "어떤 것인가? 그 말은 나를 밝게 해 주지 않는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1121": {
+  "text": "사프란빛으로 물든 핏방울이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1122": {
+  "text": "심장으로 달려든다, 치명상을 입고 쓰러진 이에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1123": {
+  "text": "저물어 가는 삶의 빛과 함께 찾아오는 것처럼.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1124": {
+  "text": "재앙은 빠르게 닥친다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1125": {
+  "text": "아, 아, 보라, 보라! 암소에게서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1126": {
+  "text": "황소를 떼어 놓아라! 옷자락으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1127": {
+  "text": "검은 뿔 달린 계략에 가두어",
+  "notes": "",
+  "model": "claude"
+ },
+ "1128": {
+  "text": "내리친다. 그가 물 담긴 통 속에 쓰러진다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1129": {
+  "text": "살인의 술수가 담긴 목욕통의 일을 그대에게 말하는 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1130": {
+  "text": "내가 신탁을 잘 푸는 사람이라 뽐낼 수는 없지만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1131": {
+  "text": "이것은 무언가 나쁜 일처럼 보인다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1132": {
+  "text": "신탁에서 사람에게 좋은 소식이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1133": {
+  "text": "온 적이 어디 있던가? 불행을 통해서만",
+  "notes": "",
+  "model": "claude"
+ },
+ "1134": {
+  "text": "말 많은 예언의 기술은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1135": {
+  "text": "신의 노래가 주는 두려움을 배우게 한다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1136": {
+  "text": "아아, 아아, 가련한 나의 불운한 운명이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1137": {
+  "text": "내 자신의 수난을 함께 쏟아부어 외치는 것이니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1138": {
+  "text": "어찌하여 가련한 나를 여기로 데려오셨습니까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1139": {
+  "text": "함께 죽으라는 것 말고 무엇이겠습니까? 무엇이겠어요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1140": {
+  "text": "그대는 신에 들려 정신이 나갔구나,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1141": {
+  "text": "자신을 두고 외친다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1142": {
+  "text": "가락 아닌 가락을, 마치 갈색 새,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1143": {
+  "text": "울어도 물리지 않는, 아아, 가련한 마음으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1144": {
+  "text": "\"이튀스, 이튀스\" 하고 불행으로 가득한 삶을 탄식하는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1145": {
+  "text": "밤꾀꼬리처럼.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1146": {
+  "text": "아아, 아아, 맑게 우는 밤꾀꼬리의 운명이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1147": {
+  "text": "신들은 그녀에게 날개 달린 몸을 입혀 주고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1148": {
+  "text": "눈물 없는 달콤한 삶을 주었건만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1149": {
+  "text": "나를 기다리는 것은 두 날의 창에 찢기는 일이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1150": {
+  "text": "신에게서 와 들이닥치는 이 헛된",
+  "notes": "",
+  "model": "claude"
+ },
+ "1151": {
+  "text": "고통은 어디서 오는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1152": {
+  "text": "무서운 일을 불길한 울부짖음으로,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1153": {
+  "text": "또 드높은 가락으로 노래하는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1154": {
+  "text": "신이 내린 길의 불길한 말의 경계표는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1155": {
+  "text": "어디서 얻었는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1156": {
+  "text": "아아, 가족을 망친 파리스의 혼인, 혼인이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1157": {
+  "text": "아아, 조상 때부터 마시던 스카만드로스의 물이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1158": {
+  "text": "그때에는 가련한 내가 네 기슭에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1159": {
+  "text": "자라났건만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1160": {
+  "text": "이제는 곧 코퀴토스와 아케론의 강둑에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1161": {
+  "text": "예언의 노래를 부를 것 같구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1162": {
+  "text": "너무도 분명한 이 말은 무엇인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1163": {
+  "text": "갓난아이라도 듣고 알겠다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1164": {
+  "text": "피 흘리게 무는 이빨에 물린 듯하다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1165": {
+  "text": "[불행을] 가냘프게 노래하는 그대의 쓰라린 운명에,",
+  "notes": "[κακὰ]는 삭제 의심 표시가 있다.",
+  "model": "claude"
+ },
+ "1166": {
+  "text": "듣고 있는 내 가슴이 부서진다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1167": {
+  "text": "아아, 온통 무너진 도성의 고난, 고난이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1168": {
+  "text": "아아, 성탑 앞에서 아버지가 올린 제사,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1169": {
+  "text": "풀 뜯는 가축을 숱하게 잡은 제사여! 그러나",
+  "notes": "",
+  "model": "claude"
+ },
+ "1170": {
+  "text": "아무 약도 되지 못해,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1171": {
+  "text": "도성은 지금 이처럼 당하고야 말았다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1172": {
+  "text": "나도 뜨거운 마음으로 곧 땅에 쓰러지리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1173": {
+  "text": "앞의 것에 이어지는 말을 하는구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1174": {
+  "text": "어떤 악의를 품은 신령이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1175": {
+  "text": "무겁게 덮쳐, 그대로 하여금",
+  "notes": "",
+  "model": "claude"
+ },
+ "1176": {
+  "text": "죽음을 부르는 슬픈 수난을 노래하게 하는가.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1177": {
+  "text": "그 끝은 나로서는 알 길이 없다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1178": {
+  "text": "이제 신탁은 더는 갓 시집온 신부처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "1179": {
+  "text": "너울 너머로 내다보지 않을 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1180": {
+  "text": "환한 바람이 되어 해 뜨는 쪽으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1181": {
+  "text": "불어 들이닥쳐, 물결처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "1182": {
+  "text": "이보다 훨씬 큰 재앙을 햇빛 앞에",
+  "notes": "",
+  "model": "claude"
+ },
+ "1183": {
+  "text": "씻어 올릴 듯하니. 더는 수수께끼로 가르치지 않겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1184": {
+  "text": "그리고 나와 함께 달리며 증언해 주시오, 내가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1185": {
+  "text": "오래전에 저질러진 악행의 자취를 냄새 맡아 가는 것을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1186": {
+  "text": "이 지붕을 결코 떠나지 않는 합창대가 있소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1187": {
+  "text": "소리는 맞추지만 듣기 좋지는 않소. 좋은 말을 하지 않으니까.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1188": {
+  "text": "게다가 사람의 피를 마시고 더 대담해져,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1189": {
+  "text": "술 취한 무리가 집 안에 머물고 있소,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1190": {
+  "text": "피붙이 에리뉘스들이니 밖으로 내쫓기 어렵지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1191": {
+  "text": "그들은 집에 눌러앉아 노래를 부르오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1192": {
+  "text": "맨 처음의 죄악을. 그리고 차례로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1193": {
+  "text": "형제의 잠자리를 짓밟은 자를 미워하며 침을 뱉소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1194": {
+  "text": "내가 빗나갔소, 아니면 궁수처럼 무언가를 맞혔소?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1195": {
+  "text": "아니면 문 두드리며 지껄이는 거짓 예언자요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1196": {
+  "text": "이 집의 오래된 죄를 내가 이야기로 안다는 것을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1197": {
+  "text": "먼저 맹세하고 증언해 주시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1198": {
+  "text": "맹세가, 아무리 굳게 다진 맹세라 한들 어찌",
+  "notes": "",
+  "model": "claude"
+ },
+ "1199": {
+  "text": "약이 되겠소? 그러나 나는 놀랍소,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1200": {
+  "text": "바다 건너에서 자란 당신이, 말이 다른 도성의 일을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1201": {
+  "text": "마치 곁에 있었던 것처럼 맞혀 말하니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1202": {
+  "text": "예언의 신 아폴론께서 내게 이 일을 맡기셨소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1204": {
+  "text": "신이시면서도 그리움에 사로잡히셨던 것이오?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1203": {
+  "text": "전에는 이 말을 하기가 부끄러웠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1205": {
+  "text": "누구나 잘나갈 때는 더 조심스러운 법이지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1206": {
+  "text": "그분은 내게 호의를 뜨겁게 내뿜는 씨름꾼이었소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1207": {
+  "text": "그러면 관례대로 아이를 낳는 일까지 가셨소?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1208": {
+  "text": "허락해 놓고서 록시아스를 속였소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1209": {
+  "text": "이미 신들린 기술을 받은 뒤였소?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1210": {
+  "text": "이미 시민들에게 온갖 재난을 예언하고 있었소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1211": {
+  "text": "그러면 어떻게 록시아스의 노여움에 다치지 않았소?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1212": {
+  "text": "그 잘못을 저지른 뒤로는 누구에게 무엇도 믿게 하지 못했소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1213": {
+  "text": "그러나 우리에게는 믿을 만한 예언을 하는 것 같소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1214": {
+  "text": "아아, 아아, 오, 오, 괴롭구나!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1215": {
+  "text": "또다시 참된 예언의 무서운 고통이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1216": {
+  "text": "<불길한> 서곡으로 나를 휘저으며 뒤흔드는구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1217": {
+  "text": "보이시오, 저기 집에 앉아 있는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1218": {
+  "text": "어린것들이, 꿈속의 형상 같은 모습으로?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1219": {
+  "text": "마치 가족의 손에 죽은 아이들 같소,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1220": {
+  "text": "제 살로 차린 고기를 두 손 가득 들고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1221": {
+  "text": "창자와 내장, 그 가엾기 짝이 없는 짐을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1222": {
+  "text": "또렷이 들고 있소. 그들의 아버지가 맛본 것을.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1223": {
+  "text": "그 때문에 말하건대, 누군가 복수를 꾀하고 있소,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1224": {
+  "text": "겁 많은 사자, 남의 잠자리에서 뒹굴며",
+  "notes": "",
+  "model": "claude"
+ },
+ "1225": {
+  "text": "집을 지키던 자가, 아아, 돌아온 주인,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1226": {
+  "text": "나의 주인에게. 종의 멍에를 져야 하는 몸이니 그리 부를 수밖에.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1227": {
+  "text": "함선들의 지휘관이요 일리온을 무너뜨린 분은,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1228": {
+  "text": "저 가증스러운 암캐의 혀가 핥고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1229": {
+  "text": "밝게 귀를 세운 뒤, 숨은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1230": {
+  "text": "파멸의 여신처럼 어떤 흉한 운으로 일을 이룰지 모르오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1231": {
+  "text": "그런 대담함이라니, 여자가 남자를 죽이는 자가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1232": {
+  "text": "되다니. 그것을 어떤 흉측한 짐승이라 불러야",
+  "notes": "",
+  "model": "claude"
+ },
+ "1233": {
+  "text": "맞겠소? 양쪽에 머리 달린 뱀? 아니면 바위틈에 살며",
+  "notes": "",
+  "model": "claude"
+ },
+ "1234": {
+  "text": "뱃사람을 해치는 스퀼라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1235": {
+  "text": "미쳐 날뛰는 하데스의 어미, 가족에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1236": {
+  "text": "화해 없는 전쟁을 내뿜는 것? 무슨 짓이든 하는 그 여자가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1237": {
+  "text": "싸움에서 적이 돌아설 때처럼 환성을 올리면서도,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1238": {
+  "text": "무사한 귀환을 기뻐하는 듯 보였으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1239": {
+  "text": "이 말을 믿게 하지 못해도 마찬가지요. 어찌하겠소?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1240": {
+  "text": "올 일은 올 것이오. 당신도 곧 직접 보고서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1241": {
+  "text": "나를 가엾게 여기며 너무도 참된 예언자였다고 말할 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1242": {
+  "text": "튀에스테스가 자식의 살로 차린 잔치를 먹은 일은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1243": {
+  "text": "알아듣고 소름이 돋았소. 비유 없이 사실 그대로 들으니",
+  "notes": "",
+  "model": "claude"
+ },
+ "1244": {
+  "text": "두려움이 나를 붙잡소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1245": {
+  "text": "그러나 나머지는 듣고도 길을 벗어나 헤매고 있소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1246": {
+  "text": "아가멤논의 죽음을 보게 될 것이라고 말하는 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1247": {
+  "text": "가련한 여인이여, 입을 다물어 불길한 말을 재우시오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1248": {
+  "text": "하지만 이 말에는 치유의 신도 손쓸 수 없소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1249": {
+  "text": "그렇겠지요, 정말 일어난다면. 그러나 부디 그런 일이 없기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1250": {
+  "text": "당신은 기도하지만, 저들은 죽일 궁리를 하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1251": {
+  "text": "어떤 남자가 이런 끔찍한 일을 꾸미고 있단 말이오?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1252": {
+  "text": "그렇다면 내 신탁을 한참 잘못 들으셨소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1253": {
+  "text": "일을 이룰 자의 계략을 알아듣지 못했으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1254": {
+  "text": "하지만 나는 헬라스 말을 너무도 잘 아오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1255": {
+  "text": "퓌토의 신탁도 헬라스 말이지만 알아듣기 어렵지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1256": {
+  "text": "아아, 이 불길! 내게 덮쳐 오는구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1257": {
+  "text": "오토토이, 뤼케이오스 아폴론이여, 아아, 나, 나!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1258": {
+  "text": "이 두 발 달린 암사자가, 고귀한 사자가 없는 동안",
+  "notes": "",
+  "model": "claude"
+ },
+ "1259": {
+  "text": "늑대와 잠자리를 함께하다가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1260": {
+  "text": "가련한 나를 죽일 것이오. 약을 조제하듯",
+  "notes": "",
+  "model": "claude"
+ },
+ "1261": {
+  "text": "그 노여움 속에 내 몫의 삯도 넣겠다고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1262": {
+  "text": "다짐하며, 남편에게 칼을 갈면서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1263": {
+  "text": "나를 데려온 일을 죽음으로 갚겠다고 하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1264": {
+  "text": "그렇다면 나는 어찌하여 나를 웃음거리로 만드는 이것들,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1265": {
+  "text": "지팡이와 목에 두른 예언의 화관을 지니고 있는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1266": {
+  "text": "내 죽을 때가 오기 전에 너부터 부수리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1267": {
+  "text": "망해 버려라! 이렇게 쓰러지는 것으로 갚아 주마.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1268": {
+  "text": "나 대신 다른 여자를 파멸로 부유하게 해 주어라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1269": {
+  "text": "보시오, 아폴론께서 몸소 내게서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1270": {
+  "text": "예언자의 옷을 벗기시는구나. 이 차림으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1271": {
+  "text": "내가 가족에게, 분명 원수가 된 그들에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1272": {
+  "text": "크게 비웃음당하는 것을 지켜보시고도, 헛되이…",
+  "notes": "",
+  "model": "claude"
+ },
+ "1273": {
+  "text": "떠돌이라 불리며, 구걸하는 점쟁이처럼,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1274": {
+  "text": "가련한 거지, 굶어 죽을 여자라는 말을 견뎠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1275": {
+  "text": "그리고 이제 예언의 신께서 나를 예언자로 만드신 대가를 거두어",
+  "notes": "",
+  "model": "claude"
+ },
+ "1276": {
+  "text": "이런 죽음의 운명으로 끌고 오셨소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1277": {
+  "text": "아버지의 제단 대신 도마가 나를 기다리오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1278": {
+  "text": "내가 베이면 제물의 뜨거운 피로 물들 도마가.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1279": {
+  "text": "그러나 우리가 신들의 돌봄 없이 죽지는 않을 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1280": {
+  "text": "우리의 원수를 갚을 또 다른 이가 올 것이니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1281": {
+  "text": "어머니를 죽이고 아버지의 빚을 받아 낼 자손이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1282": {
+  "text": "이 땅에서 쫓겨나 떠도는 망명객이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1283": {
+  "text": "돌아와 가족의 이 재앙에 마지막 갓돌을 얹을 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1284": {
+  "text": "신들께서 큰 맹세를 하셨기 때문이오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1285": {
+  "text": "쓰러져 누운 아버지의 모습이 그를 데려올 것이라고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1286": {
+  "text": "그런데 나는 어찌하여 이처럼 처량하게 탄식하는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1287": {
+  "text": "먼저 일리온 도성이 그렇게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1288": {
+  "text": "당하는 것을 보았고, 그 도성을 빼앗은 자들도",
+  "notes": "",
+  "model": "claude"
+ },
+ "1289": {
+  "text": "신들의 심판으로 이렇게 끝나는 마당에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1290": {
+  "text": "나도 가서 겪겠소. 죽음을 견뎌 내겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1291": {
+  "text": "이 문을 하데스의 문이라 부르며 인사하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1292": {
+  "text": "다만 빌건대, 급소를 맞아",
+  "notes": "",
+  "model": "claude"
+ },
+ "1293": {
+  "text": "버둥거림 없이, 쉬 죽게 하는 피가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1294": {
+  "text": "흘러나와 이 눈을 감게 되기를.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1295": {
+  "text": "오, 참으로 가련하고 또 참으로 지혜로운",
+  "notes": "",
+  "model": "claude"
+ },
+ "1296": {
+  "text": "여인이여, 길게도 말했소. 그런데 정말로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1297": {
+  "text": "자신의 죽음을 안다면, 어찌하여 신이 모는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1298": {
+  "text": "암소처럼 그리 대담하게 제단으로 걸어가오?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1299": {
+  "text": "벗어날 길은 없소, 없소, 낯선 분들이여, 시간이 더 있다 해도.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1300": {
+  "text": "그래도 마지막 순간은 가장 귀한 것이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1301": {
+  "text": "그날이 왔소. 달아나도 얻는 것이 별로 없소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1302": {
+  "text": "그대는 대담한 마음으로 견디는구려.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1303": {
+  "text": "행복한 사람은 아무도 그런 말을 듣지 않소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1304": {
+  "text": "그러나 영예롭게 죽는 것은 사람에게 은혜요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1305": {
+  "text": "아아, 아버지, 당신과 고귀한 자식들이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1306": {
+  "text": "무슨 일이오? 어떤 두려움이 그대를 돌려세우오?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1307": {
+  "text": "으, 으!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1308": {
+  "text": "왜 \"으\" 하고 소리치오? 마음에 무슨 역겨움이 있는 게 아니라면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1309": {
+  "text": "집이 피가 뚝뚝 듣는 살육의 냄새를 내뿜고 있소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1310": {
+  "text": "어찌 그렇겠소? 화덕에서 바치는 제물 냄새요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1311": {
+  "text": "무덤에서 나는 것 같은 김이 뚜렷하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1312": {
+  "text": "그대가 말하는 것은 집을 꾸미는 쉬리아의 향은 아니구려.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1313": {
+  "text": "아무튼 가겠소. 집 안에서도 나와 아가멤논의",
+  "notes": "",
+  "model": "claude"
+ },
+ "1314": {
+  "text": "운명을 통곡하겠소. 삶은 이것으로 족하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1315": {
+  "text": "아아, 낯선 분들이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1316": {
+  "text": "덤불을 보고 겁내는 새처럼 두려워서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1317": {
+  "text": "공연히 우는 것이 아니오. 내가 죽은 뒤 이것을 증언해 주시오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1318": {
+  "text": "여자인 나 대신 여자가 죽고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1319": {
+  "text": "악처를 둔 남자 대신 남자가 쓰러지는 때에.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1320": {
+  "text": "죽을 몸으로서 손님의 이 부탁을 드리오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1321": {
+  "text": "가련한 이여, 신탁으로 정해진 그 죽음을 가엾게 여기오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1322": {
+  "text": "한 번만 더 말하고 싶소, 나 자신을 위한",
+  "notes": "",
+  "model": "claude"
+ },
+ "1323": {
+  "text": "만가는 아니오. 마지막으로 보는 햇빛인",
+  "notes": "",
+  "model": "claude"
+ },
+ "1324": {
+  "text": "태양에게 비오, 나의 원수를 갚는 이들에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1325": {
+  "text": "원수인 살인자들이 내 몫도 함께 치르게 하기를,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1326": {
+  "text": "손쉽게 해치운 죽은 여종의 몫까지.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1327": {
+  "text": "아아, 인간의 일이여! 잘되어 갈 때는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1328": {
+  "text": "그림자 하나로도 뒤집히고, 불행해지면",
+  "notes": "",
+  "model": "claude"
+ },
+ "1329": {
+  "text": "젖은 해면이 한 번 스쳐 그림을 지워 버린다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1330": {
+  "text": "저것보다 나는 이것이 훨씬 더 가엾구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1331": {
+  "text": "잘되는 것에는 모든 인간이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1332": {
+  "text": "물릴 줄을 모른다. 손가락질로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1333": {
+  "text": "부러움받는 집에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1334": {
+  "text": "\"이제 들어오지 마라\" 하며 마다할 사람은 아무도 없다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1335": {
+  "text": "이분에게도 복된 신들이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1336": {
+  "text": "프리아모스의 도성을 함락하게 하셨고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1337": {
+  "text": "신들의 영예를 입고 집에 돌아오셨다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1338": {
+  "text": "그런데 이제 만일 그분이 앞사람들의 피를 갚고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1339": {
+  "text": "죽은 이들을 위해 죽어서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1340": {
+  "text": "또 다른 죽음의 값을 치르게 한다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1341": {
+  "text": "이 말을 듣고서 어느 인간이 자신은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1342": {
+  "text": "해를 끼치지 않는 신령과 함께 태어났다고 장담하겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1343": {
+  "text": "아, 맞았다, 깊이 치명타를 맞았다!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1344": {
+  "text": "조용히! 치명상을 입고 맞았다고 외치는 자가 누구요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1345": {
+  "text": "아, 또다시! 두 번째로 맞았다!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1346": {
+  "text": "왕의 신음 소리를 보니 일이 벌어진 듯하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1347": {
+  "text": "자, 안전한 계책이 있는지 함께 의논합시다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1348": {
+  "text": "—나는 내 생각을 말하겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1349": {
+  "text": "시민들에게 이 집으로 달려와 도우라고 외칩시다.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1350": {
+  "text": "—내 생각에는 되도록 빨리 뛰어들어가,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1351": {
+  "text": "칼에서 피가 마르기 전에 범행을 밝혀야 하오.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1352": {
+  "text": "—나도 그런 생각에 함께하여",
+  "notes": "",
+  "model": "claude"
+ },
+ "1353": {
+  "text": "무언가 하자는 데 표를 던지오. 머뭇거릴 때가 아니오.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1354": {
+  "text": "—뻔히 보이오. 저들의 첫 수작은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1355": {
+  "text": "이 도성에 참주정을 세우려는 징조요.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1356": {
+  "text": "—우리가 꾸물대기 때문이오. 저들은 '머뭇거림'의 명예를",
+  "notes": "",
+  "model": "claude"
+ },
+ "1357": {
+  "text": "땅에 짓밟고, 손을 재우지 않소.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1358": {
+  "text": "—어떤 계책을 내야 할지 모르겠소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1359": {
+  "text": "의논도 행동하는 사람이 할 일이오.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1360": {
+  "text": "—나도 같은 생각이오. 말로는 죽은 이를",
+  "notes": "",
+  "model": "claude"
+ },
+ "1361": {
+  "text": "다시 일으킬 방도가 없으니까요.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1362": {
+  "text": "—그러면 목숨을 늘리겠다고, 집안을 더럽힌",
+  "notes": "",
+  "model": "claude"
+ },
+ "1363": {
+  "text": "이자들이 다스리는 것에 이렇게 굴복하겠소?—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1364": {
+  "text": "—아니, 견딜 수 없소. 차라리 죽는 게 낫소.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1365": {
+  "text": "참주정보다는 죽음이 더 달콤한 운명이오.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1366": {
+  "text": "—그런데 신음 소리를 증거 삼아",
+  "notes": "",
+  "model": "claude"
+ },
+ "1367": {
+  "text": "그분이 돌아가셨다고 점칠 것이오?—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1368": {
+  "text": "—분명히 알고 나서 이 일에 분노해야 하오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1369": {
+  "text": "짐작하는 것과 분명히 아는 것은 다르니까요.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1370": {
+  "text": "—모든 면에서 이 의견에 찬성이 많다고 보오,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1371": {
+  "text": "아트레우스의 아들이 어찌 되었는지 똑똑히 알자는 것이오.—",
+  "notes": "",
+  "model": "claude"
+ },
+ "1372": {
+  "text": "앞서는 때에 맞추어 많은 말을 했지만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1373": {
+  "text": "이제 그 반대를 말하는 것을 부끄러워하지 않겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1374": {
+  "text": "가족인 척하는 원수에게 원수 될 일을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1375": {
+  "text": "꾸미는 사람이, 달리 어떻게 재앙의 그물을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1376": {
+  "text": "뛰어넘지 못할 높이로 둘러칠 수 있겠어요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1377": {
+  "text": "이 싸움은 내가 오래전부터 생각해 온",
+  "notes": "",
+  "model": "claude"
+ },
+ "1378": {
+  "text": "묵은 다툼의 결판이에요, 때가 걸리기는 했지만.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1379": {
+  "text": "일을 끝내고, 내려친 그 자리에 나는 서 있어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1380": {
+  "text": "나는 이렇게 했고, 부인하지 않겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1381": {
+  "text": "달아나지도 죽음을 막아 내지도 못하게,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1382": {
+  "text": "물고기를 잡듯 끝없이 감기는 그물,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1383": {
+  "text": "사악한 옷의 호사를 둘러쳤어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1384": {
+  "text": "그리고 두 번 내리쳤지요. 두 번 신음하더니",
+  "notes": "",
+  "model": "claude"
+ },
+ "1385": {
+  "text": "그 자리에서 사지가 풀렸어요. 쓰러진 그에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1386": {
+  "text": "세 번째 일격을 더했어요, 땅 밑의",
+  "notes": "",
+  "model": "claude"
+ },
+ "1387": {
+  "text": "제우스, 죽은 자들의 구원자께 서원한 감사의 선물로.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1388": {
+  "text": "그렇게 그는 쓰러진 채 제 숨을 토해 냈고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1389": {
+  "text": "날카롭게 피를 뿜어내며",
+  "notes": "",
+  "model": "claude"
+ },
+ "1390": {
+  "text": "검붉은 핏빛 이슬방울을 내게 뿌렸어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1391": {
+  "text": "나는 기뻤어요, 이삭이 패어 날 때",
+  "notes": "",
+  "model": "claude"
+ },
+ "1392": {
+  "text": "씨 뿌린 밭이 제우스가 주시는 단비를 기뻐하듯이.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1393": {
+  "text": "일이 이러하니, 여기 모인 아르고스의 원로 여러분,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1394": {
+  "text": "기뻐하실 테면 기뻐하세요. 나는 자랑스러워요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1395": {
+  "text": "시신 위에 감사의 헌주를 붓는 것이 마땅하다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1396": {
+  "text": "이 사람에게는 그것이 정당하고, 정당하고도 남을 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1397": {
+  "text": "그는 집 안에서 저주스러운 재앙의 술동이를",
+  "notes": "",
+  "model": "claude"
+ },
+ "1398": {
+  "text": "이토록 가득 채워 놓고, 돌아와 몸소 다 마신 것이니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1399": {
+  "text": "당신의 혀가 놀랍소. 얼마나 뻔뻔한 입이오.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1400": {
+  "text": "남편을 두고 그런 말을 뽐내다니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1401": {
+  "text": "여러분은 나를 생각 없는 여자처럼 시험하는군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1402": {
+  "text": "나는 떨지 않는 마음으로, 알고 계신",
+  "notes": "",
+  "model": "claude"
+ },
+ "1403": {
+  "text": "여러분에게 말해요. 나를 칭찬하든 탓하든",
+  "notes": "",
+  "model": "claude"
+ },
+ "1404": {
+  "text": "마찬가지예요. 이것이 아가멤논, 나의",
+  "notes": "",
+  "model": "claude"
+ },
+ "1405": {
+  "text": "남편이고, 시신이에요. 이 오른손,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1406": {
+  "text": "정의로운 장인의 작품이지요. 사실이 그러해요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1407": {
+  "text": "여인이여, 어떤 악을,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1407b": {
+  "text": "땅이 길러 낸 음식이나, 흐르는 바다에서 솟은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1408": {
+  "text": "마실 것 가운데 무엇을 맛보았기에",
+  "notes": "",
+  "model": "claude"
+ },
+ "1409": {
+  "text": "이런 살육의 광기를 뒤집어쓰고 백성의 저주까지 받는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1410": {
+  "text": "그대는 내던지고 베어 버렸다. 이제 도성에서 쫓겨나리라,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1411": {
+  "text": "시민들의 크나큰 미움을 받으며.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1412": {
+  "text": "지금은 내게 도성에서 추방되고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1413": {
+  "text": "시민의 미움과 백성의 저주를 받으라고 판결하시는군요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1414": {
+  "text": "그때는 이 사람에게 아무것도 맞서 내놓지 않더니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1415": {
+  "text": "그는 마치 짐승 한 마리의 죽음인 양 아랑곳하지 않고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1416": {
+  "text": "털 복슬복슬한 양 떼가 넘쳐나는데도",
+  "notes": "",
+  "model": "claude"
+ },
+ "1417": {
+  "text": "제 자식을, 내가 산고 끝에 얻은 가장 사랑하는 아이를",
+  "notes": "",
+  "model": "claude"
+ },
+ "1418": {
+  "text": "트라케의 바람을 달랠 주문 삼아 제물로 바쳤어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1419": {
+  "text": "그 더러움의 죗값으로 이 사람이야말로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1420": {
+  "text": "이 땅에서 쫓아냈어야 하지 않나요? 그런데 내 행실을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1421": {
+  "text": "들을 때는 가혹한 재판관이 되시는군요. 말해 두건대,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1422": {
+  "text": "그런 위협을 하려면, 나도 똑같이 맞설 채비가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1423": {
+  "text": "되어 있음을 아세요. 손으로 나를 이긴 이가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1424": {
+  "text": "다스리면 돼요. 하지만 신이 그 반대로 이루신다면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1425": {
+  "text": "늦게나마 분별을 배워 알게 될 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1426": {
+  "text": "그대는 마음이 오만하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1426b": {
+  "text": "거만한 말을 내뱉었다. 그야말로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1427": {
+  "text": "피 흐르는 일로 마음이 미쳐 날뛰듯,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1428": {
+  "text": "눈 위에 핏자국이 뚜렷하구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1429": {
+  "text": "그대는 반드시 가족을 잃고 업신여김 받으며",
+  "notes": "",
+  "model": "claude"
+ },
+ "1430": {
+  "text": "타격을 타격으로 갚게 되리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1431": {
+  "text": "내 맹세의 이 법도도 들어 보세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1432": {
+  "text": "내 자식의 원수를 갚아 주신 정의의 여신과,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1433": {
+  "text": "파멸의 여신과 에리뉘스, 이 남자를 죽여 바친 그분들을 두고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1434": {
+  "text": "두려움의 집을 밟으리라는 예감은 내게 없어요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1435": {
+  "text": "내 화덕에 불을 피우는 이가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1436": {
+  "text": "아이기스토스, 전처럼 내게 마음 좋은 그이인 한은.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1437": {
+  "text": "그는 우리에게 작지 않은 담력의 방패니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1438": {
+  "text": "여기 누워 있어요, 이 아내를 욕보인 자,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1439": {
+  "text": "일리온 아래의 크뤼세이스들을 달래 주던 사내가.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1440": {
+  "text": "그리고 창으로 얻은 이 여자, 징조를 읽던 여자,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1441": {
+  "text": "이 사람의 첩, 신탁을 말하며",
+  "notes": "",
+  "model": "claude"
+ },
+ "1442": {
+  "text": "충실히 잠자리를 함께하고, 배의 갑판에서도",
+  "notes": "",
+  "model": "claude"
+ },
+ "1443": {
+  "text": "몸을 맞댄 여자도. 둘은 그에 걸맞은 일을 당했어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1444": {
+  "text": "그는 그렇게 죽었고, 그 여자는 백조처럼",
+  "notes": "",
+  "model": "claude"
+ },
+ "1445": {
+  "text": "마지막 죽음의 만가를 부르고서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1446": {
+  "text": "이 사람의 연인으로 누워 있으니, 내 잠자리의",
+  "notes": "",
+  "model": "claude"
+ },
+ "1447": {
+  "text": "즐거움에 곁들임을 더해 주었어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1448": {
+  "text": "아, 심한 고통도 없고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1449": {
+  "text": "병석에 눕지도 않는 어떤 죽음의 운명이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1450": {
+  "text": "어서 와서, 우리에게 영원히 끝나지 않는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1451": {
+  "text": "잠을 가져다주었으면! 가장 다정한",
+  "notes": "",
+  "model": "claude"
+ },
+ "1452": {
+  "text": "수호자가 쓰러졌으니. [그리고]",
+  "notes": "",
+  "model": "claude"
+ },
+ "1453": {
+  "text": "한 여인 때문에 많은 것을 견디신 분이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1454": {
+  "text": "한 여인의 손에 목숨을 잃으셨으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1.1455": {
+  "text": "아아, 아아, 정신 나간 헬레네여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1.1456": {
+  "text": "혼자서 그 많은, 참으로 많은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1.1457": {
+  "text": "목숨을 트로이아 아래에서 앗아 간 여인이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1.1458": {
+  "text": "이제 그대는 [그리고] 마지막으로, 오래 잊히지 않을 꽃을 피웠구나,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1.1460": {
+  "text": "씻기지 않는 피로써. 참으로 그때 집안에는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1.1461": {
+  "text": "남편의 고난인 굳센 다툼의 여신이 있었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1462": {
+  "text": "이 일이 괴롭다고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1463": {
+  "text": "죽음의 운명을 빌지 마세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1464": {
+  "text": "헬레네에게 노여움을 돌려",
+  "notes": "",
+  "model": "claude"
+ },
+ "1465": {
+  "text": "남자를 망친 여자라고, 혼자서 수많은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1466": {
+  "text": "다나오스 남자의 목숨을 앗아",
+  "notes": "",
+  "model": "claude"
+ },
+ "1467": {
+  "text": "아물 수 없는 고통을 안겼다고 하지도 마세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1468": {
+  "text": "이 집과 탄탈로스의 두 갈래",
+  "notes": "",
+  "model": "claude"
+ },
+ "1469": {
+  "text": "자손을 덮치는 신령이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1470": {
+  "text": "그대는 여인들을 통해 똑같은 기질의 힘을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1471": {
+  "text": "휘둘러 내 가슴을 물어뜯는구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1472": {
+  "text": "시신 위에, 나에게는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1473": {
+  "text": "가증스러운 까마귀처럼 올라서서, 법도에 어긋나게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1474": {
+  "text": "찬가를 부르며 뽐내는구나 <…>.",
+  "notes": "운율상 한 부분이 빠진 곳이다.",
+  "model": "claude"
+ },
+ "1475": {
+  "text": "이제야 입의 판단을 바로잡으셨어요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1476": {
+  "text": "이 가문의 살찔 대로 살찐",
+  "notes": "",
+  "model": "claude"
+ },
+ "1477": {
+  "text": "신령을 부르시니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1478": {
+  "text": "피를 핥으려는 욕망이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1479": {
+  "text": "그 때문에 뱃속에서 자라나, 묵은 고통이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1480": {
+  "text": "끝나기도 전에 새 고름이 생기는 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1481": {
+  "text": "참으로 크고 노여움 무거운",
+  "notes": "",
+  "model": "claude"
+ },
+ "1482": {
+  "text": "이 집의 신령을 그대는 말하는구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1483": {
+  "text": "아, 아, 물릴 줄 모르는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1484": {
+  "text": "파멸의 운명을 말하는 흉한 이야기로다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1485": {
+  "text": "아아, 아아, 모든 것의 까닭이며 모든 것을 이루는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1486": {
+  "text": "제우스를 통해 된 일이니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1487": {
+  "text": "제우스 없이 인간에게 무엇이 이루어지는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1488": {
+  "text": "이 가운데 신이 정하지 않은 것이 무엇인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1489": {
+  "text": "아아, 아아, 왕이여, 왕이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1490": {
+  "text": "그대를 어떻게 울어야 할까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1491": {
+  "text": "사랑하는 마음에서 무슨 말을 해야 할까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1492": {
+  "text": "그대는 이 거미줄에 감겨 누워,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1493": {
+  "text": "불경한 죽음으로 목숨을 토해 내셨으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1494": {
+  "text": "아, 아, 자유인답지 못한 이 잠자리에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1495": {
+  "text": "속임수의 죽음에 쓰러져, <아내>의",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1496": {
+  "text": "손에 든 양날의 무기로 누우셨구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1497": {
+  "text": "이 일이 내 짓이라고 장담하시나요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1498": {
+  "text": "나를 아가멤논의",
+  "notes": "",
+  "model": "claude"
+ },
+ "1499": {
+  "text": "아내라고 여기지도 마세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1500": {
+  "text": "이 시신의 아내 모습을 하고 나타난,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1501": {
+  "text": "오래되고 매서운 복수의 신령이,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1502": {
+  "text": "끔찍한 잔치를 차린 아트레우스의 죗값을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1503": {
+  "text": "이 사람에게서 받아 낸 거예요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1504": {
+  "text": "어린것들의 대가로 다 자란 자를 제물 삼아.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1505": {
+  "text": "그대가 이 살인에",
+  "notes": "",
+  "model": "claude"
+ },
+ "1506": {
+  "text": "책임이 없다고 누가 증언하겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1507": {
+  "text": "어찌, 어찌 그럴 수 있겠는가? 하지만 아버지 쪽의",
+  "notes": "",
+  "model": "claude"
+ },
+ "1508": {
+  "text": "복수의 신령이 거들었을 수는 있으리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1509": {
+  "text": "검은 아레스가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1510": {
+  "text": "피붙이의 피가 잇달아 흐르는 가운데",
+  "notes": "",
+  "model": "claude"
+ },
+ "1511": {
+  "text": "억지로 밀고 나아가, 마침내 이른 곳에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1512": {
+  "text": "삼켜진 아이들의 엉긴 피를 위해 정의를 내놓으리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1513": {
+  "text": "아아, 아아, 왕이여, 왕이여,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1514": {
+  "text": "그대를 어떻게 울어야 할까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1515": {
+  "text": "사랑하는 마음에서 무슨 말을 해야 할까?",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1516": {
+  "text": "그대는 이 거미줄에 감겨 누워,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1517": {
+  "text": "불경한 죽음으로 목숨을 토해 내셨으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1518": {
+  "text": "아, 아, 자유인답지 못한 이 잠자리에,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1519": {
+  "text": "속임수의 죽음에 쓰러져,",
+  "notes": "",
+  "model": "claude"
+ },
+ "2.1520": {
+  "text": "손에 든 양날의 무기로 누우셨구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1521": {
+  "text": "[나는 이 사람이 자유인답지 못한]",
+  "notes": "[ ]는 원문의 삭제 의심 표시다.",
+  "model": "claude"
+ },
+ "1522": {
+  "text": "[죽음을 맞았다고 생각하지 않아요.]",
+  "notes": "",
+  "model": "claude"
+ },
+ "1523": {
+  "text": "이 사람도 속임수의 재앙을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1524": {
+  "text": "집안에 들이지 않았나요?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1525": {
+  "text": "그에게서 돋아난 내 어린싹,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1526": {
+  "text": "많이도 울게 한 이피게네이아에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1527": {
+  "text": "저지른 일에 걸맞은 일을 당하는 것이니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1528": {
+  "text": "하데스에서 큰소리치지 못하게 하세요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1529": {
+  "text": "칼에 베이는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1529b": {
+  "text": "죽음으로, 먼저 시작한 일의 값을 치렀으니까요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1530": {
+  "text": "생각의 길을 잃어 어찌할 바를 모르겠구나,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1531": {
+  "text": "솜씨 좋은 궁리도 없이",
+  "notes": "",
+  "model": "claude"
+ },
+ "1532": {
+  "text": "어디로 향해야 할지, 집이 무너져 가는데.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1533": {
+  "text": "집을 뒤흔드는 피의 폭우 소리가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1534": {
+  "text": "두렵다. 이제 가랑비는 그친다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1535": {
+  "text": "운명의 여신이 또 다른 해악의 일을 위해",
+  "notes": "",
+  "model": "claude"
+ },
+ "1536": {
+  "text": "또 다른 숫돌에 정의의 칼을 갈고 있구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1537": {
+  "text": "아아, 땅이여, 땅이여, 차라리 나를 받아 주었더라면,",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1538": {
+  "text": "이분이 은벽을 두른 욕조의",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1540": {
+  "text": "낮은 잠자리를 차지한 것을 보기 전에!",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1541": {
+  "text": "누가 그를 묻을 것인가? 누가 만가를 부를 것인가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1542": {
+  "text": "그대가 감히 이 일을 하겠는가, 제 남편을",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1543": {
+  "text": "죽이고서 소리 높여 통곡하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1545": {
+  "text": "큰일을 저지른 대가로 그 넋에게",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1546": {
+  "text": "은혜 아닌 은혜를 부당하게 베풀겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1547": {
+  "text": "신과 같은 분의 무덤가에서 누가 눈물과 함께",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1548": {
+  "text": "칭송의 말을 바치며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "3.1550": {
+  "text": "참된 마음으로 애쓰겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1551": {
+  "text": "그 일을 걱정하는 것은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1552": {
+  "text": "그대의 몫이 아니에요. 우리 손에",
+  "notes": "",
+  "model": "claude"
+ },
+ "1553": {
+  "text": "쓰러지고 죽었으니, 우리가 묻겠어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1554": {
+  "text": "집안사람들의 통곡은 없을 거예요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1555": {
+  "text": "대신 딸 이피게네이아가 반가이,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1556": {
+  "text": "마땅히 그래야 하듯,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1557": {
+  "text": "빠르게 흐르는 슬픔의 나루에서",
+  "notes": "",
+  "model": "claude"
+ },
+ "1558": {
+  "text": "아버지를 마중하여",
+  "notes": "",
+  "model": "claude"
+ },
+ "1559": {
+  "text": "두 팔로 끌어안고 입 맞추겠지요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1560": {
+  "text": "비난에 맞서 비난이 왔으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1561": {
+  "text": "가려내기가 어렵구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1562": {
+  "text": "빼앗는 자는 빼앗기고, 죽이는 자는 값을 치른다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1563": {
+  "text": "제우스가 옥좌에 머무시는 한,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1564": {
+  "text": "저지른 자는 당한다는 것도 머문다. 그것이 정해진 법이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1565": {
+  "text": "누가 저주의 씨를 이 집에서 내쫓겠는가?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1566": {
+  "text": "이 가문은 파멸에 단단히 붙어 있구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1567": {
+  "text": "이 신탁의 말에는 진실되게",
+  "notes": "",
+  "model": "claude"
+ },
+ "1568": {
+  "text": "들어서셨어요. 그러니 나는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1569": {
+  "text": "플레이스테네스 자손의 신령과",
+  "notes": "",
+  "model": "claude"
+ },
+ "1570": {
+  "text": "맹세를 맺고서, 지금까지의 일은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1571": {
+  "text": "견디기 힘들어도 받아들이겠어요. 앞으로는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1572": {
+  "text": "이 집을 떠나, 피붙이끼리의 살육으로",
+  "notes": "",
+  "model": "claude"
+ },
+ "1573": {
+  "text": "다른 가문을 괴롭히라고요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1574": {
+  "text": "재산은 작은 몫만",
+  "notes": "",
+  "model": "claude"
+ },
+ "1575a": {
+  "text": "가져도 내게는 아주 넉넉해요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1575b": {
+  "text": "서로 죽이는 광기를",
+  "notes": "",
+  "model": "claude"
+ },
+ "1576": {
+  "text": "이 집에서 없앨 수만 있다면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1577": {
+  "text": "오, 정의를 가져다준 날의 다정한 빛이여!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1578": {
+  "text": "이제야 말할 수 있겠다, 인간의 원수를 갚는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1579": {
+  "text": "신들이 위에서 땅의 고통을 굽어보신다고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1580": {
+  "text": "에리뉘스들이 짠 옷에 싸여",
+  "notes": "",
+  "model": "claude"
+ },
+ "1581": {
+  "text": "이 사내가 반갑게도 누워,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1582": {
+  "text": "아버지의 손이 꾸민 계략의 값을 치르는 것을 보았으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1583": {
+  "text": "이 땅의 통치자 아트레우스, 이자의 아버지는,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1584": {
+  "text": "똑똑히 말하자면, 나의 아버지 튀에스테스,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1585": {
+  "text": "제 친형제를, 권력을 놓고 다툼이 벌어지자,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1586": {
+  "text": "도성과 집에서 내쫓았다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1587": {
+  "text": "가련한 튀에스테스는 화덕의 탄원자가 되어",
+  "notes": "",
+  "model": "claude"
+ },
+ "1588": {
+  "text": "다시 돌아와 안전한 몫을 얻었으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1589": {
+  "text": "죽어서 조상의 땅을 피로 적시는 일은",
+  "notes": "",
+  "model": "claude"
+ },
+ "1590": {
+  "text": "당장 그 자신에게는 없었다. 그런데 이자의 불경한 아버지",
+  "notes": "",
+  "model": "claude"
+ },
+ "1591": {
+  "text": "아트레우스는, 다정하다기보다는 지나치게 열성을 보이며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1592": {
+  "text": "고기 먹는 날을 즐겁게 지내는 척하면서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1593": {
+  "text": "내 아버지에게 자식의 살로 차린 잔치를 내놓았다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1594": {
+  "text": "발 부분과 손끝의 빗살 같은 마디는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1595": {
+  "text": "잘게 부수고, 위쪽은 …",
+  "notes": "이 대목은 원문이 크게 훼손되어 있다.",
+  "model": "claude"
+ },
+ "1595a": {
+  "text": "…",
+  "notes": "원문이 빠져 있다.",
+  "model": "claude"
+ },
+ "1595b": {
+  "text": "… 한 사람씩 따로 앉아.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1596": {
+  "text": "아버지는 곧바로, 알아보지 못할 부분을 모르고 집어",
+  "notes": "",
+  "model": "claude"
+ },
+ "1597": {
+  "text": "먹었으니, 보다시피 가문을 망친 음식이었다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1598": {
+  "text": "그러다가 도리에 어긋난 일임을 알아차리고는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1599": {
+  "text": "비명을 지르고, 뒤로 넘어지며 도살한 살을 토하고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1600": {
+  "text": "펠롭스의 자손에게 견딜 수 없는 운명을 빌며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1601": {
+  "text": "저주에 걸맞게 식탁을 걷어차고서,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1602": {
+  "text": "\"플레이스테네스의 온 가문이 이렇게 망하라\" 하였다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1603": {
+  "text": "그 때문에 네가 보듯 이자가 쓰러진 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1604": {
+  "text": "그리고 이 살인을 엮은 것은 정당하게도 나다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1605": {
+  "text": "나는 셋째였는데, 가련한 아버지와 함께",
+  "notes": "",
+  "model": "claude"
+ },
+ "1606": {
+  "text": "아직 포대기에 싸인 어린것을 내쫓았으니까.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1607": {
+  "text": "하지만 자란 뒤에 정의가 나를 다시 데려왔다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1608": {
+  "text": "나는 문밖에 있으면서도 이 사내에게 손을 댔다,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1609": {
+  "text": "흉한 계획의 모든 계략을 엮어서.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1610": {
+  "text": "이자가 정의의 그물에 걸린 것을 보았으니,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1611": {
+  "text": "이제는 죽는 것도 내게는 아름답다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1612": {
+  "text": "아이기스토스, 남의 불행에 거만을 떠는 짓은 존중하지 않는다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1613": {
+  "text": "너는 이분을 일부러 죽였다고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1614": {
+  "text": "홀로 이 비참한 살인을 꾀했다고 말하는구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1615": {
+  "text": "똑똑히 알아 두어라, 심판 때에 네 머리는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1616": {
+  "text": "백성이 던지는 돌의 저주를 피하지 못할 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1617": {
+  "text": "아래쪽 노 젓는 자리에 앉은 네가 그런 소리를 하느냐,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1618": {
+  "text": "배의 갑판에서 다스리는 자들이 있는데?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1619": {
+  "text": "늙은 나이에 분별을 가지라는 말을 듣고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1620": {
+  "text": "배워야 하는 것이 얼마나 괴로운지 알게 될 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1621": {
+  "text": "늙은이라도 가르치는 데에는, 족쇄와",
+  "notes": "",
+  "model": "claude"
+ },
+ "1622": {
+  "text": "굶주림의 고통이 마음을 고치는 가장 뛰어난",
+  "notes": "",
+  "model": "claude"
+ },
+ "1623": {
+  "text": "의원이자 예언자다. 눈이 있으면서 이것이 안 보이느냐?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1624": {
+  "text": "가시 막대에 발길질하지 마라, 차다가 아파하지 않으려거든.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1625": {
+  "text": "이 계집 같은 놈아, 너는 싸움터에서 돌아올 이들을 기다리며",
+  "notes": "",
+  "model": "claude"
+ },
+ "1626": {
+  "text": "집이나 지키면서, 남편의 잠자리를 더럽히고",
+  "notes": "",
+  "model": "claude"
+ },
+ "1627": {
+  "text": "군대를 이끈 장군에게 이런 죽음을 꾀했느냐?",
+  "notes": "1625행의 γύναι(여인이여)는 아이기스토스를 비꼬아 부른 말로 읽었다.",
+  "model": "claude"
+ },
+ "1628": {
+  "text": "그 말도 통곡의 씨앗이 될 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1629": {
+  "text": "너는 오르페우스와는 정반대의 혀를 가졌구나.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1630": {
+  "text": "그는 목소리의 기쁨으로 만물을 이끌었지만,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1631": {
+  "text": "너는 어리석게 짖어 대어 화를 돋우니",
+  "notes": "",
+  "model": "claude"
+ },
+ "1632": {
+  "text": "끌려가게 될 것이다. 제압당하면 더 고분고분해지겠지.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1633": {
+  "text": "네가 아르고스인의 참주가 되겠다고?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1634": {
+  "text": "이분의 죽음을 꾀해 놓고도",
+  "notes": "",
+  "model": "claude"
+ },
+ "1635": {
+  "text": "이 일을 네 손으로 직접 해치울 용기는 없었던 네가.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1636": {
+  "text": "속이는 일은 분명 여자의 몫이었기 때문이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1637": {
+  "text": "나는 대대로 원수라 의심받는 처지였고.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1638": {
+  "text": "이제 이자의 재산으로 시민들을 다스려",
+  "notes": "",
+  "model": "claude"
+ },
+ "1639": {
+  "text": "볼 것이다. 말을 듣지 않는 자에게는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1640": {
+  "text": "무거운 멍에를 씌우겠다. 보리를 배불리 먹는",
+  "notes": "",
+  "model": "claude"
+ },
+ "1641": {
+  "text": "곁말 노릇은 결코 없을 것이다. 어둠을 벗한 가증스러운",
+  "notes": "",
+  "model": "claude"
+ },
+ "1642": {
+  "text": "굶주림이 그자가 부드러워지는 것을 보게 되리라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1643": {
+  "text": "어찌하여 비겁한 마음에서, 이분을",
+  "notes": "",
+  "model": "claude"
+ },
+ "1644": {
+  "text": "네 손으로 죽이지 않고, 여자가,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1645": {
+  "text": "이 땅과 이 고장 신들을 더럽히는 여자가",
+  "notes": "",
+  "model": "claude"
+ },
+ "1646": {
+  "text": "죽이게 했느냐? 오레스테스는 어딘가에서 빛을 보고 있겠지,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1647": {
+  "text": "다정한 행운을 얻어 이곳으로 돌아와",
+  "notes": "",
+  "model": "claude"
+ },
+ "1648": {
+  "text": "이 두 사람을 이겨 죽일 자가 되도록?",
+  "notes": "",
+  "model": "claude"
+ },
+ "1649": {
+  "text": "그런 짓과 말을 하겠다니, 곧 알게 해 주마!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1650": {
+  "text": "자, 어서, 친애하는 호위병들아, 할 일이 멀지 않다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1651": {
+  "text": "자, 어서, 모두 칼자루를 잡고 뽑을 채비를 하라.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1652": {
+  "text": "나도 칼자루를 잡았으니 죽기를 마다하지 않겠다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1653": {
+  "text": "네가 죽겠다니 반갑게 받아들이마. 운을 시험해 보자.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1654": {
+  "text": "가장 사랑하는 이여, 안 돼요, 다른 악행은 하지 말아요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1655": {
+  "text": "거두어들일 것은 이것만으로도 많아요, 불행한 수확이에요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1656": {
+  "text": "재앙은 이미 충분해요. 우리는 피를 묻히지 말아요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1657": {
+  "text": "존경하는 원로 여러분, 집으로 돌아가세요, 정해진 [이 사람들]에게,",
+  "notes": "전승 본문이 훼손된 곳이다. [τούσδε]는 삭제 의심 표시가 있다.",
+  "model": "claude"
+ },
+ "1658": {
+  "text": "화를 당하기 전에 때를 따라 물러서세요. 우리가 한 일은 그래야만 했어요.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1659": {
+  "text": "이 고난이 이것으로 끝날 수만 있다면, 우리는 받아들이겠어요,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1660": {
+  "text": "신령의 무거운 발굽에 불행하게도 얻어맞았으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1661": {
+  "text": "이것이 여자의 말이에요, 귀담아듣겠다는 이가 있다면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1662": {
+  "text": "하지만 저자들이 내게 이처럼 헛된 혀를 꽃피우고,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1663": {
+  "text": "운을 시험하듯 그런 말을 내뱉으며,",
+  "notes": "",
+  "model": "claude"
+ },
+ "1664": {
+  "text": "분별 있는 생각을 잃고 통치자를 <모욕하다니>!",
+  "notes": "",
+  "model": "claude"
+ },
+ "1665": {
+  "text": "악한 자에게 꼬리 치는 것은 아르고스인답지 않다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1666": {
+  "text": "하지만 뒷날 내가 너를 뒤쫓아 갚아 주마.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1667": {
+  "text": "그러지 못할 것이다, 신령이 오레스테스를 이리로 이끌어 준다면.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1668": {
+  "text": "추방된 자들이 희망을 먹고 산다는 것은 나도 안다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1669": {
+  "text": "해라, 살찌워라, 정의를 더럽히면서. 그럴 수 있으니.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1670": {
+  "text": "알아 두어라, 이 어리석음의 값을 내게 치르게 될 것이다.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1671": {
+  "text": "마음껏 뽐내라, 암탉 곁의 수탉처럼.",
+  "notes": "",
+  "model": "claude"
+ },
+ "1672": {
+  "text": "이 헛되이 짖는 소리는 아랑곳하지 마세요. <내가>",
+  "notes": "",
+  "model": "claude"
+ },
+ "1673": {
+  "text": "당신과 함께 이 집을 다스리며 <잘> 꾸려 가겠어요.",
+  "notes": "",
+  "model": "claude"
+ }
+}
