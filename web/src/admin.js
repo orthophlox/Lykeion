@@ -97,7 +97,7 @@ function permissionTable(granted) {
       h("table", { class: "perms" },
         h("thead", {}, h("tr", {}, ["할 수 있는 일", "기여자", "검토자", "관리자"].map((t) => h("th", { scope: "col" }, t)))),
         h("tbody", {}, Object.entries(PERMS).map(([perm, label]) =>
-          h("tr", {}, h("th", { scope: "row" }, label), box("editor", perm), box("reviewer", perm), always())))));
+          h("tr", {}, h("th", { scope: "row" }, label), box("editor", perm), box("reviewer", perm), always()))))));
 }
 
 // 검토자 자동 승격의 기준. 설정을 못 읽으면(schema.sql 적용 전) 칸을 숨긴다.
