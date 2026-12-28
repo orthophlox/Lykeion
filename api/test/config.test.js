@@ -21,7 +21,7 @@ test("rejects non-PostgreSQL protocols", () => {
 
 test("rejects malformed connection URLs", () => {
   assert.throws(
-    () => getDatabaseConfig({ DATABASE_URL: "postgresql://%" }),
+    () => getDatabaseConfig({ DATABASE_URL: "postgresql://[broken" }),
     /valid PostgreSQL/
   );
 });
