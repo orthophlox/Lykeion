@@ -7,6 +7,7 @@
 //   work.js 작품 개요·표지 | sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
+import { dashboardView } from "./dashboard.js";
 import { catalogView } from "./catalog-admin.js";
 import { checkView } from "./check.js";
 import { marksView } from "./marks.js";
@@ -61,6 +62,7 @@ function route() {
   if (name === "terms") return glossaryView(decode(first));
   if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
   if (name === "catalog") return catalogView();
+  if (name === "dashboard") return dashboardView();
   if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));
