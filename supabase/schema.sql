@@ -528,7 +528,7 @@ begin
   -- 유일한 관리자가 실수로 자기 자신을 차단해 운영 권한을 잃지 않게 한다.
   if p_blocked and p_user = auth.uid() then raise exception 'own_block'; end if;
   update public.profiles set is_blocked = p_blocked where id = p_user;
-end $;
+end $$;
 
 drop function if exists public.list_blocked();
 
