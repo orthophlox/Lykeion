@@ -1,6 +1,7 @@
 // 줄별 주석·번역안·토론. 모두 comments 테이블의 kind로 구분한다.
 import { addComment, adoptProposal, db, hideComment, listComments } from "./data.js";
 import { diffWords } from "./diff.js";
+import { createCommentLoader } from "./comment-loader.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
 import { can, canEdit, canReview, state, when } from "./state.js";
@@ -14,6 +15,7 @@ export function talkButton(passage, article) {
   const label = () => (count > 0 ? `주석·토론 ${count}` : "주석·토론");
   const button = h("button", { type: "button", class: count > 0 ? "talk has" : "talk", "aria-expanded": "false" }, label());
   let box = null;
+  const loader = createCommentLoader(() => listComments(passage.id), paint, showError);
 
   const act = async (action, after = show) => {
     try {
@@ -70,35 +72,46 @@ export function talkButton(passage, article) {
       kind, input, source, h("button", { type: "submit" }, "남기기"));
   }
 
-  async function show() {
-    try {
-      const comments = await listComments(passage.id);
-      comments.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.id - b.id);
-      count = comments.length;
-      button.textContent = label();
-      button.classList.toggle("has", count > 0);
-      const proposals = comments.filter((c) => c.kind === "proposal");
-      const discussion = comments.filter((c) => c.kind !== "proposal");
-      const comparison = proposals.length ? h("section", { class: "proposal-comparison", "aria-label": "번역안 비교" },
-        h("h3", {}, `번역안 비교 (${proposals.length})`),
-        h("p", { class: "notes" }, "현재 번역을 기준으로 각 번역안의 차이를 표시합니다. 추가된 부분은 밑줄, 삭제된 부분은 취소선으로 나타냅니다."),
-        h("div", { class: "proposal-grid" },
-          h("div", { class: "proposal-card current" },
-            h("div", { class: "proposal-card-head" }, h("strong", {}, "현재 번역")),
-            h("p", { class: "body" }, passage.rev?.body ?? "아직 채택된 번역이 없습니다.")),
-          ...proposals.map(proposalCard))) : null;
-      box.replaceChildren(
-        comparison,
-        discussion.length ? h("ul", { class: "recent" }, discussion.map(item)) : "",
-        !comparison && discussion.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
-        state.user && can("comment") ? form() : h("p", { class: "notes" }, "댓글 권한이 있는 사용자만 쓸 수 있습니다."));
-    } catch (error) {
-      alert(explain(error, "불러오지 못했습니다"));
-    }
+  function paint(comments) {
+    comments.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.id - b.id);
+    count = comments.length;
+    button.textContent = label();
+    button.classList.toggle("has", count > 0);
+    const proposals = comments.filter((c) => c.kind === "proposal");
+    const discussion = comments.filter((c) => c.kind !== "proposal");
+    const comparison = proposals.length ? h("section", { class: "proposal-comparison", "aria-label": "번역안 비교" },
+      h("h3", {}, `번역안 비교 (${proposals.length})`),
+      h("p", { class: "notes" }, "현재 번역을 기준으로 각 번역안의 차이를 표시합니다. 추가된 부분은 밑줄, 삭제된 부분은 취소선으로 나타냅니다."),
+      h("div", { class: "proposal-grid" },
+        h("div", { class: "proposal-card current" },
+          h("div", { class: "proposal-card-head" }, h("strong", {}, "현재 번역")),
+          h("p", { class: "body" }, passage.rev?.body ?? "아직 채택된 번역이 없습니다.")),
+        ...proposals.map(proposalCard))) : null;
+    box.replaceChildren(...[
+      comparison,
+      discussion.length ? h("ul", { class: "recent" }, discussion.map(item)) : "",
+      !comparison && discussion.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
+      state.user && can("comment") ? form() : h("p", { class: "notes" }, "댓글 권한이 있는 사용자만 쓸 수 있습니다.")].filter(Boolean));
+    box.setAttribute("aria-busy", "false");
+  }
+
+  function showError(error) {
+    box.setAttribute("aria-busy", "false");
+    box.replaceChildren(
+      h("p", { class: "error", role: "alert" }, explain(error, "주석·토론을 불러오지 못했습니다")),
+      h("button", { type: "button", onclick: show }, "다시 불러오기"));
+  }
+
+  function show() {
+    if (!box) return; // 글을 저장하는 동안 패널을 닫았을 수 있다.
+    box.setAttribute("aria-busy", "true");
+    box.replaceChildren(h("p", { class: "notes", role: "status" }, "주석·토론을 불러오는 중입니다."));
+    return loader.load();
   }
 
   button.addEventListener("click", () => {
     if (box) {
+      loader.cancel();
       box.remove();
       box = null;
     } else {
