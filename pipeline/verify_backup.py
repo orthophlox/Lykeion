@@ -54,8 +54,8 @@ def verify_file(path):
         # 마지막 판을 현재 판으로 간주하고, 명시된 current만 엄격히 검사한다.
         if "current" in passage:
             current = passage["current"]
-            if current is not None and current not in ids:
-                raise ValueError(f"{where}: current가 revisions를 가리키지 않습니다")
+            if current is not None and (type(current) is not int or current not in ids):
+                raise ValueError(f"{where}: current가 올바른 revision id를 가리키지 않습니다")
 
     for key in ("resources", "sections", "lines"):
         if key in data and not isinstance(data[key], list):
