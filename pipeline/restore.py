@@ -8,8 +8,12 @@
 책갈피(개인 정보라 백업하지 않는다), 신고, 처리한 작품 요청.
 이력이 이미 있는 줄은 건드리지 않으므로 여러 번 실행해도 된다.
 """
+from argparse import ArgumentParser
+from pathlib import Path
+
 from common import ROOT, read_json
 from sync import PAGE, api, push
+from verify_backup import verify_directory
 
 
 def current_of(row):
@@ -38,9 +42,13 @@ def restore_resources(slug, books):
                 "return=minimal")
 
 
-def restore():
+def restore(directory=None):
+    # 모든 백업의 구조와 참조를 먼저 확인한다. 하나라도 잘못되면 DB에 손대지 않는다.
+    backup_dir = Path(directory) if directory is not None else ROOT / "translations"
+    files, passages, revisions = verify_directory(backup_dir)
+    print(f"복원 전 검증 통과: 작품 {files}편, 원문 행 {passages:,}개, 수정 이력 {revisions:,}건")
     push(drafts=False)  # 초벌을 먼저 넣으면 사람의 번역이 들어갈 자리가 없어진다
-    for path in sorted((ROOT / "translations").glob("*.json")):
+    for path in sorted(backup_dir.glob("*.json")):
         work, done = read_json(path), 0
         if work.get("lines"):  # 사이트에서 손본 줄 나눔을 먼저 되살린다. 이력은 이 번호에 붙는다.
             rows = [{"work_slug": work["slug"], **line} for line in work["lines"]]
@@ -64,4 +72,12 @@ def restore():
 
 
 if __name__ == "__main__":
-    restore()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--directory", type=Path, default=ROOT / "translations")
+    parser.add_argument("--dry-run", action="store_true", help="DB에 연결하지 않고 백업만 검증합니다")
+    args = parser.parse_args()
+    if args.dry_run:
+        files, passages, revisions = verify_directory(args.directory)
+        print(f"백업 검증 통과: 작품 {files}편, 원문 행 {passages:,}개, 수정 이력 {revisions:,}건")
+    else:
+        restore(args.directory)
