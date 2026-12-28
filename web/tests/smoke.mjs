@@ -55,6 +55,12 @@ async function readOnly(browser, base) {
   await page.goto(`${base}#/`);
   await page.getByText("원전을 함께 옮깁니다").waitFor();
 
+  await page.goto(`${base}#/dashboard`);
+  await page.getByRole("heading", { name: "연구 현황" }).waitFor();
+  await page.getByText("수록 작품").waitFor();
+  await page.getByText("번역 진행").waitFor();
+  assert.deepEqual(page.errors, []);
+
   await page.goto(`${base}#/w/plato-apologia-socratis`);
   await page.locator("article.line").first().waitFor();
   const size = () => page.evaluate(() => [document.querySelector("header").offsetHeight, document.querySelector(".line .original").offsetHeight]);
