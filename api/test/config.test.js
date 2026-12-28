@@ -39,3 +39,8 @@ test("rejects surrounding whitespace", () => {
     /whitespace/
   );
 });
+
+test("accepts the postgres protocol alias", () => {
+  const connectionString = "postgres://lykeion:secret@localhost:5432/lykeion_dev";
+  assert.deepEqual(getDatabaseConfig({ DATABASE_URL: connectionString }), { connectionString });
+});
