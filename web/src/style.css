@@ -484,3 +484,9 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
   .proposal-grid { grid-template-columns:minmax(0,1fr); }
   .proposal-card { padding:.7rem; }
 }
+
+/* 권한표는 모바일에서 열 너비를 유지하고 가로로 스크롤해 읽는다. */
+@media (max-width:48rem) {
+  table.perms { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table.perms th, table.perms td { white-space:nowrap; }
+}

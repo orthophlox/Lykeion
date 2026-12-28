@@ -98,6 +98,22 @@ async function readOnly(browser, base) {
     });
     assert.ok(fits, `${width}px에서 화면이 옆으로 넘친다`);
   }
+  // 관리자 권한표: 좁은 화면에서는 표 전체가 페이지를 밀지 않고 표 내부에서 가로로 이동한다.
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto(`${plain.base}#/catalog`);
+  const permissionTable = await page.evaluate(() => {
+    const table = document.createElement("table");
+    table.className = "perms";
+    table.innerHTML = "<thead><tr><th>할 수 있는 일</th><th>기여자</th><th>검토자</th><th>관리자</th></tr></thead><tbody>" +
+      Array.from({ length: 7 }, (_, i) => `<tr><th>권한 항목 ${i + 1}</th><td><input type=checkbox></td><td><input type=checkbox></td><td><input type=checkbox></td></tr>`).join("") + "</tbody>";
+    document.querySelector("main").append(table);
+    return { overflow: getComputedStyle(table).overflowX, width: table.getBoundingClientRect().width,
+      viewport: document.documentElement.clientWidth, pageWidth: document.documentElement.scrollWidth };
+  });
+  assert.equal(permissionTable.overflow, "auto", "모바일 권한표에 가로 스크롤이 있어야 한다");
+  assert.ok(permissionTable.width <= permissionTable.viewport, "권한표가 모바일 화면 너비를 넘어선다");
+  assert.ok(permissionTable.pageWidth <= permissionTable.viewport, "권한표가 페이지 전체에 가로 넘침을 만든다");
+
   // 작품 정리: 순서를 바꾸는 버튼은 배열과 화면을 함께 옮긴다. 읽기 전용에서는 저장하지 않는다.
   await page.goto(`${base}#/catalog`);
   const names = page.locator(".catalog-author summary strong");
