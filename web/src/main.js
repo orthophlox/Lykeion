@@ -31,7 +31,7 @@ import { reviewView } from "./review.js";
 import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
-import { defaultPerms, state } from "./state.js";
+import { accountStatusNotice, defaultPerms, state } from "./state.js";
 import { overviewView } from "./work.js";
 import { recentView, workView } from "./views.js";
 import OLD_SLUGS from "./old-slugs.json";
@@ -187,8 +187,7 @@ if (db) {
         const status = await myStatus(); // 화면 표시용. 권한은 DB가 다시 검사한다.
         applyStatus(status);
         renderAuth();
-        banner(status.blocked ? "이 계정은 수정이 제한되어 있습니다."
-          : status.role === "pending" && !status.admin ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
+        banner(accountStatusNotice(state));
         if (state.dirty === 0) render();
         await refreshInbox();
         await refreshBadges();
