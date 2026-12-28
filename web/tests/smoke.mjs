@@ -147,6 +147,7 @@ async function reviewer(browser, base, colorScheme, { withProposal = false } = {
     else if (name === "work_stats") body = [{ slug: work.slug, total: 2, translated: 1, edited: 0, reviewed: 0, last_at: null, first_empty: "1a#2" }];
     else if (name === "moved_lines") body = url.search.includes("ref=eq.1a%232") ? [{ merged_into: "1a#1" }] : [];
     else if (name === "passages") body = rows;
+    else if (name === "comments") body = comments;
     else if (name === "user") body = user;
     await route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify(body),
