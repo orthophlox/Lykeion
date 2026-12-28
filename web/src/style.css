@@ -486,3 +486,11 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
   .proposal-grid { grid-template-columns:minmax(0,1fr); }
   .proposal-card { padding:.7rem; }
 }
+
+/* 모바일 번역 편집: 입력 영역을 넓고 충분히 높게 확보한다. */
+@media (max-width:48rem) {
+  .translation form > label { display:block; width:100%; }
+  .translation form textarea { display:block; box-sizing:border-box; width:100%; min-height:6rem; }
+  .translation form > label:nth-of-type(2) textarea { min-height:4.5rem; }
+  .translation form .meta { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+}
