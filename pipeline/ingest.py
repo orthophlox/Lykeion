@@ -112,29 +112,6 @@ def strip_apparatus(xml_bytes, slug):
     return text.encode()
 
 
-def strip_editorial(xml_bytes):
-    """Diels 단편집에서 본문 사이에 적힌 편집자의 글을 지운다: 다른 판본의 번호(<label>), 독일어 등의 설명(<foreign>).
-    출전 표기(<bibl>)는 SKIP이 거른다. 지운 요소 뒤의 글(tail)은 남긴다.
-    """
-    root = ET.fromstring(xml_bytes)
-    lang = "{http://www.w3.org/XML/1998/namespace}lang"
-    for parent in list(root.iter()):
-        previous = None
-        for child in list(parent):
-            editorial = child.tag == f"{TEI}label" or (
-                child.tag == f"{TEI}foreign" and child.get(lang) in ("deu", "ger", "fre", "fra", "eng"))
-            if not editorial:
-                previous = child
-                continue
-            tail = " " + (child.tail or "")
-            if previous is None:
-                parent.text = (parent.text or "") + tail
-            else:
-                previous.tail = (previous.tail or "") + tail
-            parent.remove(child)
-    return re.sub(r" ?\(\d+(?:[.,] ?\d+)*\.?\)", "", ET.tostring(root, encoding="unicode")).encode()
-
-
 def is_skipped(el):
     """본문이 아닌 요소. 단, 스캔 오류로 본문을 감싼 <note>(종류 표시가 없고 쪽·행 경계가 든 것)는 본문이다."""
     tag = el.tag.replace(TEI, "")
@@ -397,37 +374,10 @@ def clean_ocr(text):
     return " ".join(text.split())
 
 
-def tidy_fragments(passages):
-    """Diels 단편집의 줄을 다듬는다. 이름 줄임("Π.") 뒤에서 끊긴 줄은 잇고,
-    그리스 문자가 없는 줄은 라틴어 인용만 남긴다(떨어져 나온 출전 표기와 독일어 설명은 버린다).
-    """
-    merged = []
-    for passage in passages:
-        unit = passage["ref"].split("#")[0]
-        if merged and merged[-1][0] == unit and re.search(r"(?<![^\s(\[])[Α-ΩἈ-Ὼ]\.$", merged[-1][1]):
-            merged[-1][1] += " " + passage["text"]
-        else:
-            merged.append([unit, passage["text"]])
-    kept = [(unit, text) for unit, text in merged
-            if re.search(r"[\u0370-\u03ff\u1f00-\u1fff]", text)
-            or (len(text) >= 30 and not re.search(r"\b(?:und|der|die|das|von|bei|vgl|Vgl|zu|im)\b", text))]
-    total, seen, result = {}, {}, []
-    for unit, _ in kept:
-        total[unit] = total.get(unit, 0) + 1
-    for unit, text in kept:
-        seen[unit] = seen.get(unit, 0) + 1
-        ref = unit if total[unit] == 1 else f"{unit}#{seen[unit]}"
-        result.append({"ref": ref, "seq": len(result) + 1, "text": text})
-    return result
-
-
 def read_tei(url, source):
     with urllib.request.urlopen(url, timeout=60) as response:
         xml = strip_apparatus(response.read(), source["slug"])
-    if source.get("fragments"):
-        xml = strip_editorial(xml)
-    passages = [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
-    return tidy_fragments(passages) if source.get("fragments") else passages
+    return [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
 
 
 def read_parts(source):

@@ -96,30 +96,6 @@
   "count": 1405
  },
  {
-  "slug": "democritus-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1304.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Δημόκριτος",
-  "author_ko": "데모크리토스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1304/tlg002/tlg1304.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 1021
- },
- {
-  "slug": "dialexeis-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1309.tlg001.1st1K-grc1",
-  "lang": "grc",
-  "author": "Διαλέξεις",
-  "author_ko": "작자 미상",
-  "title": "Δισσοὶ λόγοι",
-  "title_ko": "이중 논변 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1309/tlg001/tlg1309.tlg001.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 276
- },
- {
   "slug": "diogenes-laertius-vitae-philosophorum",
   "urn": "urn:cts:greekLit:tlg0004.tlg001.perseus-grc2",
   "lang": "grc",
@@ -130,18 +106,6 @@
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0004/tlg001/tlg0004.tlg001.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 9497
- },
- {
-  "slug": "diogenes-apolloniates-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1319.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Διογένης ὁ Ἀπολλωνιάτης",
-  "author_ko": "아폴로니아의 디오게네스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1319/tlg002/tlg1319.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 67
  },
  {
   "slug": "euripides-bacchae",
@@ -540,30 +504,6 @@
   "count": 6127
  },
  {
-  "slug": "critias-fragmenta",
-  "urn": "urn:cts:greekLit:tlg0319.tlg004.1st1K-grc1",
-  "lang": "grc",
-  "author": "Κριτίας",
-  "author_ko": "크리티아스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0319/tlg004/tlg0319.tlg004.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 241
- },
- {
-  "slug": "musaeus-fragmenta",
-  "urn": "urn:cts:greekLit:tlg2691.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Μουσαῖος",
-  "author_ko": "무사이오스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2691/tlg002/tlg2691.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 71
- },
- {
   "slug": "xenophon-cynegeticus",
   "urn": "urn:cts:greekLit:tlg0032.tlg014.perseus-grc2",
   "lang": "grc",
@@ -778,18 +718,6 @@
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0033/tlg001/tlg0033.tlg001.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 997
- },
- {
-  "slug": "parmenides-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1562.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Παρμενίδης",
-  "author_ko": "파르메니데스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1562/tlg002/tlg1562.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 185
  },
  {
   "slug": "plato-gorgias",
@@ -2880,18 +2808,6 @@
   "count": 856
  },
  {
-  "slug": "prodicus-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1634.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Πρόδικος",
-  "author_ko": "프로디코스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1634/tlg002/tlg1634.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 77
- },
- {
   "slug": "proclus-chrestomathia",
   "urn": "urn:cts:greekLit:tlg4036.tlg023.cypria-grc1",
   "lang": "grc",
@@ -3106,18 +3022,6 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4017/tlg001/tlg4017.tlg001.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 4108
- },
- {
-  "slug": "philolaus-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1596.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Φιλόλαος",
-  "author_ko": "필롤라오스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1596/tlg002/tlg1596.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 119
  },
  {
   "slug": "alexander-aphrodisiensis-de-anima",
@@ -3348,18 +3252,6 @@
   "count": 1897
  },
  {
-  "slug": "antiphon-sophista-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1147.tlg003.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἀντιφῶν",
-  "author_ko": "안티폰",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1147/tlg003/tlg1147.tlg003.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 298
- },
- {
   "slug": "anonymus-in-analytica-posteriora-librum-alterum",
   "urn": "urn:cts:greekLit:tlg9004.tlg001.opp-grc1",
   "lang": "grc",
@@ -3454,18 +3346,6 @@
   "source_url": "https://github.com/PerseusDL/canonical-greekLit/tree/master/data/tlg0013",
   "license": "CC BY-SA 4.0",
   "count": 2342
- },
- {
-  "slug": "anonymus-iamblichi-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1134.tlg001.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἀνώνυμος Ἰαμβλίχου",
-  "author_ko": "작자 미상",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "이암블리코스의 익명 저자 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1134/tlg001/tlg1134.tlg001.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 81
  },
  {
   "slug": "aristoteles-divisiones",
@@ -4020,18 +3900,6 @@
   "count": 1616
  },
  {
-  "slug": "archytas-fragmenta",
-  "urn": "urn:cts:greekLit:tlg0620.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἀρχύτας",
-  "author_ko": "아르퀴타스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0620/tlg002/tlg0620.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 76
- },
- {
   "slug": "asclepius-in-metaphysica",
   "urn": "urn:cts:greekLit:tlg4018.tlg001.1st1K-grc1",
   "lang": "grc",
@@ -4080,42 +3948,6 @@
   "count": 404
  },
  {
-  "slug": "epicharmus-fragmenta",
-  "urn": "urn:cts:greekLit:tlg0521.tlg008.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἐπίχαρμος",
-  "author_ko": "에피카르모스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0521/tlg008/tlg0521.tlg008.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 183
- },
- {
-  "slug": "epimenides-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1347.tlg004.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἐπιμενίδης",
-  "author_ko": "에피메니데스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1347/tlg004/tlg1347.tlg004.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 71
- },
- {
-  "slug": "hecataeus-abderita-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1390.tlg004.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἑκαταῖος ὁ Ἀβδηρίτης",
-  "author_ko": "아브데라의 헤카타이오스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1390/tlg004/tlg1390.tlg004.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 88
- },
- {
   "slug": "elias-in-categorias",
   "urn": "urn:cts:greekLit:tlg4020.tlg002.1st1K-grc1",
   "lang": "grc",
@@ -4138,18 +3970,6 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4020/tlg001/tlg4020.tlg001.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 1988
- },
- {
-  "slug": "heraclitus-fragmenta",
-  "urn": "urn:cts:greekLit:tlg0626.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἡράκλειτος",
-  "author_ko": "헤라클레이토스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0626/tlg002/tlg0626.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 225
  },
  {
   "slug": "herodotus-historiae",
@@ -4260,18 +4080,6 @@
   "count": 4391
  },
  {
-  "slug": "hippias-fragmenta",
-  "urn": "urn:cts:greekLit:tlg1434.tlg004.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ἱππίας",
-  "author_ko": "힙피아스",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg1434/tlg004/tlg1434.tlg004.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 36
- },
- {
   "slug": "olympiodorus-in-meteora",
   "urn": "urn:cts:greekLit:tlg4019.tlg003.1st1K-grc1",
   "lang": "grc",
@@ -4306,18 +4114,6 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4019/tlg001/tlg4019.tlg001.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 550
- },
- {
-  "slug": "orphica-fragmenta",
-  "urn": "urn:cts:greekLit:tlg0579.tlg010.1st1K-grc1",
-  "lang": "grc",
-  "author": "Ὀρφικά",
-  "author_ko": "오르페우스교 문헌",
-  "title": "Ἀποσπάσματα",
-  "title_ko": "단편 (Diels)",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0579/tlg010/tlg0579.tlg010.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 127
  },
  {
   "slug": "homerus-ilias",
