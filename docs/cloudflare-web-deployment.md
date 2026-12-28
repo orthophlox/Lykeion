@@ -85,3 +85,11 @@ node scripts/r2-manifest.mjs verify public/data /tmp/lykeion-public-data-manifes
 ```
 
 압축 사전은 배포 때 생성되므로 실제 전체 후보를 측정하려면 `web/dist/data`에 포함한 빌드 산출물로 실행한다. 테스트는 fixture 파일만 사용한다. 해시 일치는 업로드 대상의 내용 동일성을 검증할 때 사용할 수 있지만 공개 접근 제어, MIME/CORS, 캐시 또는 서비스 동작을 보장하지 않는다.
+
+### R2 저장소 어댑터 및 로컬 fixture 검증
+
+서버 측 준비 모듈 `api/src/r2-preview-storage.js`를 추가했다. 기존 Worker 진입점과 웹 앱에서는 호출하지 않으며, 실제 Wrangler 구성에 바인딩을 추가하지 않았다. 기존 Supabase Storage의 객체나 권한은 변경하지 않는다.
+
+`cd api && npm test`로 manifest 기반 JSON/GZIP fixture의 쓰기·읽기, SHA-256 비교, 조건부 덮어쓰기 방지, 잘못된 키·크기·메타데이터 거부 및 기본 비활성 상태를 검사한다. 가짜 R2 바인딩만 사용하므로 실제 파일 복사, Cloudflare 계정, 운영 비밀값은 필요하지 않다.
+
+이 단계는 25 MiB 이하의 공개 JSON/GZIP 객체에 한정된 내부 어댑터 검증이다. 향후 PDF/XML/이미지 및 큰 로우데이터의 스트리밍·multipart 처리, 서버 측 권한 확인, 메타데이터/기존 Storage 호환 검증, Wrangler 로컬 런타임 검증은 별도 단계로 남겨 둔다. 실제 버킷 연결과 데이터 이전은 별도 승인 없이는 진행하지 않는다. 비활성 바인딩 예시와 공식 문서는 [API README](../api/README.md#r2-public-data-preview-storage-disconnected-foundation)를 참고한다.
