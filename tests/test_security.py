@@ -35,6 +35,7 @@ class SecurityRules(unittest.TestCase):
         self.assertIn('pending="$(jq', auto_merge)
         self.assertIn('has_test="$(jq', auto_merge)
         self.assertIn('has_lexicon="$(jq', auto_merge)
+        self.assertIn('select(.name != "merge")', auto_merge)
         self.assertIn('if [[ "$pending" -eq 0 ]]', auto_merge)
         self.assertIn('sha="$HEAD_SHA"', auto_merge)
         self.assertIn("CHANGES_REQUESTED", auto_merge)
