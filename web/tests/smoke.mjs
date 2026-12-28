@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import { build, preview } from "vite";
 import { arrange, parseTags, tagCounts } from "../src/catalog.js";
 import { bibliographySmoke, bibliographyRecoverySmoke } from "./bibliography.mjs";
+import { catalogOrderSmoke } from "./catalog-order.mjs";
 import { readingPositionSmoke } from "./reading-position.mjs";
 import { reviewQueueSmoke } from "./review-queue.mjs";
 
@@ -415,6 +416,7 @@ try {
   await bibliographySmoke(browser, plain.base);
   await bibliographyRecoverySmoke(browser, mocked.base, reviewer);
   await catalogHome(browser, mocked.base);
+  await catalogOrderSmoke(browser, mocked.base, reviewer);
   await accountRolesSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);
