@@ -6,7 +6,7 @@ on:
       - "api/**"
       - ".github/workflows/api.yml"
   push:
-    branches: [main]
+    branches: [main, "infra/**"]
     paths:
       - "api/**"
       - ".github/workflows/api.yml"
