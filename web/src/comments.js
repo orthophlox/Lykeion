@@ -83,7 +83,7 @@ export function talkButton(passage, article) {
         h("h3", {}, `번역안 비교 (${proposals.length})`),
         h("p", { class: "notes" }, "현재 번역을 기준으로 각 번역안의 차이를 표시합니다. 추가된 부분은 밑줄, 삭제된 부분은 취소선으로 나타냅니다."),
         h("div", { class: "proposal-grid" },
-          h("article", { class: "proposal-card current" },
+          h("div", { class: "proposal-card current" },
             h("div", { class: "proposal-card-head" }, h("strong", {}, "현재 번역")),
             h("p", { class: "body" }, passage.rev?.body ?? "아직 채택된 번역이 없습니다.")),
           ...proposals.map(proposalCard))) : null;
