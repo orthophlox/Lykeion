@@ -93,10 +93,11 @@ function permissionTable(granted) {
   const always = () => h("td", {}, h("input", { type: "checkbox", checked: true, disabled: true, "aria-label": "관리자는 항상 가능" }));
   return h("section", {}, h("h2", {}, "역할별 권한"),
     h("p", {}, "누르면 바로 저장되고, 이용자가 새로고침하면 화면에 반영됩니다. 승인 대기는 읽기만 합니다. 회원·작품 관리와 차단·롤백은 관리자만 합니다."),
-    h("table", { class: "perms" },
-      h("thead", {}, h("tr", {}, ["할 수 있는 일", "기여자", "검토자", "관리자"].map((t) => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, Object.entries(PERMS).map(([perm, label]) =>
-        h("tr", {}, h("th", { scope: "row" }, label), box("editor", perm), box("reviewer", perm), always())))));
+    h("div", { class: "perms-scroll", role: "region", "aria-label": "역할별 권한표", tabindex: "0" },
+      h("table", { class: "perms" },
+        h("thead", {}, h("tr", {}, ["할 수 있는 일", "기여자", "검토자", "관리자"].map((t) => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, Object.entries(PERMS).map(([perm, label]) =>
+          h("tr", {}, h("th", { scope: "row" }, label), box("editor", perm), box("reviewer", perm), always())))));
 }
 
 // 검토자 자동 승격의 기준. 설정을 못 읽으면(schema.sql 적용 전) 칸을 숨긴다.
