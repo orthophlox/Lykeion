@@ -525,6 +525,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   -- is_admin()은 차단된 관리자를 거절한다. 그러지 않으면 차단당한 관리자가 스스로 풀 수 있다.
   if not public.is_admin() then raise exception 'admin_required'; end if;
+  -- 유일한 관리자가 실수로 자기 자신을 차단해 운영 권한을 잃지 않게 한다.
+  if p_blocked and p_user = auth.uid() then raise exception 'own_block'; end if;
   update public.profiles set is_blocked = p_blocked where id = p_user;
 end $$;
 
