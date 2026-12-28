@@ -14,7 +14,7 @@ on:
         description: Exact pull request head SHA
         required: true
         type: string
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]
@@ -78,7 +78,7 @@ jobs:
           checks='[]'
           ready=false
           for attempt in $(seq 1 40); do
-            checks="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '[.check_runs[] | {name, status, conclusion}]')"
+            checks="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '[.check_runs[] | select(.name != "merge") | {name, status, conclusion}]')"
             total="$(jq 'length' <<< "$checks")"
             has_test="$(jq '[.[] | select(.name == "test")] | length' <<< "$checks")"
             has_lexicon="$(jq '[.[] | select(.name == "lexicon")] | length' <<< "$checks")"
