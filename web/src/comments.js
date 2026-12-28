@@ -1,5 +1,6 @@
 // 줄별 주석·번역안·토론. 모두 comments 테이블의 kind로 구분한다.
 import { addComment, adoptProposal, db, hideComment, listComments } from "./data.js";
+import { diffWords } from "./diff.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
 import { can, canEdit, canReview, state, when } from "./state.js";
@@ -35,6 +36,30 @@ export function talkButton(passage, article) {
       c.source && h("p", { class: "notes" }, `출처: ${c.source}`));
   }
 
+  function proposalCard(c) {
+    const body = passage.rev?.body ?? "";
+    const diff = body
+      ? diffWords(body, c.body).map((part) =>
+        h(part.type === "add" ? "ins" : part.type === "del" ? "del" : "span", {}, part.text))
+      : [c.body];
+    const mine = state.user && (state.admin || c.author_id === state.user.id);
+    return h("article", { class: "proposal-card" },
+      h("div", { class: "proposal-card-head" },
+        h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"),
+        h("time", {}, when(c.created_at))),
+      h("p", { class: "body proposal-diff" }, diff),
+      h("div", { class: "meta" },
+        state.user && canReview() && canEdit()
+          && h("button", { type: "button", onclick: () => {
+            if (confirm("이 번역안을 현재 번역으로 채택할까요?")) {
+              act(() => adoptProposal(c.id, passage.current_revision_id), state.render);
+            }
+          } }, "채택"),
+        mine && h("button", { type: "button", onclick: () => {
+          if (confirm("이 번역안을 지울까요?")) act(() => hideComment(c.id));
+        } }, "삭제")));
+  }
+
   function form() {
     const kind = h("select", { "aria-label": "종류" }, Object.entries(KINDS).map(([value, name]) => h("option", { value }, name)));
     kind.value = "talk";
@@ -52,9 +77,20 @@ export function talkButton(passage, article) {
       count = comments.length;
       button.textContent = label();
       button.classList.toggle("has", count > 0);
+      const proposals = comments.filter((c) => c.kind === "proposal");
+      const discussion = comments.filter((c) => c.kind !== "proposal");
+      const comparison = proposals.length ? h("section", { class: "proposal-comparison", "aria-label": "번역안 비교" },
+        h("h3", {}, `번역안 비교 (${proposals.length})`),
+        h("p", { class: "notes" }, "현재 번역을 기준으로 각 번역안의 차이를 표시합니다. 추가된 부분은 밑줄, 삭제된 부분은 취소선으로 나타냅니다."),
+        h("div", { class: "proposal-grid" },
+          h("article", { class: "proposal-card current" },
+            h("div", { class: "proposal-card-head" }, h("strong", {}, "현재 번역")),
+            h("p", { class: "body" }, passage.rev?.body ?? "아직 채택된 번역이 없습니다.")),
+          ...proposals.map(proposalCard))) : null;
       box.replaceChildren(
-        h("ul", { class: "recent" }, comments.map(item)),
-        comments.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
+        comparison,
+        discussion.length ? h("ul", { class: "recent" }, discussion.map(item)) : "",
+        !comparison && discussion.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
         state.user && can("comment") ? form() : h("p", { class: "notes" }, "댓글 권한이 있는 사용자만 쓸 수 있습니다."));
     } catch (error) {
       alert(explain(error, "불러오지 못했습니다"));
