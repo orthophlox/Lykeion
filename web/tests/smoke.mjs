@@ -74,9 +74,9 @@ async function readOnly(browser, base) {
   assert.ok(textAfter > text, "글자 크기·줄 간격이 본문에 적용되지 않았다");
 
   await page.goto(`${base}#/search/${encodeURIComponent("σωφροσυνη")}`);
-  await page.getByText(/원문에서 100줄/).waitFor({ timeout: 60000 });
+  await page.getByText(/원문 100줄 · 번역/).waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "더 보기" }).click();
-  await page.getByText(/원문에서 200줄/).waitFor({ timeout: 60000 });
+  await page.getByText(/원문 200줄 · 번역/).waitFor({ timeout: 60000 });
 
   await page.goto(`${base}#/w/no-such-work`);
   await page.getByText("없는 작품입니다").first().waitFor();
