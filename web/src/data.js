@@ -1,5 +1,6 @@
 // 데이터 접근. Supabase 설정이 있으면 DB를, 없으면 저장소의 JSON(읽기 전용)을 쓴다.
 import { arrange } from "./catalog.js";
+import { normalizeReference } from "./references.js";
 import { createClient } from "@supabase/supabase-js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -111,7 +112,7 @@ const lineRpc = async (name, args) => {
 export async function movedRef(slug, ref) {
   if (!db || !(await editedWorks()).has(slug)) return ref;
   // 주소의 번호는 "19d·2"처럼 적혔을 수 있다.
-  const wanted = ref.trim().replace(/^(\d+[a-e]\d*)[·.](\d+)$/, "$1#$2");
+  const wanted = normalizeReference(ref);
   const { data } = await db.from("moved_lines").select("merged_into").eq("slug", slug).eq("ref", wanted).maybeSingle();
   return data?.merged_into ?? ref;  // 보기가 없는 옛 DB면 그대로
 }

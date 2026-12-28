@@ -75,6 +75,21 @@ async function readOnly(browser, base) {
   assert.equal(headerAfter, header, "읽기 설정이 상단 배치를 바꿨다");
   assert.ok(textAfter > text, "글자 크기·줄 간격이 본문에 적용되지 않았다");
 
+  // 입력 표기가 달라도 같은 문장을 찾고, 없는 문장 번호로는 다른 줄에 이동하지 않는다.
+  const jump = page.getByRole("textbox", { name: "행 또는 절 번호" });
+  const go = page.getByRole("button", { name: "이동", exact: true });
+  await jump.fill("１７Ａ·２");
+  await go.click();
+  await page.locator('article.target[data-ref="17a#2"]').waitFor();
+  await jump.fill("17a#99999");
+  await go.click();
+  await page.getByText("그 번호의 줄이 없습니다. 번호를 확인해 주세요.", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => decodeURIComponent(location.hash)), "#/w/plato-apologia-socratis/at/17a#2");
+  assert.equal(await page.locator('article.target[data-ref="17a#2"]').count(), 1);
+  await page.goto(`${base}#/w/plato-apologia-socratis/at/${encodeURIComponent("17a#99999")}`);
+  await page.getByText("17a#99999 줄을 찾지 못했습니다.").waitFor();
+  assert.equal(await page.locator("article.target").count(), 0);
+
   await page.goto(`${base}#/search/${encodeURIComponent("σωφροσυνη")}`);
   await page.getByText(/원문 100줄 · 번역/).waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "더 보기" }).click();
@@ -374,6 +389,12 @@ async function reviewerTools(browser, base, colorScheme) {
 
   // 합쳐 없앤 줄의 옛 주소는 앞 줄로 간다.
   await page.goto(`${base}#/w/plato-crito/at/${encodeURIComponent("1a#2")}`);
+  await page.locator('article.target[data-ref="1a#1"]').waitFor();
+  assert.equal(await page.getByText("줄을 찾지 못했습니다").count(), 0);
+  // 대문자와 마침표로 적은 옛 번호도 같은 이동 기록을 찾아야 한다.
+  const movedLookup = page.waitForResponse(response => response.url().includes("/moved_lines?") && response.url().includes("ref=eq.1a%232"));
+  await page.goto(`${base}#/w/plato-crito/at/${encodeURIComponent("1A.2")}`);
+  await movedLookup;
   await page.locator('article.target[data-ref="1a#1"]').waitFor();
   assert.equal(await page.getByText("줄을 찾지 못했습니다").count(), 0);
   assert.deepEqual(page.errors, []);
