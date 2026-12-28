@@ -151,6 +151,44 @@ async function readOnly(browser, base) {
   await page.close();
 }
 
+// 일부 원문 파일이 실패해도 다른 결과와 번역을 보이고, 재검색 시 실패한 파일을 다시 받는다.
+async function partialSearch(browser, base) {
+  const page = await open(browser);
+  const works = ["a", "b", "c"].map((slug) => ({
+    slug, title_ko: `시험 ${slug}`, author: "Test", author_ko: "시험 저자",
+  }));
+  const json = (route, body) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+  await page.route("**/data/index.json", (route) => json(route, works));
+  let fail = true;
+  let attempts = 0;
+  for (const work of works) {
+    await page.route(`**/data/${work.slug}.json`, (route) => {
+      if (work.slug === "b") {
+        attempts++;
+        if (fail) return route.fulfill({ status: 503, body: "Unavailable" });
+      }
+      return json(route, { ...work, passages: [{ ref: "1", text: "Σοφὸς λόγος" }] });
+    });
+    await page.route(`**/data/drafts/${work.slug}.json`, (route) =>
+      json(route, work.slug === "c" ? { "1": { text: "σοφος λογος 번역" } } : {}));
+  }
+  await page.goto(`${base}#/search/${encodeURIComponent("σοφος λογος")}`);
+  await page.getByRole("status").filter({ hasText: "원문 2줄 · 번역 1줄 · 원문 1개 작품을 불러오지 못했습니다" }).waitFor();
+  const results = page.locator("#app .recent").first().locator("a");
+  assert.deepEqual(await results.allTextContents(), ["시험 a 1", "시험 c 1"]);
+  assert.equal(await page.locator("#app .recent").nth(1).locator("a").count(), 1);
+  assert.equal(attempts, 1);
+  fail = false;
+  const retry = page.getByRole("button", { name: "다시 검색" });
+  await retry.click();
+  await page.getByText("원문 3줄 · 번역 1줄", { exact: true }).waitFor();
+  assert.deepEqual(await results.allTextContents(), ["시험 a 1", "시험 b 1", "시험 c 1"]);
+  assert.equal(attempts, 2);
+  assert.equal(await retry.isVisible(), false);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 가짜 Supabase: 검토자로 로그인한 상태. 줄 두 개짜리 작품 하나.
 async function reviewer(browser, base, colorScheme, { withProposal = false } = {}) {
   const page = await open(browser, { colorScheme });
@@ -316,6 +354,7 @@ try {
   servers.push(plain.server, mocked.server);
   browser = await chromium.launch();
   await readOnly(browser, plain.base);
+  await partialSearch(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
   await catalogHome(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
