@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { bulkEditorSmoke } from "./bulk-editor.mjs";
 
 export async function reviewQueueSmoke(browser, base, reviewer) {
   const { page } = await reviewer(browser, base, "light");
@@ -57,4 +58,5 @@ export async function reviewQueueSmoke(browser, base, reviewer) {
   } finally {
     await page.close();
   }
+  await bulkEditorSmoke(browser);
 }
