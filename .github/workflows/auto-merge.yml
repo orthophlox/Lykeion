@@ -2,7 +2,7 @@ name: Automatic pull request merge
 
 on:
   workflow_run:
-    workflows: ["CI", "Automated pull request review"]
+    workflows: ["CI"]
     types: [completed]
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
 
           # Find the open PR whose current head is exactly the commit that triggered this run.
-          pr_json="$(gh pr list --repo "$GH_REPO" --state open --json number,headRefOid,isDraft             --jq "[.[] | select(.headRefOid == \"$HEAD_SHA\")] | .[0] // empty")"
+          pr_json="$(gh pr list --repo "$GH_REPO" --state open --json number,headRefOid,isDraft --jq "[.[] | select(.headRefOid == \"$HEAD_SHA\")] | .[0] // empty")"
           if [[ -z "$pr_json" ]]; then
             echo "No open PR matches this completed workflow's exact head SHA; nothing to merge."
             exit 0
@@ -42,7 +42,7 @@ jobs:
           fi
 
           # Do not merge while any check is queued/in progress or if any check failed.
-          checks="$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100"             --jq '[.check_runs[] | {name, status, conclusion}]')"
+          checks="$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '[.check_runs[] | {name, status, conclusion}]')"
           if ! jq -e 'length > 0 and all(.[]; .status == "completed" and .conclusion == "success")' <<< "$checks" >/dev/null; then
             echo "Not all checks for $HEAD_SHA have completed successfully."
             jq -r '.[] | select(.status != "completed" or .conclusion != "success") | "- \(.name): \(.status)/\(.conclusion // "pending")"' <<< "$checks" >> "$GITHUB_STEP_SUMMARY"
@@ -50,14 +50,14 @@ jobs:
           fi
 
           # A formal change-request review always blocks automatic merging.
-          changes_requested="$(gh api --paginate "repos/$GH_REPO/pulls/$pr_number/reviews?per_page=100"             --jq '[.[] | select(.state == "CHANGES_REQUESTED" and .state != "DISMISSED")] | length')"
+          changes_requested="$(gh api --paginate "repos/$GH_REPO/pulls/$pr_number/reviews?per_page=100" --jq '[.[] | select(.state == "CHANGES_REQUESTED" and .state != "DISMISSED")] | length')"
           if [[ "$changes_requested" != "0" ]]; then
             echo "PR #$pr_number has a changes-requested review; refusing to merge."
             exit 0
           fi
 
           # Squash merge with an expected head SHA prevents merging a branch that changed meanwhile.
-          result="$(gh api --method PUT "repos/$GH_REPO/pulls/$pr_number/merge"             -f sha="$HEAD_SHA" -f merge_method=squash)"
+          result="$(gh api --method PUT "repos/$GH_REPO/pulls/$pr_number/merge" -f sha="$HEAD_SHA" -f merge_method=squash)"
           if [[ "$(jq -r '.merged' <<< "$result")" != "true" ]]; then
             echo "GitHub did not merge PR #$pr_number: $(jq -r '.message // "unknown reason"' <<< "$result")"
             exit 1
