@@ -30,7 +30,7 @@ class SecurityRules(unittest.TestCase):
         auto_merge = (ROOT / ".github" / "workflows" / "auto-merge.yml").read_text(encoding="utf-8")
         auto_pr = (ROOT / ".github" / "workflows" / "auto-pr.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", auto_merge)
-        self.assertIn("pull_request_target:", auto_merge)
+        self.assertIn("pull_request:", auto_merge)
         self.assertIn("pull_request_review:", auto_merge)
         self.assertIn('pending="$(jq', auto_merge)
         self.assertIn('has_test="$(jq', auto_merge)
