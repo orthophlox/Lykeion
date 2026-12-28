@@ -11,7 +11,9 @@ export async function printView(slug) {
   return [
     h("div", { class: "toolbar no-print" },
       h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 본문"),
-      h("button", { type: "button", onclick: () => window.print() }, "인쇄 / PDF로 저장")),
+      h("button", { type: "button", onclick: () => window.print() }, "인쇄 / PDF로 저장"),
+      h("button", { type: "button", onclick: () => downloadStructured(work, rows, "json") }, "JSON 내보내기"),
+      h("button", { type: "button", onclick: () => downloadStructured(work, rows, "csv") }, "CSV 내보내기")),
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · ${work.author}, ${work.title} · 원문 ${work.license} · 번역 CC BY-SA 4.0`),
     h("table", { class: "print" }, h("tbody", {}, rows.map((r) => h("tr", {},
@@ -19,6 +21,58 @@ export async function printView(slug) {
       h("td", { lang: work.lang, class: "original" }, r.speaker && h("b", {}, `${r.speaker} `), r.text),
       h("td", { class: "body" }, r.speaker && h("b", {}, `${speakerName(work.slug, r.speaker)}: `), r.rev?.body ?? "", statusNote(r.rev) && h("small", {}, ` [${statusNote(r.rev)}]`)))))),
   ];
+}
+
+
+// 연구 자료용 구조화 내보내기. 개인 정보는 포함하지 않고 원문·현재 번역·검토 상태만 담는다.
+export function structuredPassages(rows) {
+  return rows.map((row) => ({
+    ref: row.ref,
+    seq: row.seq,
+    speaker: row.speaker ?? "",
+    original: row.text,
+    translation: row.rev?.body ?? "",
+    translation_status: !row.rev ? "untranslated"
+      : row.rev.reviewed_at ? "reviewed"
+        : row.rev.is_ai ? "ai_draft" : "unreviewed",
+  }));
+}
+
+export function structuredCsv(work, rows) {
+  const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const header = ["work_slug", "work_title_ko", "author_ko", "lang", "ref", "seq", "speaker",
+    "original", "translation", "translation_status"];
+  const records = structuredPassages(rows).map((row) => [
+    work.slug, work.title_ko, work.author_ko, work.lang, row.ref, row.seq, row.speaker,
+    row.original, row.translation, row.translation_status,
+  ]);
+  return [header, ...records].map((record) => record.map(cell).join(",")).join("\r\n");
+}
+
+export function structuredJson(work, rows) {
+  return JSON.stringify({
+    format: "lykeion-passage-export",
+    version: 1,
+    exported_at: new Date().toISOString(),
+    work: {
+      slug: work.slug, title_ko: work.title_ko, title: work.title,
+      author_ko: work.author_ko, author: work.author, lang: work.lang,
+      urn: work.urn, source_url: work.source_url, license: work.license,
+    },
+    passages: structuredPassages(rows),
+  }, null, 2);
+}
+
+export function downloadStructured(work, rows, format) {
+  const json = format === "json";
+  const content = json ? structuredJson(work, rows) : structuredCsv(work, rows);
+  const blob = new Blob([json ? content : `\uFEFF${content}`], {
+    type: json ? "application/json;charset=utf-8" : "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = h("a", { href: url, download: `${work.slug}.${json ? "json" : "csv"}` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---------- EPUB (압축하지 않는 ZIP) ----------
