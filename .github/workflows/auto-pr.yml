@@ -55,5 +55,11 @@ jobs:
 
           # GITHUB_TOKEN does not automatically trigger pull_request workflows.
           # Dispatch CI explicitly so the branch commit gets checks.
+          head_sha="$(git rev-parse HEAD)"
           gh workflow run ci.yml --repo "$GH_REPO" --ref "$BRANCH_NAME" \
             || echo "::warning::CI dispatch was unavailable; check the PR after this workflow is merged."
+          # GITHUB_TOKEN-triggered CI does not emit workflow_run to another workflow.
+          # Explicitly start the guarded merge workflow; it waits for every check on this exact SHA.
+          gh workflow run auto-merge.yml --repo "$GH_REPO" --ref main \
+            --field pr_number="$pr_number" --field head_sha="$head_sha" \
+            || echo "::warning::Automatic merge dispatch was unavailable; the PR will remain open."
