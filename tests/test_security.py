@@ -26,6 +26,18 @@ class SecurityRules(unittest.TestCase):
             for used in re.findall(r"uses:\s*(\S+)", path.read_text(encoding="utf-8")):
                 self.assertRegex(used, r"@[0-9a-f]{40}$", path.name)
 
+    def test_auto_merge_waits_for_all_checks_and_exact_head(self):
+        auto_merge = (ROOT / ".github" / "workflows" / "auto-merge.yml").read_text(encoding="utf-8")
+        auto_pr = (ROOT / ".github" / "workflows" / "auto-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", auto_merge)
+        self.assertIn("pull_request_target:", auto_merge)
+        self.assertIn('pending="$(jq', auto_merge)
+        self.assertIn('if [[ "$pending" -eq 0 ]]', auto_merge)
+        self.assertIn('sha="$HEAD_SHA"', auto_merge)
+        self.assertIn("CHANGES_REQUESTED", auto_merge)
+        self.assertIn("auto-merge.yml", auto_pr)
+        self.assertIn('--field head_sha="$head_sha"', auto_pr)
+
     def test_slug_rejects_paths(self):
         self.assertEqual(check_slug("iliad-1"), "iliad-1")
         for bad in ("../x", "a/b", "index", "", "A", "a.json"):
