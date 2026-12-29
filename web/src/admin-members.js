@@ -1,10 +1,8 @@
 // 관리자에게 이미 반환된 회원만 브라우저에서 검색한다. 권한 판정이나 DB 쓰기는 하지 않는다.
 import { h } from "./dom.js";
+import { roleName } from "./state.js";
 
-const GROUPS = [
-  ["pending", "승인 대기"], ["reviewer", "검토자"], ["editor", "기여자"],
-  ["superadmin", "수퍼어드민"], ["admin", "관리자"], ["it_admin", "IT 관리자"], ["blocked", "차단"],
-];
+const groups = ["pending", "reviewer", "editor", "superadmin", "admin", "it_admin", "blocked"];
 const normalize = (value) => String(value ?? "").normalize("NFKC").toLowerCase();
 
 export function memberGroup(member) {
@@ -25,6 +23,7 @@ export function filterMembers(members, query = "", role = "") {
 }
 
 export function memberDirectory(members, renderRow) {
+  const GROUPS = groups.map((key) => [key, key === "blocked" ? "차단" : roleName(key)]);
   const input = h("input", { type: "search", placeholder: "이름, 이메일, 회원 ID", "aria-label": "회원 검색" });
   const role = h("select", { "aria-label": "회원 역할 필터" },
     h("option", { value: "" }, "모든 역할"),

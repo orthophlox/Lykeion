@@ -22,6 +22,33 @@ set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select ensure_profile();
 reset role;
+-- 표시 이름을 바꿔도 회원 역할과 권한은 같은 코드를 사용한다.
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail($q$select save_role_labels('{"editor":"번역 기여자"}')$q$, 'admin_required');
+select pg_temp.must_fail($q$insert into role_labels(labels) values ('{}')$q$, 'permission denied');
+reset role;
+update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+set local role authenticated;
+select save_role_labels('{"editor":" 번역 기여자 ","reviewer":"판본 검토자"}');
+select pg_temp.must_fail($q$select save_role_labels('{"editor":"관리자"}')$q$, 'duplicate_role_labels');
+select pg_temp.must_fail($q$select save_role_labels('{"unknown":"시험"}')$q$, 'bad_role_labels');
+select pg_temp.must_fail($q$select save_role_labels('{"admin":"a\u202Eb"}')$q$, 'bad_role_labels');
+set local role anon;
+do $$ begin
+  assert (select labels->>'editor' from role_labels) = '번역 기여자';
+end $$;
+select pg_temp.must_fail($q$select save_role_labels('{}')$q$, 'permission denied');
+reset role;
+do $$ begin
+  assert (select role from profiles where id = '00000000-0000-0000-0000-00000000000a') = 'pending';
+end $$;
+set local role authenticated;
+select save_role_labels('{}');
+do $$ begin assert (select labels from role_labels) = '{}'::jsonb; end $$;
+rollback;
+
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 

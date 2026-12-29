@@ -25,6 +25,8 @@ const MESSAGES = {
   too_long: "글이 너무 깁니다.",
   google_required: "Google 계정으로 로그인해야 수정할 수 있습니다.",
   admin_required: "관리자만 할 수 있습니다.",
+  bad_role_labels: "역할 이름은 30자 이내로 입력해 주세요. 보이지 않는 문자는 쓸 수 없습니다.",
+  duplicate_role_labels: "각 역할에 서로 다른 이름을 지정해 주세요.",
   current_revision: "지금 번역과 같은 내용은 숨길 수 없습니다. 먼저 고치거나 되돌리세요.",
   no_revision: "그 판이 없습니다.",
   cannot_rollback_admin: "관리자 계정은 롤백할 수 없습니다.",

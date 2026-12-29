@@ -408,6 +408,46 @@ async function loginReturnSmoke(browser, base) {
   await page.close();
 }
 
+async function roleNamesSmoke(browser, base) {
+  const { page } = await reviewer(browser, base, "light", {
+    accountStatus: { role: "reviewer", admin: true, blocked: false },
+  });
+  let labels = { admin: "편집 책임자" };
+  await page.route("http://sb.test/rest/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname.split("/").pop();
+    const response = (json) => route.fulfill({ json, headers: {
+      "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*",
+    } });
+    if (path === "role_labels") return response([{ labels }]);
+    if (path === "save_role_labels") {
+      labels = route.request().postDataJSON().p_labels;
+      return response(null);
+    }
+    if (["list_members", "list_reports", "list_work_requests", "restored_authors", "list_permissions"].includes(path)) {
+      return response([]);
+    }
+    return route.fallback();
+  });
+  await page.goto(`${base}#/admin`);
+  const input = page.getByRole("textbox", { name: "관리자", exact: true });
+  await page.waitForFunction(() => [...document.querySelectorAll("input")].some((field) => field.value === "편집 책임자"));
+  await input.fill("편집실");
+  await page.getByRole("button", { name: "역할 이름 저장" }).click();
+  await page.getByText("역할 표시 이름을 저장했습니다.").waitFor();
+  assert.equal(labels.admin, "편집실");
+  await page.goto(`${base}#/me`);
+  await page.getByText("편집실", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText("편집실", { exact: true }).waitFor();
+  await page.goto(`${base}#/admin`);
+  await page.getByRole("button", { name: "역할 이름 기본값으로" }).click();
+  await page.getByText("역할 표시 이름을 저장했습니다.").waitFor();
+  assert.deepEqual(labels, {});
+  assert.equal(await input.inputValue(), "관리자");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 async function reviewAndSubscriptionSmoke(browser, base) {
   const { page } = await reviewer(browser, base, "light");
   const slug = "plato-crito";
@@ -622,6 +662,7 @@ try {
   await catalogOrderSmoke(browser, mocked.base, reviewer);
   await accountRolesSmoke(browser, mocked.base);
   await loginReturnSmoke(browser, mocked.base);
+  await roleNamesSmoke(browser, mocked.base);
   await reviewAndSubscriptionSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);
