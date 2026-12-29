@@ -449,6 +449,48 @@ async function roleNamesSmoke(browser, base) {
   await page.close();
 }
 
+async function adminAuditSmoke(browser, base) {
+  const { page } = await reviewer(browser, base, "light", {
+    accountStatus: { role: "reviewer", admin: true, blocked: false },
+  });
+  const requests = [];
+  const events = Array.from({ length: 52 }, (_, index) => ({
+    id: String(52 - index), happened_at: "2026-12-28T00:00:00Z", actor_name: "운영자", actor_id: "u1",
+    action: index === 0 ? "member_block" : "role_permission",
+    subject: index === 0 ? "u2" : "editor", subject_name: index === 0 ? "연구자" : null,
+    before_values: index === 0 ? { is_blocked: false } : { role: "editor", permission: "edit", enabled: false },
+    after_values: index === 0 ? { is_blocked: true } : { role: "editor", permission: "edit", enabled: true },
+  }));
+  await page.route("http://sb.test/rest/v1/rpc/list_admin_audit", (route) => {
+    const args = route.request().postDataJSON();
+    requests.push(args);
+    return route.fulfill({ json: events.filter((event) =>
+      (!args.p_before || Number(event.id) < Number(args.p_before)) && (!args.p_action || event.action === args.p_action))
+      .slice(0, 51), headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+  });
+  await page.goto(`${base}#/admin-audit`);
+  await page.getByText("50건 표시", { exact: true }).waitFor();
+  await page.getByText("차단 · 아니요 → 예", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "이전 기록 더 보기" }).click();
+  await page.getByText("52건 표시", { exact: true }).waitFor();
+  assert.equal(requests.at(-1).p_before, "3");
+  await page.getByLabel("감사 로그 종류").selectOption("member_block");
+  await page.getByText("1건 표시", { exact: true }).waitFor();
+  assert.equal(requests.at(-1).p_action, "member_block");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+
+  const { page: nonAdmin } = await reviewer(browser, base, "light");
+  let leakedRequests = 0;
+  nonAdmin.on("request", (request) => {
+    if (request.url().includes("/list_admin_audit")) leakedRequests++;
+  });
+  await nonAdmin.goto(`${base}#/admin-audit`);
+  await nonAdmin.getByText("관리자만 볼 수 있습니다.", { exact: true }).waitFor();
+  assert.equal(leakedRequests, 0);
+  await nonAdmin.close();
+}
+
 async function reviewAndSubscriptionSmoke(browser, base) {
   const { page } = await reviewer(browser, base, "light");
   const slug = "plato-crito";
@@ -664,6 +706,7 @@ try {
   await accountRolesSmoke(browser, mocked.base);
   await loginReturnSmoke(browser, mocked.base);
   await roleNamesSmoke(browser, mocked.base);
+  await adminAuditSmoke(browser, mocked.base);
   await reviewAndSubscriptionSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);

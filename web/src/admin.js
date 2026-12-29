@@ -137,6 +137,7 @@ export async function adminView() {
       h("p", { class: "body" }, r.reason)))));
   return [h("h1", {}, "관리"),
     h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
+    h("p", {}, h("a", { href: "#/admin-audit" }, "관리자 감사 로그")),
     reported,
     roleNamesForm(),
     permissionTable(granted),

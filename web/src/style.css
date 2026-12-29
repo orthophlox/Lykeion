@@ -67,6 +67,7 @@ h1 { margin:.5rem 0; }
 .lead { color:var(--muted); }
 .recent { list-style:none; padding:0; }
 .recent li { border-bottom:1px solid var(--line); padding:.7rem 0; }
+.recent .audit-changes li { border-bottom:0; padding:.12rem 0; }
 /* 붙어 있는 단추 묶음 (화면색, 언어). 눌린 것은 강조색. */
 .seg { display:flex; }
 .seg button { border-radius:0; margin-left:-1px; white-space:nowrap; }

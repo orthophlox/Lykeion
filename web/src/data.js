@@ -303,6 +303,7 @@ export const setSuperadmin = (id, enabled) => rpc("set_superadmin", { p_user: id
 export const setAdmin = (id, admin) => rpc("set_admin", { p_user: id, p_admin: admin });
 export const deleteAccount = () => rpc("delete_account");
 export const listPermissions = () => rpc("list_permissions");
+export const listAdminAudit = (before, action) => rpc("list_admin_audit", { p_before: before, p_action: action || null });
 export const setPermission = (role, perm, on) => rpc("set_permission", { p_role: role, p_perm: perm, p_on: on });
 export const getPromotion = () => rpc("get_promotion");
 export const savePromotion = (after) => rpc("save_promotion", { p_after: after });

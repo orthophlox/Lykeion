@@ -997,6 +997,99 @@ begin
   on conflict (id) do update set labels = excluded.labels;
 end $$;
 
+-- 관리 작업과 같은 트랜잭션에서 기록한다. 회원 이메일이나 본문은 기록하지 않는다.
+create table if not exists public.admin_audit_events (
+  id bigint generated always as identity primary key,
+  happened_at timestamptz not null default clock_timestamp(),
+  actor_id uuid,
+  action text not null check (action in ('member_access','member_block','role_permission','role_labels')),
+  subject text,
+  before_values jsonb not null,
+  after_values jsonb not null
+);
+create index if not exists admin_audit_events_action_id on public.admin_audit_events (action, id desc);
+alter table public.admin_audit_events enable row level security;
+revoke all on public.admin_audit_events from public, anon, authenticated, service_role;
+
+create or replace function public.audit_member_access() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  before_access jsonb := jsonb_build_object('role', old.role, 'is_admin', old.is_admin,
+    'is_it_admin', old.is_it_admin, 'is_superadmin', old.is_superadmin);
+  after_access jsonb := jsonb_build_object('role', new.role, 'is_admin', new.is_admin,
+    'is_it_admin', new.is_it_admin, 'is_superadmin', new.is_superadmin);
+begin
+  if before_access is distinct from after_access then
+    insert into public.admin_audit_events (actor_id, action, subject, before_values, after_values)
+    values (auth.uid(), 'member_access', new.id::text, before_access, after_access);
+  end if;
+  if old.is_blocked is distinct from new.is_blocked then
+    insert into public.admin_audit_events (actor_id, action, subject, before_values, after_values)
+    values (auth.uid(), 'member_block', new.id::text,
+      jsonb_build_object('is_blocked', old.is_blocked), jsonb_build_object('is_blocked', new.is_blocked));
+  end if;
+  return null;
+end $$;
+drop trigger if exists audit_member_access on public.profiles;
+create trigger audit_member_access
+after update of role, is_admin, is_it_admin, is_superadmin, is_blocked on public.profiles
+for each row execute function public.audit_member_access();
+
+create or replace function public.audit_role_configuration() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  event_action text;
+  event_subject text;
+  previous jsonb := '{}'::jsonb;
+  next_values jsonb := '{}'::jsonb;
+begin
+  if tg_table_name = 'role_labels' then
+    event_action := 'role_labels';
+    if tg_op <> 'INSERT' then previous := old.labels; end if;
+    if tg_op <> 'DELETE' then next_values := new.labels; end if;
+  else
+    event_action := 'role_permission';
+    if tg_op <> 'INSERT' then
+      previous := jsonb_build_object('role', old.role, 'permission', old.perm, 'enabled', true);
+      event_subject := old.role;
+    end if;
+    if tg_op <> 'DELETE' then
+      next_values := jsonb_build_object('role', new.role, 'permission', new.perm, 'enabled', true);
+      event_subject := new.role;
+    end if;
+    if tg_op = 'INSERT' then previous := next_values || '{"enabled":false}'; end if;
+    if tg_op = 'DELETE' then next_values := previous || '{"enabled":false}'; end if;
+  end if;
+  if previous is distinct from next_values then
+    insert into public.admin_audit_events (actor_id, action, subject, before_values, after_values)
+    values (auth.uid(), event_action, event_subject, previous, next_values);
+  end if;
+  return null;
+end $$;
+drop trigger if exists audit_role_permission on public.role_permissions;
+create trigger audit_role_permission after insert or update or delete on public.role_permissions
+for each row execute function public.audit_role_configuration();
+drop trigger if exists audit_role_labels on public.role_labels;
+create trigger audit_role_labels after insert or update or delete on public.role_labels
+for each row execute function public.audit_role_configuration();
+
+create or replace function public.list_admin_audit(p_before bigint default null, p_action text default null)
+returns table (id text, happened_at timestamptz, actor_id uuid, actor_name text, action text,
+  subject text, subject_name text, before_values jsonb, after_values jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query
+    select e.id::text, e.happened_at, e.actor_id, actor.display_name, e.action,
+      e.subject, subject_profile.display_name, e.before_values, e.after_values
+    from public.admin_audit_events e
+    left join public.profiles actor on actor.id = e.actor_id
+    left join public.profiles subject_profile on subject_profile.id =
+      case when e.action in ('member_access','member_block') then e.subject::uuid end
+    where (p_before is null or e.id < p_before) and (p_action is null or e.action = p_action)
+    order by e.id desc limit 51;
+end $$;
+
 -- 표기집 저장(같은 언어·원어가 있으면 고침)과 삭제.
 drop function if exists public.save_glossary(text, text, text, text);
 create or replace function public.save_glossary(
@@ -1826,6 +1919,10 @@ revoke execute on function public.save_layout(jsonb) from public, anon;
 grant execute on function public.save_layout(jsonb) to authenticated;
 revoke execute on function public.save_role_labels(jsonb) from public, anon;
 grant execute on function public.save_role_labels(jsonb) to authenticated;
+revoke execute on function public.audit_member_access() from public, anon, authenticated, service_role;
+revoke execute on function public.audit_role_configuration() from public, anon, authenticated, service_role;
+revoke execute on function public.list_admin_audit(bigint, text) from public, anon, service_role;
+grant execute on function public.list_admin_audit(bigint, text) to authenticated;
 revoke execute on function public.restored_authors() from public, anon;
 grant execute on function public.restored_authors() to authenticated;
 revoke execute on function public.link_restored(uuid, uuid) from public, anon;

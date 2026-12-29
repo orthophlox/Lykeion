@@ -7,6 +7,7 @@
 //   work.js 작품 개요·표지 | sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
+import { adminAuditView } from "./admin-audit.js";
 import { refreshRoleNames } from "./admin-role-names.js";
 import { itAdminView } from "./it-admin.js";
 import { dashboardView } from "./dashboard.js";
@@ -85,6 +86,7 @@ function route() {
   if (name === "check") return checkView();
   if (name === "tag") return homeView(decode(first));
   if (name === "it-admin") return itAdminView();
+  if (name === "admin-audit") return adminAuditView();
   return name === "admin" ? adminView() : homeView();
 }
 

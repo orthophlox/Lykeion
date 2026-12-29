@@ -49,6 +49,42 @@ select save_role_labels('{}');
 do $$ begin assert (select labels from role_labels) = '{}'::jsonb; end $$;
 rollback;
 
+-- 감사 로그는 허용된 작업과 함께 저장하며 권한 없는 조회·직접 쓰기를 차단한다.
+begin;
+set local request.jwt.claim.sub = '';
+insert into profiles (id,display_name,role) values ('00000000-0000-0000-0000-00000000000b','감사 대상','pending');
+update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_role('00000000-0000-0000-0000-00000000000b','editor');
+select set_role('00000000-0000-0000-0000-00000000000b','editor');
+select set_blocked('00000000-0000-0000-0000-00000000000b',true);
+select set_permission('editor','glossary',true);
+select set_permission('editor','glossary',true);
+select save_role_labels('{"editor":"번역 위원"}');
+select save_role_labels('{"editor":"번역 위원"}');
+do $$
+declare last_id bigint;
+begin
+  assert (select count(*) from list_admin_audit() where actor_id = auth.uid()) = 4;
+  assert exists (select 1 from list_admin_audit(null,'member_access')
+    where subject_name = '감사 대상' and before_values->>'role' = 'pending' and after_values->>'role' = 'editor');
+  assert exists (select 1 from list_admin_audit(null,'member_block')
+    where before_values->>'is_blocked' = 'false' and after_values->>'is_blocked' = 'true');
+  assert exists (select 1 from list_admin_audit(null,'role_permission')
+    where before_values->>'enabled' = 'false' and after_values->>'enabled' = 'true');
+  assert exists (select 1 from list_admin_audit(null,'role_labels') where after_values->>'editor' = '번역 위원');
+  select max(id::bigint) into last_id from list_admin_audit();
+  assert not exists (select 1 from list_admin_audit(last_id) where id::bigint >= last_id);
+end $$;
+select pg_temp.must_fail('select * from admin_audit_events', 'permission denied');
+select pg_temp.must_fail('delete from admin_audit_events', 'permission denied');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail('select * from list_admin_audit()', 'admin_required');
+set local role anon;
+select pg_temp.must_fail('select * from list_admin_audit()', 'permission denied');
+rollback;
+
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
