@@ -1,6 +1,7 @@
 import { allRows, movedRef } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { downloadStructured } from "./export.js";
+import { openReaderDialog } from "./reader-dialog.js";
 import { selectPassageRange } from "./references.js";
 import { statusOf, who } from "./state.js";
 
@@ -21,7 +22,7 @@ function citation(work, rows) {
 }
 
 export function passageRangeButton(work, passages) {
-  const open = h("button", { type: "button" }, "구간 인용·내보내기");
+  const open = h("button", { type: "button", "aria-haspopup": "dialog" }, "구간 인용·내보내기");
   open.addEventListener("click", () => {
     const start = h("input", { value: passages[0]?.ref, required: true, autocomplete: "off" });
     const end = h("input", { value: passages.at(-1)?.ref, required: true, autocomplete: "off" });
@@ -32,7 +33,7 @@ export function passageRangeButton(work, passages) {
       h("button", { type: "submit", value: "csv" }, "CSV"),
       h("button", { type: "submit", value: "json" }, "JSON"),
     ];
-    const dialog = h("dialog", { "aria-label": "구간 인용·내보내기" });
+    const dialog = h("dialog", { class: "reader-dialog", "aria-label": "구간 인용·내보내기" });
     const form = h("form", {
       onsubmit: async (event) => {
         event.preventDefault();
@@ -74,9 +75,9 @@ export function passageRangeButton(work, passages) {
     h("div", { class: "toolbar" }, buttons, h("button", { type: "button", onclick: () => dialog.close() }, "닫기")),
     messages, result);
     dialog.append(form);
-    dialog.addEventListener("close", () => dialog.remove(), { once: true });
     open.after(dialog);
-    dialog.showModal();
+    openReaderDialog(dialog, open, start);
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
   });
   return open;
 }

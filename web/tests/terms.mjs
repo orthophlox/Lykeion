@@ -50,10 +50,9 @@ for (const { name, check } of checks) {
 
 
 const modules = Object.fromEntries(await Promise.all(
-  ["terms.js", "term-results.js", "dom.js", "search.js"].map(async name =>
+  ["terms.js", "term-results.js", "dom.js", "search-excerpt.js"].map(async name =>
     [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])
 ));
-modules["dictionary.js"] = "export const lookup = async () => [];";
 modules["data.js"] = `
 const works = [
   { slug: "a", title_ko: "시험 작품 갑", author_ko: "연구자 갑", lang: "grc" },

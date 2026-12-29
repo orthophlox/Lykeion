@@ -4,8 +4,10 @@ import { allRows, db, meterRows, movedRef } from "./data.js";
 import { visible } from "./layout.js";
 import { continuesRef, h, refLabel, rowLink, toast } from "./dom.js";
 import { downloadEpub } from "./export.js";
+import { openReadingPrefs } from "./prefs.js";
 import { findRow } from "./references.js";
 import { passageRangeButton } from "./passage-range.js";
+import { openReaderDialog } from "./reader-dialog.js";
 import { canEdit, state } from "./state.js";
 
 // 목차와 본문도 같은 번호 찾기 규칙을 쓴다.
@@ -26,7 +28,7 @@ export function permalink(slug, ref, top = false) {
   }, more && !top ? (continuesRef(ref) ? "·" : ref.includes("#") ? part : refLabel(ref)) : refLabel(ref));
 }
 
-function jumpForm(slug) {
+function jumpForm(slug, href, done = () => {}) {
   const input = h("input", { placeholder: "행·절 (예: 17a)", "aria-label": "행 또는 절 번호" });
   const submit = h("button", { type: "submit" }, "이동");
   const status = h("span", { class: "notes", role: "status", hidden: true });
@@ -47,7 +49,8 @@ function jumpForm(slug) {
         if (!form.isConnected) return;
         if (found) {
           status.hidden = true;
-          location.hash = rowLink(slug, found.ref);
+          done();
+          location.hash = href(found.ref);
         } else message("그 번호의 줄이 없습니다. 번호를 확인해 주세요.");
       } catch (error) {
         if (form.isConnected) message(`행·절을 찾지 못했습니다: ${error.message}`);
@@ -57,6 +60,36 @@ function jumpForm(slug) {
     },
   }, input, submit, status);
   return form;
+}
+
+export function readingTools(work, { list, toc, jump = true, href = ref => rowLink(work.slug, ref) }) {
+  const mainJump = jump ? jumpForm(work.slug, href) : null;
+  mainJump?.classList.add("reader-desktop-jump");
+  const mobileJump = jump && h("button", { type: "button", class: "reader-mobile", "aria-haspopup": "dialog",
+    onclick: () => openReaderDialog(dialog, mobileJump, dialog.querySelector("input")) }, "행·절 이동");
+  const dialog = jump && h("dialog", { class: "reader-dialog", "aria-label": "행·절 이동" },
+    h("h2", {}, "행·절 이동"),
+    jumpForm(work.slug, href, () => dialog.close()),
+    h("button", { type: "button", onclick: () => dialog.close() }, "닫기"));
+  const prefs = h("button", { type: "button", class: "reader-mobile", "aria-label": "본문 읽기 설정",
+    "aria-haspopup": "dialog", onclick: () => openReadingPrefs(prefs) }, "읽기 설정");
+  const key = `lyceum.reviewed-only.${work.slug}`;
+  let reviewed = false;
+  try { reviewed = localStorage.getItem(key) === "1"; } catch { /* 현재 화면에서는 적용할 수 있다. */ }
+  const filter = h("button", { type: "button", onclick: () => {
+    reviewed = !reviewed;
+    try { localStorage.setItem(key, reviewed ? "1" : "0"); } catch { /* 화면에만 적용한다. */ }
+    apply();
+  } }, "검토 완료만");
+  const announce = h("span", { class: "sr-only", role: "status" });
+  const apply = () => {
+    filter.setAttribute("aria-pressed", String(reviewed));
+    list.classList.toggle("reviewed-only", reviewed);
+    announce.textContent = reviewed ? "검토 완료 번역만 표시합니다." : "모든 번역을 표시합니다.";
+  };
+  apply();
+  return h("nav", { class: "toolbar reader-quick no-print", "aria-label": "본문 읽기 도구" },
+    mainJump, mobileJump, dialog, toc, prefs, filter, announce);
 }
 
 // 켜고 끄는 버튼. 편집 중인 글이 사라지지 않도록 다시 그리지 않고 클래스만 바꾼다.
@@ -104,7 +137,7 @@ async function nextEmpty(slug) {
   else location.hash = hash;
 }
 
-export function toolbar({ work, passages, list, meter }) {
+export function toolbar({ work, passages, list, meter, toc }) {
   const slug = work.slug;
   const epub = h("button", {
     type: "button",
@@ -120,7 +153,6 @@ export function toolbar({ work, passages, list, meter }) {
   }, "EPUB");
   // 순서와 표시 여부는 관리자가 정한다(layout.js의 ITEMS.tools와 이름이 같아야 한다).
   const tools = {
-    jump: () => jumpForm(slug),
     next: () => (!db || canEdit()) && h("button", { type: "button", onclick: () => nextEmpty(slug).catch((error) => alert(`찾지 못했습니다: ${error.message}`)) }, "다음 빈 줄"),
     meter: () => meter && toggle("meter", "운율", list),
     bulk: () => state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
@@ -130,14 +162,13 @@ export function toolbar({ work, passages, list, meter }) {
     epub: () => epub,
   };
   // 숨긴 버튼은 만들지 않으므로, 숨긴 토글(운율)은 꺼진 상태가 된다.
-  // 첫 줄은 이동과 다음 빈 줄, 둘째 줄은 나머지. 인쇄와 EPUB은 "인쇄" 단추 하나에 모은다.
+  // 바로가기는 첫 줄에, 편집·내보내기 등은 함께 접어 둘 수 있게 한다.
   const build = (ids) => ids.map((id) => tools[id]()).filter(Boolean);
   const shown = visible("tools");
-  const first = (id) => id === "jump" || id === "next";
-  const exported = (id) => id === "print" || id === "epub";
-  const files = build(shown.filter(exported));
-  return h("div", {},
-    h("div", { class: "toolbar" }, build(shown.filter(first))),
-    h("div", { class: "toolbar" }, build(shown.filter((id) => !first(id) && !exported(id))),
-      files.length > 0 && h("details", { class: "dropdown" }, h("summary", {}, "인쇄"), h("div", {}, files))));
+  const secondary = build(shown.filter(id => id !== "jump"));
+  return [
+    readingTools(work, { list, toc, jump: shown.includes("jump") }),
+    secondary.length > 0 && h("details", { class: "reader-secondary no-print", open: !matchMedia("(max-width:48rem)").matches },
+      h("summary", {}, "더 많은 본문 도구"), h("div", { class: "toolbar" }, secondary)),
+  ];
 }

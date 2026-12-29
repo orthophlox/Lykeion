@@ -8,18 +8,19 @@ import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
 import { canMark, starButton } from "./marks.js";
-import { orderedSections, tocBox } from "./sections.js";
+import { orderedSections, tocButton } from "./sections.js";
 import { paragraphLink } from "./reading-position.js";
 import { speakerName } from "./speakers.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
-import { state, statusOf, when, who } from "./state.js";
+import { state, statusBadge, when, who } from "./state.js";
 import { translationView } from "./translation.js";
 
 // at: 바로 갈 줄의 ref (고유 링크). 있으면 page 대신 그 줄이 있는 쪽을 연다.
 // ← → 키로 앞뒤 쪽. 글을 쓰거나 고르는 중, 단어 분석 창이 열려 있을 때는 아니다.
 window.addEventListener("keydown", (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.target.closest?.("input, textarea, select") || !document.querySelector("#lexicon").hidden) return;
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target.closest?.("input, textarea, select, button, a, summary, [role=button], [contenteditable]")
+    || document.querySelector("dialog[open]") || !document.querySelector("#lexicon").hidden) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") document.querySelector(`.pager a[data-key="${event.key}"]`)?.click();
 });
 
@@ -59,7 +60,9 @@ export async function workView(slug, page, at) {
     return mark ? speakerName(slug, mark) : "";
   };
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
-    const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
+    const selected = target?.ref === p.ref;
+    const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: selected ? "line target" : "line",
+      tabindex: selected ? "-1" : null });
     const columns = {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
@@ -78,8 +81,7 @@ export async function workView(slug, page, at) {
       h("a", { href: `#/work/${encodeURIComponent(work.slug)}` }, "작품 개요"), 
       /^https?:\/\//.test(work.source_url) ? [" (", h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본"), ")"] : ""),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
-    toolbar({ work, passages, list, meter }),
-    tocBox(slug, rows, sections),
+    toolbar({ work, passages, list, meter, toc: tocButton(slug, rows, sections) }),
     pager(),
     h("p", { class: "notes no-print" }, "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다."),
     list,
@@ -95,7 +97,7 @@ export async function recentView() {
       const { work, ref } = r.passage;
       return h("li", {},
         h("a", { href: rowLink(work.slug, ref) }, `${work.title_ko} ${refLabel(ref)}`),
-        h("div", { class: "meta" }, h("span", { class: statusOf(r)[1] }, statusOf(r)[0]), h("span", {}, who(r)),
+        h("div", { class: "meta" }, statusBadge(r), h("span", {}, who(r)),
           h("time", {}, when(r.created_at))),
         r.comment && h("p", { class: "comment" }, r.comment),
         rollbackButton(r));

@@ -11,10 +11,11 @@ import { itAdminView } from "./it-admin.js";
 import { dashboardView } from "./dashboard.js";
 import { catalogView } from "./catalog-admin.js";
 import { checkView } from "./check.js";
-import { marksView } from "./marks.js";
+import { compareView } from "./compare.js";
+import { marksView, scheduleReadingPlace } from "./marks.js";
 import { mineView } from "./mine.js";
 import { meView } from "./me.js";
-import { renderAuth, setupAuth } from "./auth.js";
+import { renderAuth, restoreLoginLocation, setupAuth } from "./auth.js";
 import { setupMenus } from "./menu.js";
 import { flowView } from "./flow.js";
 import { inboxView, refreshInbox } from "./inbox.js";
@@ -34,6 +35,7 @@ import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
 import { accountStatusNotice, defaultPerms, state } from "./state.js";
 import { overviewView } from "./work.js";
+import { notebookView } from "./vocabulary.js";
 import { recentView, workView } from "./views.js";
 import OLD_SLUGS from "./old-slugs.json";
 
@@ -49,7 +51,7 @@ const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
 // 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
-  const [, name, first, second, third] = location.hash.split("/");
+  const [, name, first, second, third, fourth] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
   // 영어였던 옛 작품 주소는 새 주소로 바꾼다.
   if (WORK_PAGES.includes(name) && Object.hasOwn(OLD_SLUGS, decode(first))) {
@@ -69,12 +71,14 @@ function route() {
   if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));
-  if (name === "search") return searchView(decode(first), decode(second), decode(third));
+  if (name === "search") return searchView(decode(first), decode(second), decode(third), decode(fourth));
   if (name === "glossary") return glossaryView();
-  if (name === "review") return reviewView();
+  if (name === "review") return reviewView(decode(first), decode(second), decode(third));
   if (name === "recent") return recentView();
   if (name === "layout") return layoutView();
   if (name === "marks") return marksView();
+  if (name === "vocabulary") return notebookView();
+  if (name === "compare") return compareView(decode(first), decode(second));
   if (name === "mine") return mineView();
   if (name === "me") return meView();
   if (name === "check") return checkView();
@@ -100,8 +104,11 @@ async function render() {
       if (target?.matches(".flow > section")) {
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: "start" });
-      } else if (target) target.scrollIntoView({ block: "center" });
-      else window.scrollTo(0, 0);
+      } else if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center" });
+      } else window.scrollTo(0, 0);
+      if (app.querySelector(".rows[data-slug], .flow[data-slug]")) scheduleReadingPlace();
     }
   } catch (error) {
     const [, name, slug] = location.hash.split("/");
@@ -176,20 +183,23 @@ setupPrefs(document.querySelector("#prefs-button"), setupTheme());
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });
 
 if (db) {
-  db.auth.onAuthStateChange((_event, session) => {
+  db.auth.onAuthStateChange((event, session) => {
     const next = session?.user ?? null;
     const changed = next?.id !== state.user?.id;
     state.user = next;
+    if (next && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) restoreLoginLocation();
     renderAuth();
     if (changed) {
       applyStatus({ role: "pending", admin: false, blocked: false });
       banner(null);
     }
     // 콜백 안에서 바로 호출하면 supabase-js가 교착될 수 있어 미룬다.
-    if (changed && state.user) setTimeout(async () => {
+    if (changed && next) setTimeout(async () => {
       try {
+        if (next.id !== state.user?.id) return;
         await ensureProfile();
         const status = await myStatus(); // 화면 표시용. 권한은 DB가 다시 검사한다.
+        if (next.id !== state.user?.id) return;
         applyStatus(status);
         renderAuth();
         banner(accountStatusNotice(state));

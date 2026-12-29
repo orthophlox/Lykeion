@@ -15,12 +15,38 @@ export function readDraft(passageId, owner = state.user?.id) {
 }
 
 export function writeDraft(passageId, draft, owner = state.user?.id) {
-  if (!owner) return;
+  if (!owner) return false;
   try {
     localStorage.setItem(key(passageId, owner), JSON.stringify(draft));
+    return true;
   } catch {
     // 저장 공간이 없으면 임시 보관만 건너뛴다.
+    return false;
   }
+}
+
+const bulkKey = (slug, firstRef, owner) => `lyceum.bulk-draft.${owner}.${slug}.${firstRef}`;
+
+export function readBulkDraft(slug, firstRef, owner) {
+  if (!slug || !firstRef || !owner) return null;
+  try {
+    const draft = JSON.parse(localStorage.getItem(bulkKey(slug, firstRef, owner)));
+    if (typeof draft?.first === "string" && Array.isArray(draft.rows)) return draft;
+  } catch { /* 읽을 수 없는 임시 저장은 건너뛴다. */ }
+  return null;
+}
+
+export function writeBulkDraft(slug, firstRef, owner, draft, previous = null) {
+  if (!slug || !firstRef || !owner) return false;
+  const storageKey = bulkKey(slug, firstRef, owner);
+  try {
+    // 저장 응답이나 닫기 동작이 다른 탭의 새 입력을 덮거나 지우지 않는다.
+    if (previous && previous !== localStorage.getItem(storageKey)) return false;
+    if (!draft) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey, JSON.stringify(draft));
+    return true;
+  } catch { /* 입력은 현재 편집 화면에 남는다. */ }
+  return false;
 }
 
 // 저장 중 계정이 바뀌거나 다른 탭에서 글을 수정해도 다른 임시 글은 지우지 않는다.

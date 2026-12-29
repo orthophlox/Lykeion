@@ -3,7 +3,8 @@
 import { headwords, listGlossary } from "./data.js";
 import { h } from "./dom.js";
 import { dictionaries, usages } from "./lexicon.js";
-import { fold } from "./search.js";
+import { fold } from "./search-excerpt.js";
+import { saveWordForm } from "./vocabulary.js";
 
 const key = (text) => fold(text).replace(/\s/g, "");
 
@@ -31,6 +32,7 @@ export async function lookup(query) {
   return out.concat(found.map(([lemma, { forms, entries }]) => h("section", { class: "headword" },
     h("h2", { lang }, lemma),
     forms.length > 0 && h("p", { class: "notes" }, `${query}: ${forms.slice(0, 6).join(" / ")}`),
+    saveWordForm({ lang, lemma, entries }),
     usages(lang, lemma),
     entries.length ? dictionaries(lang, entries, false) : h("p", {}, "연결된 사전 항목이 없습니다."))));
 }

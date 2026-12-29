@@ -4,7 +4,8 @@ import { h, refLabel, rowLink } from "./dom.js";
 import { KINDS } from "./comments.js";
 import { state, when } from "./state.js";
 
-const LABELS = { revision: "수정", ...KINDS, adopted: "번역안 채택", resource: "읽을거리 댓글" };
+const LABELS = { revision: "수정", ...KINDS, adopted: "번역안 채택", resource: "읽을거리 댓글",
+  subscription_revision: "구독 작품 번역", subscription_review: "구독 작품 검토" };
 const key = (id) => `lyceum.seen.${id}`;
 const seen = (id) => Date.parse(localStorage.getItem(key(id)) ?? "") || 0;
 const newer = (event, since) => Date.parse(event.at) > since;
@@ -67,7 +68,7 @@ export async function inboxView() {
     }
     status.textContent = `최근 알림 ${items.length}건 중 ${count}건 표시`;
     empty.hidden = count > 0;
-    empty.textContent = items.length ? "조건에 맞는 알림이 없습니다." : "아직 알림이 없습니다. 고치거나 글을 남긴 줄에 다른 사람이 손대면 여기에 보입니다.";
+    empty.textContent = items.length ? "조건에 맞는 알림이 없습니다." : "아직 알림이 없습니다. 참여한 줄과 구독 작품의 소식이 여기에 보입니다.";
     reset.disabled = !query.value && !kind.value;
   }
   query.addEventListener("input", filter);
