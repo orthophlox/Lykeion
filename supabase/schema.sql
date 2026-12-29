@@ -247,6 +247,17 @@ grant select, insert on public.layout to service_role;
 drop policy if exists public_read on public.layout;
 create policy public_read on public.layout for select using (true);
 
+-- 역할 표시 이름은 공개 설정이며 권한을 판단하는 역할 코드와 별도로 저장한다.
+create table if not exists public.role_labels (
+  id boolean primary key default true check (id),
+  labels jsonb not null check (jsonb_typeof(labels) = 'object' and length(labels::text) <= 600)
+);
+alter table public.role_labels enable row level security;
+revoke all on public.role_labels from public, anon, authenticated;
+grant select on public.role_labels to anon, authenticated;
+drop policy if exists public_read on public.role_labels;
+create policy public_read on public.role_labels for select to anon, authenticated using (true);
+
 -- 작품 목차: "이 줄부터 이 제목". 누구나 읽고 검토자·관리자가 고친다.
 create table if not exists public.sections (
   id bigint generated always as identity primary key,
@@ -958,6 +969,32 @@ begin
   end if;
   insert into public.layout (config) values (p_config)
   on conflict (id) do update set config = excluded.config, updated_at = now();
+end $$;
+
+create or replace function public.save_role_labels(p_labels jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare clean_labels jsonb;
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if p_labels is null or jsonb_typeof(p_labels) <> 'object' or length(p_labels::text) > 600 then
+    raise exception 'bad_role_labels';
+  end if;
+  if exists (select 1 from jsonb_each(p_labels) as item(key, value)
+    where key not in ('pending','editor','reviewer','admin','it_admin','superadmin')
+      or jsonb_typeof(value) <> 'string'
+      or length(btrim(value #>> '{}')) not between 1 and 30
+      or (value #>> '{}') ~ U&'[[:cntrl:]\00AD\061C\200B-\200F\2028-\202E\2060-\206F\FEFF]') then
+    raise exception 'bad_role_labels';
+  end if;
+  select jsonb_object_agg(key, btrim(value)) into clean_labels from jsonb_each_text(p_labels);
+  clean_labels := coalesce(clean_labels, '{}'::jsonb);
+  if exists (select 1 from jsonb_each_text(
+    '{"pending":"승인 대기","editor":"기여자","reviewer":"검토자","admin":"관리자","it_admin":"IT 관리자","superadmin":"수퍼어드민"}'::jsonb || clean_labels)
+    group by lower(value) having count(*) > 1) then
+    raise exception 'duplicate_role_labels';
+  end if;
+  insert into public.role_labels (labels) values (clean_labels)
+  on conflict (id) do update set labels = excluded.labels;
 end $$;
 
 -- 표기집 저장(같은 언어·원어가 있으면 고침)과 삭제.
@@ -1787,6 +1824,8 @@ revoke execute on function public.delete_glossary(bigint) from public, anon;
 grant execute on function public.delete_glossary(bigint) to authenticated;
 revoke execute on function public.save_layout(jsonb) from public, anon;
 grant execute on function public.save_layout(jsonb) to authenticated;
+revoke execute on function public.save_role_labels(jsonb) from public, anon;
+grant execute on function public.save_role_labels(jsonb) to authenticated;
 revoke execute on function public.restored_authors() from public, anon;
 grant execute on function public.restored_authors() to authenticated;
 revoke execute on function public.link_restored(uuid, uuid) from public, anon;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { filterMembers, memberGroup } from "../src/admin-members.js";
-import { accountRoleLabel, accountStatusNotice } from "../src/state.js";
+import { accountRoleLabel, accountStatusNotice, can, DEFAULT_ROLE_NAMES, normalizeRoleNames, state } from "../src/state.js";
 
 const members = [
   { id: "user-1", display_name: "연구자 김", email: "Kim@Example.test", role: "pending" },
@@ -66,4 +66,21 @@ test("account notice does not confuse IT-only access with editorial approval", (
     { role: "editor" },
   ]) assert.equal(accountStatusNotice(account), null);
   assert.equal(accountStatusNotice({ role: "pending", blocked: true, itAdmin: true }), "이 계정은 수정이 제한되어 있습니다.");
+});
+test("role names are display settings and preserve the underlying authorization", () => {
+  const before = { roleNames: state.roleNames, role: state.role, perms: state.perms };
+  try {
+    Object.assign(state, { role: "editor", perms: ["edit"], roleNames: normalizeRoleNames({
+      editor: " 번역 위원 ", superadmin: "\u202eA", admin: " ".repeat(31), unexpected: "unknown",
+    }) });
+    assert.equal(accountRoleLabel(state), "번역 위원");
+    assert.equal(accountRoleLabel({ role: "editor", itAdmin: true }), "IT 관리자 · 번역 위원");
+    assert.equal(accountRoleLabel({ superadmin: true }), DEFAULT_ROLE_NAMES.superadmin);
+    assert.equal(state.role, "editor");
+    assert.equal(can("edit"), true);
+    assert.equal(can("review"), false);
+    assert.equal(Object.hasOwn(state.roleNames, "unexpected"), false);
+  } finally {
+    Object.assign(state, before);
+  }
 });

@@ -1,7 +1,19 @@
 // 화면들이 함께 쓰는 상태. 권한 판단에는 쓰지 않는다(권한은 DB가 검사한다).
 import { h } from "./dom.js";
 
+export const DEFAULT_ROLE_NAMES = Object.freeze({
+  pending: "승인 대기", editor: "기여자", reviewer: "검토자", admin: "관리자", it_admin: "IT 관리자", superadmin: "수퍼어드민",
+});
+export const roleName = (role) => Object.hasOwn(state.roleNames, role) ? state.roleNames[role] : "역할 정보 없음";
+export function normalizeRoleNames(values) {
+  return Object.fromEntries(Object.entries(DEFAULT_ROLE_NAMES).map(([key, fallback]) => {
+    const label = typeof values?.[key] === "string" ? values[key].trim() : "";
+    return [key, label && [...label].length <= 30 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(label) ? label : fallback];
+  }));
+}
+
 export const state = {
+  roleNames: DEFAULT_ROLE_NAMES,
   user: null,     // 로그인한 사용자
   superadmin: false,
   itAdmin: false,
@@ -21,22 +33,22 @@ export const state = {
 export const displayName = () => state.name ?? state.user?.user_metadata.full_name ?? state.user?.user_metadata.name ?? state.user?.email;
 
 // 계정의 화면 표시용 역할. IT 운영 권한은 기여자·검토자 역할과 독립적이다.
-const EDITORIAL_ROLES = { pending: "승인 대기 (읽기)", editor: "기여자", reviewer: "검토자" };
 export function accountRoleLabel({ blocked, superadmin, admin, itAdmin, role }) {
   if (blocked) return "수정 제한";
-  if (superadmin) return "수퍼어드민";
-  if (admin) return itAdmin ? "관리자 · IT 관리자" : "관리자";
+  if (superadmin) return roleName("superadmin");
+  if (admin) return itAdmin ? `${roleName("admin")} · ${roleName("it_admin")}` : roleName("admin");
   if (itAdmin) {
-    return ["editor", "reviewer"].includes(role) ? `IT 관리자 · ${EDITORIAL_ROLES[role]}` : "IT 관리자";
+    return ["editor", "reviewer"].includes(role) ? `${roleName("it_admin")} · ${roleName(role)}` : roleName("it_admin");
   }
-  return EDITORIAL_ROLES[role] ?? "역할 정보 없음";
+  if (role === "pending") return `${roleName(role)} (읽기)`;
+  return ["editor", "reviewer"].includes(role) ? roleName(role) : "역할 정보 없음";
 }
 
 // 승인 대기는 번역 기여에 관한 상태다. IT 관리자의 운영 권한과 혼동하지 않는다.
 export function accountStatusNotice({ blocked, superadmin, admin, itAdmin, role }) {
   if (blocked) return "이 계정은 수정이 제한되어 있습니다.";
   if (superadmin || admin || role !== "pending") return null;
-  if (itAdmin) return "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.";
+  if (itAdmin) return `${roleName("it_admin")} 계정입니다. 번역 기여는 별도의 승인이 필요합니다.`;
   return "승인 대기 중입니다. 지금은 원문과 번역을 읽을 수 있습니다. 관리자가 승인하면 번역을 수정하고 주석을 남길 수 있습니다.";
 }
 

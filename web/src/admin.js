@@ -2,9 +2,10 @@
 import { getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setItAdmin, setSuperadmin, setRole, unblock } from "./data.js";
 import { restoredLinks, workRequests } from "./admin-extra.js";
 import { memberDirectory } from "./admin-members.js";
+import { roleNamesForm } from "./admin-role-names.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
-import { state, when } from "./state.js";
+import { roleName, state, when } from "./state.js";
 
 // 미리보기로 건수를 확인받은 뒤 차단 + 롤백한다.
 async function rollback(author) {
@@ -29,8 +30,6 @@ export function rollbackButton(rev) {
     && h("button", { class: "danger", onclick: () => rollback(rev.author) }, "차단 + 전체 롤백");
 }
 
-const ROLE_NAMES = { pending: "승인 대기", editor: "기여자", reviewer: "검토자" };
-
 async function change(action) {
   try {
     await action();
@@ -44,13 +43,13 @@ function memberRow(m) {
   const roleButton = (role, label) => h("button", { onclick: () => change(() => setRole(m.id, role)) }, label);
   const self = m.id === state.user?.id;
   const grant = (admin, label, question) => h("button", { onclick: () => confirm(question) && change(() => setAdmin(m.id, admin)) }, label);
-  const actions = m.is_admin ? [h("span", { class: "badge" }, "관리자"),
+  const actions = m.is_admin ? [h("span", { class: "badge" }, roleName("admin")),
       state.superadmin && !m.is_superadmin && !self && grant(false, "관리자 해제", `${m.display_name} 님의 관리자 권한을 거둘까요?`)]
     : m.is_blocked ? [h("button", { onclick: () => change(() => unblock(m.id)) }, "차단 해제")]
     : [
-        m.role === "pending" && roleButton("editor", "기여자로 승인"),
-        m.role !== "reviewer" && roleButton("reviewer", "검토자로"),
-        m.role === "reviewer" && roleButton("editor", "기여자로"),
+        m.role === "pending" && roleButton("editor", `승인 · ${roleName("editor")}`),
+        m.role !== "reviewer" && roleButton("reviewer", `지정 · ${roleName("reviewer")}`),
+        m.role === "reviewer" && roleButton("editor", `지정 · ${roleName("editor")}`),
         m.role !== "pending" && roleButton("pending", "승인 취소"),
         state.superadmin && grant(true, "관리자로 지정", `${m.display_name} (${m.email ?? m.id}) 님을 관리자로 지정할까요?\n` +
           "관리자는 회원 승인·차단, 역할 지정, 작품 관리를 모두 할 수 있습니다."),
@@ -61,7 +60,7 @@ function memberRow(m) {
     h("button", { onclick: () => confirm("수퍼어드민 권한을 변경할까요?") && change(() => setSuperadmin(m.id, !m.is_superadmin)) }, m.is_superadmin ? "수퍼어드민 해제" : "수퍼어드민 지정"),
   ] : [];
   return h("li", {},
-    h("div", {}, h("strong", {}, m.display_name), m.is_superadmin && h("span", { class: "badge" }, "수퍼어드민"), m.is_it_admin && !m.is_superadmin && h("span", { class: "badge" }, "IT 관리자"), ` ${m.email ?? ""}`),
+    h("div", {}, h("strong", {}, m.display_name), m.is_superadmin && h("span", { class: "badge" }, roleName("superadmin")), m.is_it_admin && !m.is_superadmin && h("span", { class: "badge" }, roleName("it_admin")), ` ${m.email ?? ""}`),
     h("small", {}, `${m.id} · 수정 ${m.edits}건 · 검토 통과 ${m.passed ?? 0}줄`),
     h("div", { class: "meta" }, actions, operations));
 }
@@ -81,7 +80,7 @@ function permissionTable(granted) {
   if (!granted) return null;
   const has = new Set(granted.map((g) => `${g.role}:${g.perm}`));
   const box = (role, perm) => {
-    const input = h("input", { type: "checkbox", "aria-label": `${ROLE_NAMES[role]} ${PERMS[perm]}`,
+    const input = h("input", { type: "checkbox", "aria-label": `${roleName(role)} ${PERMS[perm]}`,
       onchange: async () => {
         input.disabled = true;
         try {
@@ -100,7 +99,7 @@ function permissionTable(granted) {
     h("p", {}, "누르면 바로 저장되고, 이용자가 새로고침하면 화면에 반영됩니다. 승인 대기는 읽기만 합니다. 회원·작품 관리와 차단·롤백은 관리자만 합니다."),
     h("div", { class: "perms-scroll", role: "region", "aria-label": "역할별 권한표", tabindex: "0" },
       h("table", { class: "perms" },
-        h("thead", {}, h("tr", {}, ["할 수 있는 일", "기여자", "검토자", "관리자"].map((t) => h("th", { scope: "col" }, t)))),
+        h("thead", {}, h("tr", {}, ["할 수 있는 일", ...["editor", "reviewer", "admin"].map(roleName)].map((t) => h("th", { scope: "col" }, t)))),
         h("tbody", {}, Object.entries(PERMS).map(([perm, label]) =>
           h("tr", {}, h("th", { scope: "row" }, label), box("editor", perm), box("reviewer", perm), always()))))));
 }
@@ -139,6 +138,7 @@ export async function adminView() {
   return [h("h1", {}, "관리"),
     h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
     reported,
+    roleNamesForm(),
     permissionTable(granted),
     promotionForm(after),
     memberDirectory(members, memberRow),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const modules = Object.fromEntries(await Promise.all(["admin-members.js", "dom.js"].map(async (name) =>
+const modules = Object.fromEntries(await Promise.all(["admin-members.js", "dom.js", "state.js"].map(async (name) =>
   [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])));
 const browser = await chromium.launch();
 try {

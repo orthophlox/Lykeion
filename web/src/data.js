@@ -364,6 +364,13 @@ export async function saveLayout(config) {
   check(await db.rpc("save_layout", { p_config: config }));
 }
 
+export async function loadRoleNames() {
+  if (!db) return {};
+  const { data } = check(await db.from("role_labels").select("labels").maybeSingle());
+  return data?.labels ?? {};
+}
+export const saveRoleNames = (labels) => rpc("save_role_labels", { p_labels: labels });
+
 // 목차 (sections.js). DB에 아직 없으면 저장소의 기본 목차를 쓴다.
 export async function listSections(slug) {
   const file = () => json(`data/sections/${encodeURIComponent(slug)}.json`, []);
