@@ -436,9 +436,10 @@ async function roleNamesSmoke(browser, base) {
   await page.getByText("역할 표시 이름을 저장했습니다.").waitFor();
   assert.equal(labels.admin, "편집실");
   await page.goto(`${base}#/me`);
-  await page.getByText("편집실", { exact: true }).waitFor();
+  const accountRole = page.locator(".account dd").filter({ hasText: /^편집실$/ });
+  await accountRole.waitFor();
   await page.reload();
-  await page.getByText("편집실", { exact: true }).waitFor();
+  await accountRole.waitFor();
   await page.goto(`${base}#/admin`);
   await page.getByRole("button", { name: "역할 이름 기본값으로" }).click();
   await page.getByText("역할 표시 이름을 저장했습니다.").waitFor();
