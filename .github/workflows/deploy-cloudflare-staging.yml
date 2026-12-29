@@ -68,7 +68,13 @@ jobs:
         run: |
           : "${AWS_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID in the cloudflare-staging environment}"
           : "${AWS_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY in the cloudflare-staging environment}"
+          export AWS_CONFIG_FILE="$RUNNER_TEMP/lykeion-r2.awsconfig"
+          # Use the standard S3 transfer client and keep the bucket in the URL path.
+          aws configure set default.s3.preferred_transfer_client classic
+          aws configure set default.s3.addressing_style path
           export AWS_ENDPOINT_URL_S3="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws --region auto s3api list-objects-v2 --bucket lykeion-public-staging \
+            --prefix "$RELEASE_PREFIX/data/" --max-keys 1 --no-paginate > /dev/null
           target="s3://lykeion-public-staging/$RELEASE_PREFIX/data/"
           downloaded="$(mktemp -d)"
           aws --region auto s3 cp dist/data/ "$target" --recursive --only-show-errors
