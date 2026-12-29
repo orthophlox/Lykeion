@@ -1,6 +1,7 @@
 // 읽기 설정 팝업: 보기 방식(줄(행) 단위·문단 단위), 글꼴, 줄 간격, 화면색. 선택은 이 브라우저에만 저장한다.
 // 실제 모양은 style.css의 data-font, data-leading 규칙이 정한다.
 import { h, rowLink } from "./dom.js";
+import { openReaderDialog } from "./reader-dialog.js";
 import { paragraphLink, readingReference } from "./reading-position.js";
 
 // [저장하는 값, 화면에 보이는 이름]. 첫 항목이 아니라 DEFAULT가 기본값이다.
@@ -15,6 +16,11 @@ const read = (name) => {
   return CHOICES[name].options.some(([value]) => value === saved) ? saved : CHOICES[name].default;
 };
 const apply = (name, value) => { document.documentElement.dataset[name] = value; };
+let open;
+
+export function openReadingPrefs(trigger) {
+  open?.(trigger);
+}
 
 // 지금 보는 작품의 보기 방식 고르기. 작품 화면이 아니면 비워 둔다.
 function viewChoice(dialog) {
@@ -58,10 +64,11 @@ export function setupPrefs(button, ...extra) {
   // 팝업 바깥(어두운 배경)을 누르면 닫는다.
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   document.body.append(dialog);
-  button.addEventListener("click", () => {
+  open = (trigger) => {
     const choices = viewChoice(dialog);
     view.replaceChildren(...choices);
     view.hidden = choices.length === 0;
-    dialog.showModal();
-  });
+    openReaderDialog(dialog, trigger, dialog.querySelector("[aria-pressed='true'], input:checked"));
+  };
+  button.addEventListener("click", () => openReadingPrefs(button));
 }

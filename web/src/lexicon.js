@@ -2,6 +2,7 @@
 import { allRows, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { grammarLinks } from "./grammar.js";
+import { saveWordForm } from "./vocabulary.js";
 
 // lexicon.py의 GREEK_WORD / LATIN_WORD와 같은 규칙.
 const PATTERNS = {
@@ -18,22 +19,31 @@ export function originalText(passage, work) {
   // split의 홀수 번째 조각이 단어다. 단락 안 순번으로 문맥 분석을 찾는다.
   return h("p", { class: "original", lang: work.lang }, parts.map((part, i) => {
     if (!(i % 2)) return part;
-    const open = () => lookup(work, part, passage.ref, (i - 1) / 2);
+    const open = (event) => lookup(work, part, passage.ref, (i - 1) / 2, event.currentTarget);
     return h("span", {
-      class: "w", role: "button", tabindex: 0, onclick: open,
-      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
+      class: "w", role: "button", tabindex: 0, "aria-controls": "lexicon", "aria-expanded": "false", onclick: open,
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } },
     }, part);
   }));
 }
 
 const panel = document.querySelector("#lexicon");
 let ticket = 0;
+let activeWord = null;
 
-export function closeLexicon() {
+export function closeLexicon(restoreFocus = false) {
   ticket++;
   panel.hidden = true;
+  activeWord?.setAttribute("aria-expanded", "false");
+  if (restoreFocus && activeWord?.isConnected) activeWord.focus({ preventScroll: true });
+  activeWord = null;
 }
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLexicon(); });
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.defaultPrevented && !panel.hidden && !document.querySelector("dialog[open]")) {
+    event.preventDefault();
+    closeLexicon(true);
+  }
+});
 
 function external(label, href) {
   return h("a", { href, target: "_blank", rel: "noopener noreferrer" }, label);
@@ -104,7 +114,7 @@ export function usages(lang, lemma) {
       }
       body.replaceChildren(h("li", { class: "notes" }, `모두 ${found.total}곳` + (found.total > found.rows.length ? ` 중 ${found.rows.length}곳` : "")),
         ...found.rows.map(([slug, ref]) => h("li", {},
-          h("a", { href: rowLink(slug, ref), onclick: closeLexicon }, `${texts.get(slug).title} ${refLabel(ref)}`),
+          h("a", { href: rowLink(slug, ref), onclick: () => closeLexicon() }, `${texts.get(slug).title} ${refLabel(ref)}`),
           h("span", { lang }, ` ${texts.get(slug).rows.get(ref) ?? ""}`))));
     } catch (error) {
       loaded = false;
@@ -114,7 +124,7 @@ export function usages(lang, lemma) {
   return details;
 }
 
-function inContext(work, found) {
+function inContext(work, found, ref) {
   return h("section", { class: "context" },
     h("h3", {}, "이 문맥에서"),
     found.gloss && h("p", { class: "gloss" }, found.gloss, h("small", {}, " — AI 뜻풀이 (검토 전)")),
@@ -124,13 +134,15 @@ function inContext(work, found) {
       found.role && h("p", {}, `구문: ${found.role}`,
         found.head && [" (지배어 ", h("span", { lang: work.lang }, found.head), ")"]),
       badge(found),
+      saveWordForm({ lang: work.lang, lemma: found.lemma, meaning: found.gloss || found.ko || "",
+        slug: work.slug, ref, entries: found.entries }),
       grammarLinks(work.lang, found.parse),
       usages(work.lang, found.lemma),
       dictionaries(work.lang, found.entries, true),
     ]);
 }
 
-function allAnalyses(work, analyses, openFirst) {
+function allAnalyses(work, analyses, openFirst, ref) {
   const lemmas = new Map();
   for (const a of analyses) {
     if (!lemmas.has(a.lemma)) lemmas.set(a.lemma, { forms: [], entries: new Map() });
@@ -142,18 +154,25 @@ function allAnalyses(work, analyses, openFirst) {
     h("h3", { lang: work.lang }, lemma),
     h("ul", {}, group.forms.map((f) => h("li", {}, f.ko, h("small", { lang: "en" }, ` ${parseLine(f)}`)))),
     grammarLinks(work.lang, group.forms.map((f) => f.parse).join(" ")),
+    saveWordForm({ lang: work.lang, lemma, meaning: group.forms[0]?.ko,
+      slug: work.slug, ref, entries: [...group.entries.values()] }),
     openFirst && usages(work.lang, lemma),
     dictionaries(work.lang, [...group.entries.values()], openFirst && i === 0)));
 }
 
-async function lookup(work, word, ref, index) {
+async function lookup(work, word, ref, index, trigger) {
   const mine = ++ticket;
-  const content = h("div", {}, h("p", {}, "불러오는 중…"));
+  const content = h("div", { "aria-busy": "true" }, h("p", { role: "status" }, "불러오는 중…"));
+  const close = h("button", { type: "button", onclick: () => closeLexicon(true) }, "닫기");
+  activeWord?.setAttribute("aria-expanded", "false");
+  activeWord = trigger;
+  activeWord.setAttribute("aria-expanded", "true");
   panel.replaceChildren(
-    h("div", { class: "lex-head" }, h("h2", { lang: work.lang }, word), h("button", { onclick: closeLexicon }, "닫기")),
+    h("div", { class: "lex-head" }, h("h2", { lang: work.lang }, word), close),
     content);
   panel.hidden = false;
   panel.scrollTop = 0;
+  close.focus({ preventScroll: true });
   try {
     const [forms, context] = await Promise.all([wordForms(work.slug), wordContext(work.slug)]);
     if (mine !== ticket) return;
@@ -165,17 +184,19 @@ async function lookup(work, word, ref, index) {
       // 문맥 분석이 있으면 나머지 후보는 접어 둔다.
       others = found?.lemma
         ? h("details", { class: "others" }, h("summary", {}, `가능한 형태 분석 전체 (${analyses.length})`),
-            allAnalyses(work, analyses, false))
+            allAnalyses(work, analyses, false, ref))
         : [h("p", { class: "notes" }, "이 단어는 문맥 판별이 없어 가능한 분석을 모두 보여 줍니다."),
-            allAnalyses(work, analyses, true)];
+            allAnalyses(work, analyses, true, ref)];
     }
     content.replaceChildren(...[
-      found && inContext(work, found),
+      found && inContext(work, found, ref),
       others,
       !found && !analyses.length && h("p", {}, forms ? "분석 결과가 없습니다." : "낱말 분석 자료가 없습니다."),
       links(work, word, [...lemmas]),
     ].flat(Infinity).filter(Boolean));
   } catch (error) {
     if (mine === ticket) content.replaceChildren(h("p", { class: "error" }, error.message));
+  } finally {
+    content.setAttribute("aria-busy", "false");
   }
 }

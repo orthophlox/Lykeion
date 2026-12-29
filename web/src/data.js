@@ -12,6 +12,18 @@ export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 // revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
 const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at,hidden_at,author_name,reviewer_name," +
   "author:profiles!revisions_author_id_fkey(id,display_name),reviewer:profiles!revisions_reviewed_by_fkey(id,display_name)";
+let correctionStatusAvailable = true;
+
+// 새 스키마를 적용하기 전에도 기존 본문과 검색을 읽을 수 있다.
+async function withCorrectionStatus(read) {
+  const field = correctionStatusAvailable ? ",changes_requested_at" : "";
+  const result = await read(field);
+  if (field && result.error?.code === "42703") {
+    correctionStatusAvailable = false;
+    return read("");
+  }
+  return result;
+}
 
 function check({ data, error, count }) {
   if (error) throw new Error(error.message);
@@ -65,10 +77,10 @@ export async function loadWork(slug, page) {
     return { work: await named(work), passages, total: work.passages.length };
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
-  const { data, count } = check(await db.from("passages")
-    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
+  const { data, count } = check(await withCorrectionStatus((field) => db.from("passages")
+    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}${field}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
-    .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
+    .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1)));
   return { work: await named(work), passages: data, total: count };
 }
 
@@ -93,9 +105,9 @@ export async function allRows(slug, { textOnly = false, attribution = false } = 
     ? "body,is_ai,reviewed_at,author_name,author:profiles!revisions_author_id_fkey(display_name)"
     : "body,is_ai,reviewed_at";
   for (let from = 0; ; from += 500) {
-    const { data } = check(await db.from("passages")
-      .select(`ref,seq,text,speaker,rev:revisions!passages_current_fk(${revisionFields})`)
-      .eq("work_slug", slug).order("seq").range(from, from + 499));
+    const { data } = check(await withCorrectionStatus((field) => db.from("passages")
+      .select(`ref,seq,text,speaker,rev:revisions!passages_current_fk(${revisionFields}${field})`)
+      .eq("work_slug", slug).order("seq").range(from, from + 499)));
     rows.push(...data);
     if (data.length < 500) return { work, rows };
   }
@@ -126,25 +138,31 @@ export const mergeLine = (passage) => lineRpc("merge_line", { p_passage: passage
 export const lineEdits = (slug) => rpc("list_line_edits", { p_work: slug });
 
 // slugs: 찾을 작품. 없으면 전체. limit: 가져올 최대 줄 수.
-export async function searchTranslations(query, slugs = null, limit = 100) {
+export async function searchTranslations(query, slugs = null, limit = 100, { reviewedOnly = false } = {}) {
   if (!db) {
+    if (reviewedOnly) return []; // 공개 파일에는 검토가 끝난 번역이 없다.
     const found = [];
     for (const work of await listWorks()) {
       if (slugs && !slugs.includes(work.slug)) continue;
       const drafts = await json(`data/drafts/${encodeURIComponent(work.slug)}.json`, {});
       for (const [ref, d] of Object.entries(drafts)) {
-        if (d.text.includes(query)) found.push({ slug: work.slug, ref, text: d.text });
+        if (d.text.includes(query)) found.push({ slug: work.slug, ref, text: d.text,
+          rev: { is_ai: true, reviewed_at: null } });
       }
     }
     return found.slice(0, limit);
   }
   const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`; // LIKE의 특수 문자는 글자 그대로 찾는다
-  let request = db.from("passages")
-    .select("work_slug,ref,rev:revisions!passages_current_fk!inner(body)")
-    .ilike("rev.body", pattern);
-  if (slugs) request = request.in("work_slug", slugs);
-  const { data } = check(await request.order("work_slug").order("seq").limit(limit));
-  return data.map((r) => ({ slug: r.work_slug, ref: r.ref, text: r.rev.body }));
+  const { data } = check(await withCorrectionStatus((field) => {
+    let request = db.from("passages")
+      .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(body,is_ai,reviewed_at${field})`)
+      .ilike("rev.body", pattern);
+    if (slugs) request = request.in("work_slug", slugs);
+    if (reviewedOnly) request = request.not("rev.reviewed_at", "is", null);
+    return request.order("work_slug").order("seq").limit(limit);
+  }));
+  return data.map((r) => ({ slug: r.work_slug, ref: r.ref, text: r.rev.body,
+    rev: r.rev }));
 }
 
 // 작품별 진행: [{slug, total, translated, edited, reviewed, last_at, first_empty}] (검토 화면, 첫 화면)
@@ -167,16 +185,35 @@ export async function progress() {
 
 // 사람이 고쳤지만 아직 검토하지 않은 줄. DB에서 시간순으로 제한한 뒤 화면에 보인다.
 export const REVIEW_QUEUE_LIMIT = 100;
-export async function reviewQueue(slug = "") {
-  let query = db.from("passages")
-    .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${REV})`)
-    .eq("rev.is_ai", false).is("rev.reviewed_at", null);
-  if (slug) query = query.eq("work_slug", slug);
-  // current_revision_id는 to-one 외래키다. 시간순 정렬을 최상위 행에 적용한다.
-  // 101번째 행은 추가 대기가 있는지 확인하는 데만 사용한다.
-  return check(await query.order("rev(created_at)", { ascending: true })
-    .order("work_slug").order("seq").limit(REVIEW_QUEUE_LIMIT + 1)).data;
+export async function reviewQueue(slug = "", { excludeAuthor = null } = {}) {
+  const read = (supportsCorrections) => {
+    let query = db.from("passages")
+      .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${REV})`)
+      .eq("rev.is_ai", false).is("rev.reviewed_at", null).is("rev.hidden_at", null);
+    if (supportsCorrections) query = query.is("rev.changes_requested_at", null);
+    if (slug) query = query.eq("work_slug", slug);
+    if (excludeAuthor) query = query.or(`author_id.is.null,author_id.neq.${excludeAuthor}`, { referencedTable: "rev" });
+    // current_revision_id는 to-one 외래키다. 101번째 행은 추가 대기가 있는지 확인하는 데만 쓴다.
+    return query.order("rev(created_at)", { ascending: true }).order("work_slug").order("seq").limit(REVIEW_QUEUE_LIMIT + 1);
+  };
+  const result = await read(true);
+  return check(result.error?.code === "42703" ? await read(false) : result).data;
 }
+
+export async function reviewCandidate(slug, ref) {
+  return check(await db.from("passages")
+    .select(`ref,text,rev:revisions!passages_current_fk!inner(${REV},changes_requested_at,previous:revisions!revisions_parent_id_fkey(body,notes,hidden_at))`)
+    .eq("work_slug", slug).eq("ref", ref).is("rev.hidden_at", null).is("rev.previous.hidden_at", null).maybeSingle()).data;
+}
+
+export async function isWorkSubscribed(slug, userId) {
+  const { data } = check(await db.from("work_subscriptions").select("work_slug")
+    .eq("user_id", userId).eq("work_slug", slug).maybeSingle());
+  return Boolean(data);
+}
+
+export const setWorkSubscription = (slug, on) => rpc("set_work_subscription", { p_work: slug, p_subscribed: on });
+export const decideReviewQueue = (revision, correction) => rpc("decide_review_queue", { p_revision: revision, p_correction: correction });
 
 export async function listComments(passageId) {
   return check(await db.from("comments")
@@ -306,6 +343,13 @@ export async function save(passageId, baseId, { body, notes, comment }) {
   })).data;
 }
 
+export async function currentTranslation(passageId) {
+  const { data } = check(await db.from("passages")
+    .select("current_revision_id,rev:revisions!passages_current_fk(body)")
+    .eq("id", passageId).single());
+  return { id: data.current_revision_id, body: data.rev?.body ?? "" };
+}
+
 // 화면 배치 설정 (layout.js). DB가 없으면 이 브라우저의 값, 그것도 없으면 저장소의 백업을 쓴다.
 export async function loadLayout() {
   if (!db) {
@@ -339,14 +383,19 @@ const localMarks = () => {
 };
 export async function listMarks() {
   if (!db) return localMarks();
-  const { data } = check(await db.from("bookmarks")
-    .select("passage_id,memo,passage:passages(work_slug,ref)").order("created_at", { ascending: false }));
-  return data.map((m) => ({ id: m.passage_id, memo: m.memo, slug: m.passage.work_slug, ref: m.passage.ref }));
+  const read = (fields) => db.from("bookmarks").select(fields).order("created_at", { ascending: false });
+  const fields = "passage_id,memo,passage:passages!inner(work_slug,ref)";
+  const result = await read(`${fields},collection_id`);
+  const { data } = check(result.error?.code === "42703" ? await read(fields) : result);
+  return data.map((m) => ({ id: m.passage_id, memo: m.memo, slug: m.passage.work_slug,
+    ref: m.passage.ref, collection: String(m.collection_id ?? "") }));
 }
 export async function setMark({ slug, ref, id }, on, memo) {
   if (db) return rpc("set_bookmark", { p_passage: id, p_on: on, p_memo: memo });
-  const rest = localMarks().filter((m) => !(m.slug === slug && m.ref === ref));
-  localStorage.setItem("lyceum.marks", JSON.stringify(on ? [{ slug, ref, memo }, ...rest] : rest));
+  const marks = localMarks();
+  const same = (m) => m.slug === slug && m.ref === ref;
+  const rest = marks.filter((m) => !same(m));
+  localStorage.setItem("lyceum.marks", JSON.stringify(on ? [{ ...marks.find(same), slug, ref, memo }, ...rest] : rest));
 }
 
 export const myLines = () => rpc("my_lines");

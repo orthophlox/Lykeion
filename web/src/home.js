@@ -4,8 +4,8 @@ import { covers, db, listWorks, progress } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { overall } from "./overall.js";
-import { readPlace } from "./marks.js";
-import { fold } from "./search.js";
+import { readRecentPlaces } from "./marks.js";
+import { fold } from "./search-excerpt.js";
 import { canEdit } from "./state.js";
 import { coverControls, coverImage, percent, progressBar } from "./work.js";
 
@@ -38,18 +38,20 @@ export async function homeView(tag) {
   if (tag !== undefined) view.tag = tag;
   // 진행률을 못 읽어도(예: schema.sql을 다시 실행하기 전) 목록은 보여 준다.
   const soft = (promise, fallback) => promise.catch((error) => { console.warn(error.message); return fallback; });
-  const [works, done, art, place] = await Promise.all([listWorks(), soft(progress(), []), soft(covers(), new Map()), readPlace()]);
+  const [works, done, art, places] = await Promise.all([listWorks(), soft(progress(), []), soft(covers(), new Map()), readRecentPlaces()]);
   const of = new Map(done.map((p) => [p.slug, p]));
   const share = (w) => percent(of.get(w.slug)?.translated, of.get(w.slug)?.total);
 
   // 이어서 읽기: 읽던 자리. 번역할 곳: 읽던 작품, 진행 중인 작품, 아무 작품 순으로 첫 빈 줄.
-  const reading = place && works.find((w) => w.slug === place.slug);
+  const bySlug = new Map(works.map(w => [w.slug, w]));
+  const readingPlaces = places.filter(place => bySlug.has(place.slug));
+  const reading = bySlug.get(readingPlaces[0]?.slug);
   const empty = (w) => w && of.get(w.slug)?.first_empty;
   const todo = [reading, ...works.filter((w) => of.get(w.slug)?.translated), ...works].find(empty);
   const card = (title, w, ref) => h("a", { class: "card", href: rowLink(w.slug, ref) },
     h("small", {}, title), h("strong", {}, w.title_ko), h("span", {}, `${w.author_ko} · ${refLabel(ref)}`));
   const quick = [
-    reading && card("이어서 읽기", reading, place.ref),
+    ...readingPlaces.map((place, index) => card(index === 0 ? "이어서 읽기" : "최근 읽은 작품", bySlug.get(place.slug), place.ref)),
     todo && (!db || canEdit()) && card("번역할 곳", todo, empty(todo)),
   ].filter(Boolean);
 

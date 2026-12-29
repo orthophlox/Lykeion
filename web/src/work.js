@@ -1,8 +1,8 @@
 // 작품 개요: 표지, 설명, 전체 진행률, 기여자. 설명과 표지는 관리자가 고친다.
-import { contributors, db, listWorks, progress, saveWorkAbout, saveWorkCover, workInfo } from "./data.js";
+import { contributors, db, isWorkSubscribed, listWorks, progress, saveWorkAbout, saveWorkCover, setWorkSubscription, workInfo } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
-import { readPlace } from "./marks.js";
+import { readRecentPlaces } from "./marks.js";
 import { state, when } from "./state.js";
 
 const MAX_WIDTH = 360;
@@ -75,18 +75,55 @@ function aboutEditor(work, about) {
     }) }, "저장"));
 }
 
+function subscriptionControls(slug, userId, initial) {
+  if (!userId || state.user?.id !== userId) return null;
+  const button = h("button", { type: "button" });
+  const status = h("span", { role: "status", class: "notes" });
+  let subscribed = initial;
+
+  function paint() {
+    button.textContent = subscribed === null ? "구독 상태 다시 확인" : subscribed ? "작품 구독 취소" : "작품 구독";
+    if (subscribed !== null) button.setAttribute("aria-pressed", String(subscribed));
+  }
+  paint();
+  if (subscribed === null) status.textContent = "구독 상태를 불러오지 못했습니다.";
+  button.addEventListener("click", async () => {
+    if (button.disabled || state.user?.id !== userId) return;
+    button.disabled = true;
+    try {
+      if (subscribed === null) {
+        subscribed = await isWorkSubscribed(slug, userId);
+        status.textContent = "";
+      } else {
+        const next = !subscribed;
+        await setWorkSubscription(slug, next);
+        subscribed = next;
+        status.textContent = subscribed ? "새 번역과 검토 소식을 알림에서 봅니다." : "작품 구독을 취소했습니다.";
+      }
+      if (state.user?.id === userId) paint();
+    } catch (error) {
+      if (state.user?.id === userId) status.textContent = explain(error, "구독을 변경하지 못했습니다");
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return h("span", {}, button, " ", status);
+}
+
 export async function overviewView(slug) {
   const work = (await listWorks()).find((w) => w.slug === slug);
   if (!work) return [h("h1", {}, "작품 개요"), h("p", {}, "없는 작품입니다.")];
   // 개요나 기여자를 못 읽어도(schema.sql을 적용하기 전) 나머지는 보여 준다.
   const soft = (promise, fallback) => promise.catch((error) => { console.warn(error.message); return fallback; });
-  const [info, done, people] = await Promise.all([
-    soft(workInfo(slug), null), soft(progress(), []), soft(contributors(slug), [])]);
+  const userId = db ? state.user?.id : null;
+  const [info, done, people, subscribed, recent] = await Promise.all([
+    soft(workInfo(slug), null), soft(progress(), []), soft(contributors(slug), []),
+    userId ? soft(isWorkSubscribed(slug, userId), null) : null, readRecentPlaces()]);
   const row = done.find((p) => p.slug === slug);
   const cover = info?.cover ?? "";
   const about = info?.about ?? "";
   const id = encodeURIComponent(slug);
-  const place = readPlace();
+  const place = recent.find((item) => item.slug === slug);
   const link = (href, label) => h("a", { href }, label);
   const fact = (label, value) => value !== null && value !== undefined && [h("dt", {}, label), h("dd", {}, value)];
   const share = (part) => `${part} / ${row.total}줄 (${percent(part, row.total)}%)`;
@@ -103,7 +140,8 @@ export async function overviewView(slug) {
           link(`#/w/${id}`, "본문 읽기"),
           place?.slug === slug && link(rowLink(slug, place.ref), `이어서 읽기 ${refLabel(place.ref)}`),
           link(`#/read/${id}`, "문단 단위로 읽기"),
-          link(`#/reading/${id}`, "국역본·읽을거리")))),
+          link(`#/reading/${id}`, "국역본·읽을거리"),
+          subscriptionControls(slug, userId, subscribed)))),
     row && h("section", {}, h("h2", {}, "진행"),
       h("div", { class: "prog wide" }, progressBar(row), h("small", {}, `번역 ${percent(row.translated, row.total)}% · 검토 ${percent(row.reviewed, row.total)}%`)),
       h("dl", { class: "account" },

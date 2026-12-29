@@ -84,6 +84,7 @@ alter table public.revisions add column if not exists restored_from bigint refer
 --   AI 초벌(is_ai) / 수정됨 / 검토 완료(reviewed_at이 있음)
 alter table public.revisions add column if not exists reviewed_by uuid references public.profiles (id);
 alter table public.revisions add column if not exists reviewed_at timestamptz;
+alter table public.revisions add column if not exists changes_requested_at timestamptz;
 -- 역할: pending(승인 대기, 읽기만) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
 alter table public.profiles add column if not exists role text not null default 'pending'
   check (role in ('pending', 'editor', 'reviewer'));
@@ -276,13 +277,64 @@ grant all on public.bookmarks to service_role;
 drop policy if exists own_read on public.bookmarks;
 create policy own_read on public.bookmarks for select using (user_id = auth.uid());
 
--- 마지막 읽던 줄: 계정마다 하나이며 공개 백업에 넣지 않는다.
-create table if not exists public.reading_places (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  passage_id bigint not null references public.passages (id) on delete cascade,
-  read_at timestamptz not null
+create table if not exists public.bookmark_collections (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null check (length(name) between 1 and 80),
+  unique (user_id, name),
+  unique (user_id, id)
 );
+alter table public.bookmark_collections enable row level security;
+revoke all on public.bookmark_collections from public, anon, authenticated;
+grant select on public.bookmark_collections to authenticated;
+grant all on public.bookmark_collections to service_role;
+drop policy if exists own_read on public.bookmark_collections;
+create policy own_read on public.bookmark_collections for select to authenticated using (user_id = auth.uid());
+alter table public.bookmarks add column if not exists collection_id bigint;
+do $$ begin
+  alter table public.bookmarks add constraint bookmarks_own_collection foreign key (user_id, collection_id)
+    references public.bookmark_collections (user_id, id) on delete set null (collection_id);
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.vocabulary_items (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  lang text not null check (lang in ('grc', 'lat')),
+  lemma text not null check (length(lemma) between 1 and 200),
+  meaning text not null check (length(meaning) <= 1000),
+  passage_id bigint references public.passages (id) on delete set null,
+  added_at timestamptz not null default now(),
+  primary key (user_id, lang, lemma)
+);
+create index if not exists vocabulary_items_passage on public.vocabulary_items (passage_id);
+alter table public.vocabulary_items enable row level security;
+revoke all on public.vocabulary_items from public, anon, authenticated;
+grant select on public.vocabulary_items to authenticated;
+grant all on public.vocabulary_items to service_role;
+drop policy if exists own_read on public.vocabulary_items;
+create policy own_read on public.vocabulary_items for select to authenticated using (user_id = auth.uid());
+
+-- 작품별 마지막 읽던 줄은 공개 백업에 넣지 않는다.
+create table if not exists public.reading_places (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  work_slug text not null references public.works (slug) on delete cascade,
+  passage_id bigint not null references public.passages (id) on delete cascade,
+  read_at timestamptz not null,
+  primary key (user_id, work_slug)
+);
+-- 계정별 한 자리만 있던 버전의 기존 자료를 그대로 옮긴다.
+alter table public.reading_places add column if not exists work_slug text references public.works (slug) on delete cascade;
+update public.reading_places r set work_slug = p.work_slug
+  from public.passages p where p.id = r.passage_id and r.work_slug is null;
+alter table public.reading_places alter column work_slug set not null;
+do $$ begin
+  if exists (select 1 from pg_constraint where conrelid = 'public.reading_places'::regclass
+    and contype = 'p' and cardinality(conkey) = 1) then
+    alter table public.reading_places drop constraint reading_places_pkey;
+    alter table public.reading_places add primary key (user_id, work_slug);
+  end if;
+end $$;
 create index if not exists reading_places_passage on public.reading_places (passage_id);
+create index if not exists reading_places_recent on public.reading_places (user_id, read_at desc);
 alter table public.reading_places enable row level security;
 revoke all on public.reading_places from public, anon, authenticated;
 grant select on public.reading_places to authenticated;
@@ -666,6 +718,7 @@ begin
   end if;
   update public.profiles set display_name = '탈퇴한 사용자', role = 'pending', is_admin = false, is_it_admin = false, is_superadmin = false, auto_promote = false where id = uid;
   delete from public.bookmarks where user_id = uid;
+  delete from public.work_subscriptions where user_id = uid;
   -- 이력에 따로 적어 둔 옛 이름도 지운다.
   update public.revisions set author_name = null where author_id = uid;
   update public.revisions set reviewer_name = null where reviewed_by = uid;
@@ -820,9 +873,41 @@ begin
   if p_reviewed and author = uid and not public.is_admin() then raise exception 'own_revision'; end if;
   update public.revisions
      set reviewed_by = case when p_reviewed then uid end,
-         reviewed_at = case when p_reviewed then now() end
+         reviewed_at = case when p_reviewed then now() end,
+         changes_requested_at = case when p_reviewed then null else changes_requested_at end
    where id = p_revision;
   if p_reviewed then perform public.auto_promote(author); end if;
+end $$;
+
+-- 대기열에서는 현재의 미검토 사람 번역판 한 건만 결정한다.
+create or replace function public.decide_review_queue(p_revision bigint, p_correction text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  target bigint;
+  revision public.revisions%rowtype;
+begin
+  if not public.can('review') then raise exception 'reviewer_required'; end if;
+  -- 댓글 저장과 잠금 순서를 맞춘다.
+  if p_correction is not null then
+    perform 1 from public.profiles where id = auth.uid() for update;
+  end if;
+  select id into target from public.passages where current_revision_id = p_revision and not retired for update;
+  if not found then raise exception 'review_queue_changed'; end if;
+  select * into revision from public.revisions where id = p_revision for update;
+  if not found or revision.is_ai or revision.hidden_at is not null
+      or revision.reviewed_at is not null or revision.changes_requested_at is not null then
+    raise exception 'review_queue_changed';
+  end if;
+  if revision.author_id = auth.uid() and not public.is_admin() then raise exception 'own_revision'; end if;
+  if p_correction is null then
+    perform public.set_reviewed(p_revision, true);
+    return;
+  end if;
+  if not public.can('comment') then raise exception 'not_approved'; end if;
+  if btrim(p_correction) = '' then raise exception 'empty'; end if;
+  if length(btrim(p_correction)) > 1980 then raise exception 'too_long'; end if;
+  perform public.add_comment(target, '수정 요청: ' || btrim(p_correction), 'talk', '');
+  update public.revisions set changes_requested_at = now() where id = p_revision;
 end $$;
 
 -- 댓글. 승인된 사람만 쓴다.
@@ -1110,10 +1195,13 @@ begin
   end if;
   update public.comments set passage_id = target.id where passage_id = other.id;
   update public.reports set passage_id = target.id where passage_id = other.id;
-  insert into public.bookmarks (user_id, passage_id, memo)
-    select user_id, target.id, memo from public.bookmarks where passage_id = other.id on conflict do nothing;
+  insert into public.bookmarks as kept (user_id, passage_id, memo, collection_id)
+    select user_id, target.id, memo, collection_id from public.bookmarks where passage_id = other.id
+    on conflict (user_id, passage_id) do update set collection_id = excluded.collection_id
+    where kept.collection_id is null and excluded.collection_id is not null;
   delete from public.bookmarks where passage_id = other.id;
   update public.reading_places set passage_id = target.id where passage_id = other.id;
+  update public.vocabulary_items set passage_id = target.id where passage_id = other.id;
   update public.sections set ref = target.ref where work_slug = target.work_slug and ref = other.ref
      and not exists (select 1 from public.sections where work_slug = target.work_slug and ref = target.ref);
   delete from public.sections where work_slug = target.work_slug and ref = other.ref;
@@ -1201,7 +1289,35 @@ begin
   update public.reports set resolved_at = now(), resolved_by = auth.uid() where id = p_id;
 end $$;
 
--- 알림: 내가 고치거나 댓글 단 줄에 다른 사람이 남긴 수정과 댓글. 공개 자료만 읽으므로 부른 사람 권한으로 돈다.
+-- 구독 목록은 본인만 읽고, 변경은 로그인 계정으로만 기록한다.
+create table if not exists public.work_subscriptions (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  work_slug text not null references public.works(slug) on delete cascade,
+  subscribed_at timestamptz not null default now(),
+  primary key (user_id, work_slug)
+);
+alter table public.work_subscriptions enable row level security;
+revoke all on public.work_subscriptions from public, anon, authenticated;
+grant select on public.work_subscriptions to authenticated;
+drop policy if exists own_subscription on public.work_subscriptions;
+create policy own_subscription on public.work_subscriptions for select using (user_id = auth.uid());
+
+create or replace function public.set_work_subscription(p_work text, p_subscribed boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  if p_subscribed then
+    perform public.ensure_profile();
+    if not exists (select 1 from public.profiles where id = uid and not is_blocked) then raise exception 'blocked'; end if;
+    if not exists (select 1 from public.works where slug = p_work) then raise exception 'no_work'; end if;
+    insert into public.work_subscriptions (user_id, work_slug) values (uid, p_work) on conflict do nothing;
+  else
+    delete from public.work_subscriptions where user_id = uid and work_slug = p_work;
+  end if;
+end $$;
+
+-- 알림: 참여한 줄과 구독 작품에서 일어난 일. 공개 자료와 본인 구독만 조회한다.
 create or replace function public.my_activity()
 returns table (kind text, work_slug text, ref text, actor text, body text, at timestamptz)
 language sql stable security invoker set search_path = '' as $$
@@ -1212,7 +1328,7 @@ language sql stable security invoker set search_path = '' as $$
   ), events as (
     select 'revision'::text as kind, r.passage_id, r.author_id, left(r.body, 200) as body, r.created_at as at
       from public.revisions r
-     where r.passage_id in (select passage_id from mine) and r.author_id <> auth.uid()
+     where r.passage_id in (select passage_id from mine) and r.author_id <> auth.uid() and r.hidden_at is null
     union all
     select c.kind, c.passage_id, c.author_id, left(c.body, 200), c.created_at
       from public.comments c
@@ -1220,7 +1336,20 @@ language sql stable security invoker set search_path = '' as $$
     union all
     -- 내 번역안이 채택됨 (작성자가 나라서 위의 '다른 사람의 수정'에는 안 걸린다)
     select 'adopted', r.passage_id, r.author_id, left(r.body, 200), r.created_at
-      from public.revisions r where r.author_id = auth.uid() and r.comment like '번역안 채택 (%'
+      from public.revisions r where r.author_id = auth.uid() and r.comment like '번역안 채택 (%' and r.hidden_at is null
+    union all
+    select update_event.kind, p.id, update_event.actor, left(r.body, 200), update_event.at
+      from public.work_subscriptions s
+      join public.passages p on p.work_slug = s.work_slug
+      join public.revisions r on r.passage_id = p.id
+      cross join lateral (values
+        ('subscription_revision', r.author_id, r.created_at),
+        ('subscription_review', r.reviewed_by, r.reviewed_at)
+      ) update_event(kind, actor, at)
+     where s.user_id = auth.uid() and r.hidden_at is null
+       and update_event.actor <> auth.uid() and update_event.at >= s.subscribed_at
+       and (update_event.kind = 'subscription_review' or (not r.is_ai and r.restored_from is null
+           and not exists (select 1 from mine where mine.passage_id = p.id)))
   )
   select * from (
     select e.kind, p.work_slug, p.ref, a.display_name, e.body, e.at
@@ -1358,9 +1487,63 @@ begin
   perform public.ensure_profile();
   select id into target from public.passages where work_slug = p_work and ref = p_ref and not retired for share;
   if target is null then raise exception 'no_passage'; end if;
-  insert into public.reading_places as saved (user_id, passage_id, read_at) values (uid, target, p_read_at)
-  on conflict (user_id) do update set passage_id = excluded.passage_id, read_at = excluded.read_at
+  insert into public.reading_places as saved (user_id, work_slug, passage_id, read_at) values (uid, p_work, target, p_read_at)
+  on conflict (user_id, work_slug) do update set passage_id = excluded.passage_id, read_at = excluded.read_at
   where saved.read_at < excluded.read_at;
+end $$;
+
+create or replace function public.save_bookmark_collection(p_user uuid, p_id bigint, p_name text)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  saved bigint;
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  if p_id is null then
+    insert into public.bookmark_collections (user_id, name) values (uid, btrim(p_name)) returning id into saved;
+  elsif p_name is null then
+    delete from public.bookmark_collections where user_id = uid and id = p_id returning id into saved;
+  else
+    update public.bookmark_collections set name = btrim(p_name) where user_id = uid and id = p_id returning id into saved;
+  end if;
+  if saved is null then raise exception 'not_yours'; end if;
+  return saved;
+end $$;
+
+create or replace function public.move_bookmark(p_user uuid, p_passage bigint, p_collection bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  if p_collection is not null and not exists (select 1 from public.bookmark_collections where user_id = uid and id = p_collection) then
+    raise exception 'not_yours';
+  end if;
+  update public.bookmarks set collection_id = p_collection where user_id = uid and passage_id = p_passage;
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+
+create or replace function public.save_vocabulary_item(p_user uuid, p_lang text, p_lemma text, p_meaning text, p_work text, p_ref text, p_on boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  target bigint;
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  if not p_on then
+    delete from public.vocabulary_items where user_id = uid and lang = p_lang and lemma = p_lemma;
+    return;
+  end if;
+  if p_work is not null then
+    select id into target from public.passages where work_slug = p_work and ref = p_ref and not retired for share;
+    if target is null then raise exception 'no_passage'; end if;
+  end if;
+  insert into public.vocabulary_items as saved (user_id, lang, lemma, meaning, passage_id)
+    values (uid, p_lang, p_lemma, coalesce(p_meaning, ''), target)
+  on conflict (user_id, lang, lemma) do update set
+    meaning = coalesce(p_meaning, saved.meaning), passage_id = coalesce(saved.passage_id, target);
 end $$;
 
 -- 내 기여: 내가 고친 줄과 지금 상태. waiting(검토 대기) / done(검토 완료) / changed(남이 다시 고침)
@@ -1391,7 +1574,8 @@ begin
     'reports', case when me.is_admin then (select count(*) from public.reports where resolved_at is null) else 0 end,
     'review', case when public.can('review') then (select count(*) from public.passages p
                  join public.revisions r on r.id = p.current_revision_id
-                 where not r.is_ai and r.reviewed_at is null) else 0 end);
+                 where not p.retired and not r.is_ai and r.reviewed_at is null
+                   and r.hidden_at is null and r.changes_requested_at is null) else 0 end);
 end $$;
 
 -- 새 작품 요청 (관리자). 모양은 work_requests의 check가 검사한다.
@@ -1549,6 +1733,10 @@ revoke execute on function public.set_role(uuid, text) from public, anon;
 grant execute on function public.set_role(uuid, text) to authenticated;
 revoke execute on function public.set_reviewed(bigint, boolean) from public, anon;
 grant execute on function public.set_reviewed(bigint, boolean) to authenticated;
+revoke execute on function public.decide_review_queue(bigint, text) from public, anon;
+grant execute on function public.decide_review_queue(bigint, text) to authenticated;
+revoke execute on function public.set_work_subscription(text, boolean) from public, anon;
+grant execute on function public.set_work_subscription(text, boolean) to authenticated;
 revoke execute on function public.rollback_user(uuid, boolean) from public, anon;
 grant execute on function public.rollback_user(uuid, boolean) to authenticated;
 revoke execute on function public.ensure_profile() from public, anon;
@@ -1609,6 +1797,12 @@ revoke execute on function public.set_bookmark(bigint, boolean, text) from publi
 grant execute on function public.set_bookmark(bigint, boolean, text) to authenticated;
 revoke execute on function public.save_reading_place(uuid, text, text, timestamptz) from public, anon;
 grant execute on function public.save_reading_place(uuid, text, text, timestamptz) to authenticated;
+revoke execute on function public.save_bookmark_collection(uuid, bigint, text) from public, anon;
+grant execute on function public.save_bookmark_collection(uuid, bigint, text) to authenticated;
+revoke execute on function public.move_bookmark(uuid, bigint, bigint) from public, anon;
+grant execute on function public.move_bookmark(uuid, bigint, bigint) to authenticated;
+revoke execute on function public.save_vocabulary_item(uuid, text, text, text, text, text, boolean) from public, anon;
+grant execute on function public.save_vocabulary_item(uuid, text, text, text, text, text, boolean) to authenticated;
 revoke execute on function public.my_lines() from public, anon;
 grant execute on function public.my_lines() to authenticated;
 revoke execute on function public.badges() from public, anon;
@@ -1752,6 +1946,15 @@ begin
       from public.works w where w.slug = r.old_slug
       on conflict (slug) do nothing;
     update public.passages set work_slug = r.new_slug where work_slug = r.old_slug;
+    insert into public.reading_places as saved (user_id, work_slug, passage_id, read_at)
+      select p.user_id, r.new_slug, p.passage_id, p.read_at from public.reading_places p where p.work_slug = r.old_slug
+      on conflict (user_id, work_slug) do update set passage_id = excluded.passage_id, read_at = excluded.read_at
+      where saved.read_at < excluded.read_at;
+    delete from public.reading_places where work_slug = r.old_slug;
+    insert into public.work_subscriptions as saved (user_id, work_slug, subscribed_at)
+      select p.user_id, r.new_slug, p.subscribed_at from public.work_subscriptions p where p.work_slug = r.old_slug
+      on conflict (user_id, work_slug) do update set subscribed_at = least(saved.subscribed_at, excluded.subscribed_at);
+    delete from public.work_subscriptions where work_slug = r.old_slug;
     update public.resources set work_slug = r.new_slug where work_slug = r.old_slug;
     update public.sections set work_slug = r.new_slug where work_slug = r.old_slug;
     update public.work_info set slug = r.new_slug where slug = r.old_slug;

@@ -82,7 +82,7 @@ export async function bulkEditorSmoke(browser) {
       window.dirty = () => state.dirty;
       const rows = [1, 2].map(id => ({ id, ref: String(id), text: "원문 " + id, current_revision_id: id * 10,
         rev: { body: "이전 " + id, notes: "주석 " + id } }));
-      bulkEditor(document.querySelector("#lines"), rows, { lang: "grc" });
+      bulkEditor(document.querySelector("#lines"), rows, { lang: "grc", slug: "test-work" });
       </script></body>` });
   });
 
@@ -128,17 +128,20 @@ export async function bulkEditorSmoke(browser) {
     assert.equal(await two.inputValue(), "새 번역 2");
     assert.equal(await one.evaluate(el => el.defaultValue), "새 번역 1");
     assert.equal(await two.evaluate(el => el.defaultValue), "이전 2");
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.bulk-draft.test-user.test-work.1")));
+    assert.deepEqual(kept.rows, [{ ref: "2", base: 20, body: "새 번역 2" }]);
     assert.deepEqual(await page.evaluate(() => window.saves[0].args), [
       1, 10, { body: "새 번역 1", notes: "주석 1", comment: "공통 수정 이유" },
     ]);
     assert.ok(await submit.isEnabled());
-    await submit.click();
+    await form.getByRole("button", { name: "실패한 줄 다시 저장" }).click();
     await page.waitForFunction(() => window.saves.length === 3);
     assert.deepEqual(await page.evaluate(() => window.saves[2].args), [
       2, 20, { body: "새 번역 2", notes: "주석 2", comment: "공통 수정 이유" },
     ]);
     await page.evaluate(() => window.saves[2].resolve(21));
     await form.waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => localStorage.getItem("lyceum.bulk-draft.test-user.test-work.1")), null);
     assert.ok(await page.locator("#lines").isVisible());
     assert.deepEqual(await page.evaluate(() => [window.dirty(), window.renders]), [0, 1]);
     assert.deepEqual(errors, []);

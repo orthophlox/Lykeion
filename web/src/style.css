@@ -325,6 +325,36 @@ main section > label { display:block; margin-bottom:.6rem; }
 /* 목차, 한 줄 양식, 작품 추가 */
 .toc ul { list-style:none; padding-left:.5rem; margin:.4rem 0; }
 .toc li button { margin-left:.4rem; }
+.reader-dialog { background:var(--card); color:var(--fg); border:1px solid var(--line); padding:1rem;
+  width:min(34rem, 92vw); max-height:85dvh; overflow:auto; }
+.reader-dialog::backdrop { background:rgb(0 0 0 / .35); }
+.reader-dialog .jump, .reader-dialog .inline { margin-block:.5rem; }
+.reader-dialog :is(input, textarea, select), .reader-quick .jump { max-width:100%; min-width:0; }
+.reader-dialog h2 { margin-top:0; }
+.reader-dialog .jump > label { max-width:100%; min-width:0; }
+.reader-mobile { display:none; }
+.reader-quick { gap:.35rem .7rem; }
+.reader-quick :is(button, input), .reader-secondary .toolbar > * { max-width:100%; }
+.reader-quick > button[aria-pressed="true"] { font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+.reader-secondary { margin:.25rem 0; }
+.reader-secondary summary { font-size:.9rem; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.review-filter-note { display:none; }
+.reviewed-only .translation[data-review-hidden] > :is(.body, .notes:not(.review-filter-note)),
+.reviewed-only .flow-unreviewed { display:none; }
+.reviewed-only .translation[data-review-hidden] > .review-filter-note,
+.reviewed-only .review-filter-note { display:revert; }
+.flow-translation-status { margin-block:.25rem .6rem; }
+article.target:focus-visible, .w:focus-visible { outline:2px solid var(--accent); outline-offset:.15rem; }
+#lexicon { z-index:30; }
+@media (max-width:48rem) {
+  .reader-quick { position:sticky; z-index:10; top:0; background:var(--bg); border-bottom:1px solid var(--line); }
+  .reader-quick > .reader-mobile { display:inline-flex; align-items:center; }
+  .reader-quick > .reader-desktop-jump { display:none; }
+  .reader-quick > button { min-height:2.5rem; font-size:.84rem; }
+  .reader-secondary summary { min-height:2.5rem; align-content:center; }
+  .line.target, .flow > section.target { scroll-margin-top:6rem; }
+}
 .inline { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin:.3rem 0; }
 .inline input { width:auto; flex:1 1 10rem; margin:0; padding:.2rem .5rem; }
 .add label { display:block; margin-bottom:.5rem; }
@@ -432,6 +462,11 @@ button.tag[aria-pressed="true"] { background:var(--accent); border-color:var(--a
 .jump.search { display:flex; flex-wrap:wrap; gap:.4rem; }
 .jump.search input { flex:1 1 14rem; min-width:0; }
 .jump.search select { max-width:100%; min-width:0; }
+.recent .search-context { margin:.15rem 0; }
+.recent mark { color:var(--fg); background:color-mix(in srgb, var(--mark) 24%, var(--bg)); }
+.compare-form { margin-block:1rem; }
+.compare-form label { display:flex; flex:1 1 15rem; flex-wrap:wrap; gap:.4rem; align-items:center; }
+.compare-form input { flex:1 1 13rem; min-width:0; }
 
 /* 연구 현황: 학술지의 통계표처럼 절제된 카드와 진행 표시. */
 .dash-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr)); gap:.75rem; margin:1rem 0 1.5rem; }

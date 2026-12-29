@@ -3,18 +3,22 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const modules = Object.fromEntries(await Promise.all(
-  ["marks.js", "marks-list.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
+  ["marks.js", "marks-list.js", "bookmark-collections.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
     [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])
 ));
 modules["data.js"] = `
 export const db = {
   from(table) {
-    if (table !== "reading_places") throw Error("wrong table");
     return {
       select() { return this; },
       eq(column, user) { this.user = user; return this; },
-      abortSignal() { return this; },
-      async maybeSingle() { return window.loadReadingPlace(this.user); }
+      order() { return this; },
+      limit() { return this; },
+      abortSignal() { return window.loadReadingPlace(this.user); },
+      then(resolve) {
+        if (table !== "bookmark_collections") throw Error("wrong table");
+        return Promise.resolve({ data: [] }).then(resolve);
+      }
     };
   },
   async rpc(name, args) { window.readingWrites.push({ name, args }); return { error: null }; }
@@ -57,9 +61,10 @@ try {
     if (path.endsWith(".js")) return route.fulfill({ status: 404, contentType: "text/plain", body: `Missing fixture module: ${path}` });
     return route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
       <body><script type="module">
-      import { marksView, readPlace } from "./marks.js";
+      import { marksView, readRecentPlaces } from "./marks.js";
       import { state } from "./state.js";
-      window.readPlace = readPlace;
+      window.readPlace = async () => (await readRecentPlaces())[0] ?? null;
+      window.readRecentPlaces = readRecentPlaces;
       window.setReader = id => { state.user = id ? {id} : null; };
       window.readingWrites = [];
       if (!location.search.includes("loggedOut")) state.user = { id: "test-user" };
@@ -72,7 +77,7 @@ try {
   const work = page.getByRole("combobox", { name: "책갈피 작품" });
   const reset = page.getByRole("button", { name: "필터 초기화" });
   const visible = page.locator(".recent > li:visible");
-  const status = page.locator("p[role=status]");
+  const status = page.locator("p[role=status]").filter({ hasText: /^책갈피 / });
 
   await page.goto("http://marks.test/");
   await status.waitFor();
@@ -95,31 +100,33 @@ try {
     const saved = { slug: "plato-crito", ref: "43a#1", at: "2025-01-01T00:00:00.000Z" };
     localStorage.setItem("lyceum.place", JSON.stringify(guest));
     localStorage.setItem("lyceum.place.test-user", JSON.stringify(saved));
-    window.loadReadingPlace = (user) => ({ data: user === "test-user" ? {
-      read_at: "2024-01-01T00:00:00.000Z", passage: { work_slug: "older-work", ref: "5" }
-    } : null });
+    window.loadReadingPlace = (user) => ({ data: user === "test-user" ? [{
+      read_at: "2024-01-01T00:00:00.000Z", passage: { work_slug: "plato-crito", ref: "5" }
+    }] : [] });
     const olderServer = await window.readPlace();
-    window.loadReadingPlace = () => ({ data: {
+    window.loadReadingPlace = () => ({ data: [{
       read_at: "2025-02-01T00:00:00.000Z", passage: { work_slug: "plato-crito", ref: "44a#1" }
-    } });
+    }, { read_at: "2025-01-28T00:00:00.000Z", passage: { work_slug: "second-work", ref: "1" } }] });
     const newerServer = await window.readPlace();
+    const recent = await window.readRecentPlaces();
     window.loadReadingPlace = () => { throw Error("offline"); };
     const offline = await window.readPlace();
     let finish;
     window.loadReadingPlace = () => new Promise(resolve => { finish = resolve; });
     const request = window.readPlace();
     window.setReader("other-account");
-    finish({ data: { read_at: "2025-03-01T00:00:00.000Z", passage: { work_slug: "other-work", ref: "4" } } });
+    finish({ data: [{ read_at: "2025-03-01T00:00:00.000Z", passage: { work_slug: "other-work", ref: "4" } }] });
     const stale = await request;
     window.loadReadingPlace = () => ({ data: null });
     const otherAccount = await window.readPlace();
     window.setReader(null);
     const signedOut = await window.readPlace();
     window.setReader("test-user");
-    return { olderServer, newerServer, offline, stale, otherAccount, signedOut, writes: window.readingWrites };
+    return { olderServer, newerServer, recent, offline, stale, otherAccount, signedOut, writes: window.readingWrites };
   });
   assert.equal(reading.olderServer.ref, "43a#1");
   assert.equal(reading.newerServer.ref, "44a#1");
+  assert.deepEqual(reading.recent.map((p) => p.slug), ["plato-crito", "second-work"]);
   assert.deepEqual(reading.offline, reading.newerServer);
   assert.equal(reading.stale, null);
   assert.equal(reading.otherAccount, null);
@@ -140,7 +147,7 @@ try {
   });
   await page.waitForFunction(() => window.readingWrites.some(({ args }) =>
     args.p_user === "test-user" && args.p_work === "plato-crito" && args.p_ref === "44b#2"));
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place.test-user")).ref), "44b#2");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place.test-user.recent"))[0].ref), "44b#2");
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place")).ref), "1");
 
   // 작품 목록 서버가 실패해도 원래 책갈피와 링크를 유지하고 검색·수정·삭제가 가능하다.

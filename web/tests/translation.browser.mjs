@@ -15,6 +15,7 @@ modules["data.js"] = `
   export const history = async () => [];
   export const hideRevision = async () => {};
   export const setReviewed = async () => {};
+  export const currentTranslation = async () => ({ id: 14, body: "다른 사람이 저장한 번역" });
 `;
 const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <body><main></main><script type="module">
@@ -90,7 +91,7 @@ try {
   assert.deepEqual(await page.evaluate(() => window.readDraft("editor-a")), { ...sent, base: 10 });
 
   // 저장을 재시도한 뒤 계정 변경: 성공은 이전 계정의 임시 글만 제거한다.
-  await submit.click();
+  await form.getByRole("button", { name: "저장 다시 시도" }).click();
   await page.waitForFunction(() => window.saves.length === 2);
   const other = { body: "다른 사용자 임시 글", notes: "", comment: "", base: 10 };
   await page.evaluate(draft => { window.account("editor-b"); window.writeDraft("editor-b", draft); window.saves[1].resolve(11); }, other);

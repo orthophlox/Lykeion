@@ -261,6 +261,84 @@ async function partialSearch(browser, base) {
   assert.equal(await target.inputValue(), "original");
   assert.equal(originalRequests, 1);
   assert.equal(draftRequests, 0);
+  assert.equal(await page.locator("#app mark").textContent(), "Σοφὸς λόγος");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
+async function researchNavigation(browser, base) {
+  const page = await open(browser, { viewport: { width: 1000, height: 520 } });
+  await page.goto(`${base}#/search/${encodeURIComponent("και")}/plato-apologia-socratis/original`);
+  const result = page.locator("a[data-search-result]").nth(5);
+  await result.waitFor();
+  await result.evaluate((a) => a.scrollIntoView({ block: "center" }));
+  const offset = await result.evaluate((a) => a.getBoundingClientRect().top);
+  await result.click();
+  await page.locator("article.line.target").waitFor();
+  await page.goBack();
+  await result.waitFor();
+  await page.waitForFunction(() => document.activeElement?.hasAttribute("data-search-result"));
+  assert.ok(Math.abs(await result.evaluate((a) => a.getBoundingClientRect().top) - offset) < 30);
+
+  await page.goto(`${base}#/compare`);
+  await page.getByLabel("첫 구절").fill(`${base}#/w/plato-apologia-socratis/at/17a%231`);
+  await page.getByLabel("둘째 구절").fill(`${base}#/read/homerus-ilias/at/1.1`);
+  await page.getByRole("button", { name: "나란히 보기" }).click();
+  const cards = page.locator(".passage-comparison article");
+  await cards.first().getByRole("link", { name: "본문에서 열기" }).waitFor();
+  assert.equal(await cards.count(), 2);
+  assert.match(await cards.last().getByRole("link", { name: "본문에서 열기" }).getAttribute("href"), /homerus-ilias/);
+  await page.reload();
+  await cards.last().getByRole("link", { name: "본문에서 열기" }).waitFor();
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
+async function privateToolsSmoke(browser, base) {
+  const page = await open(browser, { viewport: { width: 360, height: 720 } });
+  const slug = "plato-apologia-socratis";
+  let word;
+  await page.route(`**/data/lex/forms/${slug}.json.gz`, route => route.fulfill({
+    json: { [word]: [{ lemma: "λόγος", ko: "말", pos: "", parse: "", entries: [] }] },
+  }));
+  await page.goto(`${base}#/w/${slug}`);
+  const jump = page.getByRole("button", { name: "행·절 이동", exact: true });
+  await jump.click();
+  const dialog = page.getByRole("dialog", { name: "행·절 이동" });
+  await dialog.getByRole("textbox").fill("17a#2");
+  await dialog.getByRole("button", { name: "이동", exact: true }).click();
+  await page.locator('article.target[data-ref="17a#2"]').waitFor();
+  await page.waitForFunction(() => document.activeElement?.classList.contains("target"));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  const token = page.locator("article.target .original .w").first();
+  word = await token.textContent();
+  await token.click();
+  await page.getByRole("button", { name: "낱말장에 저장" }).click();
+  await page.getByRole("link", { name: "낱말장 열기" }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await token.getAttribute("aria-expanded"), "false");
+  assert.ok(await token.evaluate((element) => element === document.activeElement));
+  await page.goto(`${base}#/vocabulary`);
+  await page.getByRole("heading", { name: "낱말장" }).waitFor();
+  assert.equal(await page.getByLabel("λόγος 뜻 수정").inputValue(), "말");
+  const place = page.locator(".recent li a");
+  assert.match(await place.getAttribute("href"), /plato-apologia-socratis\/at\/17a%232$/);
+
+  await page.evaluate(() => localStorage.setItem("lyceum.marks", JSON.stringify([
+    { slug: "plato-apologia-socratis", ref: "17a#2", memo: "세미나 구절" },
+  ])));
+  await page.goto(`${base}#/marks`);
+  await page.getByLabel("모음 이름").fill("플라톤 세미나");
+  await page.getByRole("button", { name: "모음 만들기" }).click();
+  await page.getByText("모음을 저장했습니다.").waitFor();
+  await page.getByRole("combobox", { name: /17a 책갈피 모음/ }).selectOption({ label: "플라톤 세미나" });
+  await page.getByText("모음을 변경했습니다.").waitFor();
+  await page.getByLabel("책갈피 모음 필터").selectOption({ label: "플라톤 세미나" });
+  const copied = page.waitForEvent("download");
+  await page.getByRole("button", { name: "선택한 모음 CSV" }).click();
+  const file = await copied;
+  assert.match(await readFile(await file.path(), "utf8"), /플라톤 세미나.*세미나 구절/);
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -316,6 +394,69 @@ async function reviewer(browser, base, colorScheme, {
   return { page, calls, dialogs, base };
 }
 
+async function loginReturnSmoke(browser, base) {
+  const { page } = await reviewer(browser, base, "light");
+  const hash = "#/w/plato-crito/at/1a%231";
+  await page.addInitScript((target) => {
+    sessionStorage.setItem("lykeion.login-return", JSON.stringify({ hash: target, now: Date.now() }));
+  }, hash);
+  await page.goto(base);
+  await page.locator('article.target[data-ref="1a#1"]').waitFor();
+  assert.equal(new URL(page.url()).hash, hash);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("lykeion.login-return")), null);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
+async function reviewAndSubscriptionSmoke(browser, base) {
+  const { page } = await reviewer(browser, base, "light");
+  const slug = "plato-crito";
+  const decisions = [];
+  let subscribed = false;
+  const rows = [11, 12].map((id, index) => ({
+    work_slug: slug, ref: `1a#${index + 1}`, text: "λόγος",
+    rev: { id, body: `새 번역 ${id}`, previous: { body: `이전 번역 ${id}` }, author: { id: "u2" }, is_ai: false },
+  }));
+  await page.route("http://sb.test/rest/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    let json;
+    if (url.pathname.endsWith("/rpc/decide_review_queue")) {
+      decisions.push(route.request().postDataJSON());
+      json = null;
+    } else if (url.pathname.endsWith("/passages") && url.searchParams.has("rev.is_ai")) {
+      json = rows.filter((row) => !decisions.some((item) => Number(item.p_revision) === row.rev.id));
+    } else if (url.pathname.endsWith("/passages") && url.searchParams.get("select")?.includes("previous:revisions")) {
+      json = rows.filter((row) => url.searchParams.get("ref") === `eq.${row.ref}`);
+    } else if (url.pathname.endsWith("/work_subscriptions")) {
+      json = subscribed ? [{ work_slug: slug }] : [];
+    } else if (url.pathname.endsWith("/rpc/set_work_subscription")) {
+      subscribed = route.request().postDataJSON().p_subscribed;
+      json = null;
+    } else return route.fallback();
+    return route.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+  });
+  await page.goto(`${base}#/review/${slug}`);
+  await page.getByRole("link", { name: "번역 검토 열기" }).first().click();
+  await page.getByText("이전 번역 11", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "승인하고 다음" }).click();
+  await page.getByText("이전 번역 12", { exact: true }).waitFor();
+  await page.getByLabel("수정 요청 사유").fill("어순을 확인해 주세요.");
+  await page.getByRole("button", { name: "수정 요청하고 다음" }).click();
+  await page.getByText(/이 작품에 더 검토할 판이 없습니다/).waitFor();
+  assert.deepEqual(decisions.map(({ p_revision, p_correction }) => [Number(p_revision), p_correction]),
+    [[11, null], [12, "어순을 확인해 주세요."]]);
+
+  await page.goto(`${base}#/work/${slug}`);
+  await page.getByRole("button", { name: "작품 구독", exact: true }).click();
+  await page.getByRole("button", { name: "작품 구독 취소" }).waitFor();
+  assert.equal(subscribed, true);
+  await page.getByRole("button", { name: "작품 구독 취소" }).click();
+  await page.getByRole("button", { name: "작품 구독", exact: true }).waitFor();
+  assert.equal(subscribed, false);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 운영 역할 표시와 기여 승인은 서로 독립적이며 실제 관리 메뉴는 그대로 유지된다.
 async function accountRolesSmoke(browser, base) {
   const cases = [
@@ -323,7 +464,7 @@ async function accountRolesSmoke(browser, base) {
     [{ role: "pending", admin: true, it_admin: true }, "관리자 · IT 관리자", null, true, true],
     [{ role: "pending", admin: false, it_admin: true }, "IT 관리자", "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.", false, true],
     [{ role: "reviewer", admin: false, it_admin: true }, "IT 관리자 · 검토자", null, false, true],
-    [{ role: "pending", admin: false }, "승인 대기 (읽기)", "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.", false, false],
+    [{ role: "pending", admin: false }, "승인 대기 (읽기)", "승인 대기 중입니다. 지금은 원문과 번역을 읽을 수 있습니다. 관리자가 승인하면 번역을 수정하고 주석을 남길 수 있습니다.", false, false],
     [{ role: "reviewer", admin: false, blocked: true }, "수정 제한", "이 계정은 수정이 제한되어 있습니다.", false, false],
   ];
   for (const [accountStatus, label, notice, admin, itAdmin] of cases) {
@@ -473,11 +614,15 @@ try {
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);
   await partialSearch(browser, plain.base);
+  await researchNavigation(browser, plain.base);
+  await privateToolsSmoke(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
   await bibliographyRecoverySmoke(browser, mocked.base, reviewer);
   await catalogHome(browser, mocked.base);
   await catalogOrderSmoke(browser, mocked.base, reviewer);
   await accountRolesSmoke(browser, mocked.base);
+  await loginReturnSmoke(browser, mocked.base);
+  await reviewAndSubscriptionSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);
   await mobileTranslationEditor(browser, mocked.base);

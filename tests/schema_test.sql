@@ -832,3 +832,130 @@ set local role anon;
 select pg_temp.must_fail('select it_storage_report()', 'permission denied');
 reset role;
 rollback;
+
+-- 검토 대기판과 작품 구독: 판 변경 확인, 권한, 중복 없는 알림.
+begin;
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-00000000f010'),
+  ('00000000-0000-0000-0000-00000000f011'),
+  ('00000000-0000-0000-0000-00000000f012');
+insert into auth.identities values
+  ('00000000-0000-0000-0000-00000000f010', 'google', '{"name":"검토 가"}'),
+  ('00000000-0000-0000-0000-00000000f011', 'google', '{"name":"번역 나"}'),
+  ('00000000-0000-0000-0000-00000000f012', 'google', '{"name":"독자 다"}');
+insert into profiles (id, display_name, role) values
+  ('00000000-0000-0000-0000-00000000f010', '검토 가', 'reviewer'),
+  ('00000000-0000-0000-0000-00000000f011', '번역 나', 'editor'),
+  ('00000000-0000-0000-0000-00000000f012', '독자 다', 'pending');
+insert into works (slug, urn, lang, author, author_ko, title, title_ko, source_url, license)
+values ('subscription-test','urn:subscription-test','lat','A','가','T','구독 작품','https://example.test','CC0');
+insert into passages (work_slug, ref, seq, text) values ('subscription-test','1',1,'Prima');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f012';
+select set_work_subscription('subscription-test', true);
+select set_work_subscription('subscription-test', true);
+do $$ begin assert (select count(*) from work_subscriptions) = 1; end $$;
+select pg_temp.must_fail($q$delete from work_subscriptions$q$, 'permission denied');
+select pg_temp.must_fail($q$select decide_review_queue(1, null)$q$, 'reviewer_required');
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f011';
+select save_translation(id, '첫 번역', '', '', current_revision_id) from passages where work_slug = 'subscription-test';
+do $$ begin assert not exists (select 1 from work_subscriptions); end $$;
+select pg_temp.must_fail($q$select decide_review_queue(1, '요청')$q$, 'reviewer_required');
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f010';
+select decide_review_queue(current_revision_id, '문장 확인') from passages where work_slug = 'subscription-test';
+do $$ begin
+  assert exists (select 1 from revisions r join passages p on p.current_revision_id = r.id
+    where p.work_slug = 'subscription-test' and changes_requested_at is not null and reviewed_at is null);
+  assert exists (select 1 from comments c join passages p on p.id = c.passage_id
+    where p.work_slug = 'subscription-test' and c.body = '수정 요청: 문장 확인');
+end $$;
+select pg_temp.must_fail($q$select decide_review_queue(current_revision_id, null) from passages where work_slug = 'subscription-test'$q$,
+  'review_queue_changed');
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f011';
+select save_translation(id, '고친 번역', '', '', current_revision_id) from passages where work_slug = 'subscription-test';
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f010';
+select pg_temp.must_fail($q$select decide_review_queue(r.id, null) from revisions r
+  join passages p on p.id = r.passage_id where p.work_slug = 'subscription-test' and r.body = '첫 번역'$q$, 'review_queue_changed');
+select decide_review_queue(current_revision_id, null) from passages where work_slug = 'subscription-test';
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f012';
+do $$ begin
+  assert (select count(*) from my_activity() where work_slug = 'subscription-test' and kind = 'subscription_revision') = 2;
+  assert (select count(*) from my_activity() where work_slug = 'subscription-test' and kind = 'subscription_review') = 1;
+end $$;
+reset role;
+-- 기존 참여 알림과 구독 알림에 같은 번역을 두 번 넣지 않으며 숨긴 판의 소식은 제외한다.
+insert into comments (passage_id, author_id, body, kind)
+select id, '00000000-0000-0000-0000-00000000f012', '독자 토론', 'talk' from passages where work_slug = 'subscription-test';
+update revisions r set hidden_at = now()
+from passages p where p.id = r.passage_id and p.work_slug = 'subscription-test' and r.body = '첫 번역';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f012';
+do $$ begin
+  assert (select count(*) from my_activity() where work_slug = 'subscription-test' and kind = 'revision' and body = '고친 번역') = 1;
+  assert not exists (select 1 from my_activity() where work_slug = 'subscription-test' and (kind = 'subscription_revision' or body = '첫 번역'));
+end $$;
+select set_work_subscription('subscription-test', false);
+do $$ begin
+  assert not exists (select 1 from work_subscriptions);
+  assert not exists (select 1 from my_activity() where work_slug = 'subscription-test' and kind = 'subscription_review');
+end $$;
+set local role anon;
+select pg_temp.must_fail('select * from work_subscriptions', 'permission denied');
+select pg_temp.must_fail($q$select set_work_subscription('subscription-test', true)$q$, 'permission denied');
+select pg_temp.must_fail($q$select decide_review_queue(1, null)$q$, 'permission denied');
+reset role;
+rollback;
+
+-- 개인 연구 도구: 같은 책갈피를 모아도 소유자만 보고, 낱말의 첫 출처는 보존한다.
+begin;
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-00000000f020'), ('00000000-0000-0000-0000-00000000f021');
+insert into auth.identities values
+  ('00000000-0000-0000-0000-00000000f020', 'google', '{"name":"독자 가"}'),
+  ('00000000-0000-0000-0000-00000000f021', 'google', '{"name":"독자 나"}');
+insert into works (slug,urn,lang,author,author_ko,title,title_ko,source_url,license) values
+  ('notebook-one','urn:notebook-one','lat','A','가','T','첫 작품','https://example.test','CC0'),
+  ('notebook-two','urn:notebook-two','lat','A','가','T','둘째 작품','https://example.test','CC0');
+insert into passages (work_slug,ref,seq,text) values
+  ('notebook-one','1',1,'Prima'), ('notebook-two','2',1,'Secunda');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f020';
+select save_reading_place(auth.uid(),'notebook-one','1',now() - interval '1 minute');
+select save_reading_place(auth.uid(),'notebook-two','2',now());
+select save_bookmark_collection(auth.uid(),null,'세미나');
+select set_bookmark(id,true,'자료') from passages where work_slug = 'notebook-one';
+select move_bookmark(auth.uid(),p.id,g.id)
+  from passages p cross join bookmark_collections g where p.work_slug = 'notebook-one';
+select save_vocabulary_item(auth.uid(),'lat','primus','첫째','notebook-one','1',true);
+select save_vocabulary_item(auth.uid(),'lat','primus','맨 처음','notebook-two','2',true);
+do $$ begin
+  assert (select count(*) from reading_places) = 2;
+  assert (select count(*) from bookmarks where collection_id is not null) = 1;
+  assert exists (select 1 from vocabulary_items v join passages p on p.id = v.passage_id
+    where p.work_slug = 'notebook-one' and v.meaning = '맨 처음');
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f021';
+do $$ begin
+  assert not exists (select 1 from reading_places);
+  assert not exists (select 1 from bookmark_collections);
+  assert not exists (select 1 from vocabulary_items);
+end $$;
+select pg_temp.must_fail($q$select save_vocabulary_item('00000000-0000-0000-0000-00000000f020',
+  'lat','primus','바꾼 뜻',null,null,true)$q$, 'login_required');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000f020';
+select save_bookmark_collection(auth.uid(),id,null) from bookmark_collections;
+do $$ begin
+  assert (select count(*) from bookmarks where collection_id is null) = 1;
+end $$;
+reset role;
+rollback;

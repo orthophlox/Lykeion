@@ -57,7 +57,7 @@ test("account display distinguishes all operating and editorial roles", () => {
 });
 
 test("account notice does not confuse IT-only access with editorial approval", () => {
-  assert.equal(accountStatusNotice({ role: "pending" }), "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.");
+  assert.equal(accountStatusNotice({ role: "pending" }), "승인 대기 중입니다. 지금은 원문과 번역을 읽을 수 있습니다. 관리자가 승인하면 번역을 수정하고 주석을 남길 수 있습니다.");
   assert.equal(accountStatusNotice({ role: "pending", itAdmin: true }), "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.");
   for (const account of [
     { role: "pending", admin: true },
