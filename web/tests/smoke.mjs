@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -67,6 +68,17 @@ async function readOnly(browser, base) {
 
   await page.goto(`${base}#/w/plato-apologia-socratis`);
   await page.locator("article.line").first().waitFor();
+  await page.getByRole("button", { name: "구간 인용·내보내기" }).click();
+  const range = page.getByRole("dialog", { name: "구간 인용·내보내기" });
+  await range.getByLabel("시작 번호").fill("17a");
+  await range.getByLabel("끝 번호").fill("17a");
+  const exported = page.waitForEvent("download");
+  await range.getByRole("button", { name: "JSON" }).click();
+  const rangeFile = await exported;
+  const rangeData = JSON.parse(await readFile(await rangeFile.path(), "utf8"));
+  assert.ok(rangeData.passages.length > 1);
+  assert.ok(rangeData.passages.every((row) => row.ref.startsWith("17a#")));
+  await range.getByRole("button", { name: "닫기" }).click();
   const size = () => page.evaluate(() => [document.querySelector("header").offsetHeight, document.querySelector(".line .original").offsetHeight]);
   const [header, text] = await size();
   await page.click("#prefs-button");
@@ -168,6 +180,23 @@ async function readOnly(browser, base) {
   await page.close();
 }
 
+async function staticWorkPages(browser, base) {
+  const page = await open(browser);
+  await page.goto(`${base}works/`);
+  await page.getByRole("heading", { name: "작품별 서지" }).waitFor();
+  await page.locator('a[href="./plato-apologia-socratis/"]').click();
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),
+    "https://exarchivo.com/works/plato-apologia-socratis/");
+  await page.getByRole("link", { name: "원문과 번역 읽기" }).click();
+  await page.locator("article.line").first().waitFor();
+  assert.match(page.url(), /#\/w\/plato-apologia-socratis$/);
+  const sitemap = await page.request.get(`${base}sitemap.xml`);
+  assert.equal(sitemap.status(), 200);
+  assert.match(await sitemap.text(), /exarchivo\.com\/works\/plato-apologia-socratis\//);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 일부 원문 파일이 실패해도 다른 결과와 번역을 보이고, 재검색 시 실패한 파일을 다시 받는다.
 async function partialSearch(browser, base) {
   const page = await open(browser);
@@ -178,16 +207,21 @@ async function partialSearch(browser, base) {
   await page.route("**/data/index.json", (route) => json(route, works));
   let fail = true;
   let attempts = 0;
+  let originalRequests = 0;
+  let draftRequests = 0;
   for (const work of works) {
     await page.route(`**/data/${work.slug}.json`, (route) => {
+      originalRequests++;
       if (work.slug === "b") {
         attempts++;
         if (fail) return route.fulfill({ status: 503, body: "Unavailable" });
       }
       return json(route, { ...work, passages: [{ ref: "1", text: "Σοφὸς λόγος" }] });
     });
-    await page.route(`**/data/drafts/${work.slug}.json`, (route) =>
-      json(route, work.slug === "c" ? { "1": { text: "σοφος λογος 번역" } } : {}));
+    await page.route(`**/data/drafts/${work.slug}.json`, (route) => {
+      draftRequests++;
+      return json(route, work.slug === "c" ? { "1": { text: "σοφος λογος 번역" } } : {});
+    });
   }
   await page.goto(`${base}#/search/${encodeURIComponent("σοφος λογος")}`);
   await page.getByRole("status").filter({ hasText: "원문 2줄 · 번역 1줄 · 원문 1개 작품을 불러오지 못했습니다" }).waitFor();
@@ -202,6 +236,31 @@ async function partialSearch(browser, base) {
   assert.deepEqual(await results.allTextContents(), ["시험 a 1", "시험 b 1", "시험 c 1"]);
   assert.equal(attempts, 2);
   assert.equal(await retry.isVisible(), false);
+
+  await page.getByRole("combobox", { name: "찾을 범위" }).selectOption("c");
+  await page.getByText("원문 1줄 · 번역 1줄", { exact: true }).waitFor();
+  const target = page.getByRole("combobox", { name: "검색 대상" });
+  await target.selectOption("translation");
+  await page.getByText("번역 1줄", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, `#/search/${encodeURIComponent("σοφος λογος")}/c/translation`);
+  assert.equal(await page.getByRole("heading", { name: "원문", exact: true }).count(), 0);
+  originalRequests = draftRequests = 0;
+  await page.reload();
+  await page.getByText("번역 1줄", { exact: true }).waitFor();
+  assert.equal(await target.inputValue(), "translation");
+  assert.equal(originalRequests, 0);
+  assert.equal(draftRequests, 1);
+
+  await target.selectOption("original");
+  await page.getByText("원문 1줄", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, `#/search/${encodeURIComponent("σοφος λογος")}/c/original`);
+  assert.equal(await page.getByRole("heading", { name: "번역", exact: true }).count(), 0);
+  originalRequests = draftRequests = 0;
+  await page.reload();
+  await page.getByText("원문 1줄", { exact: true }).waitFor();
+  assert.equal(await target.inputValue(), "original");
+  assert.equal(originalRequests, 1);
+  assert.equal(draftRequests, 0);
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -411,6 +470,7 @@ try {
   servers.push(plain.server, mocked.server);
   browser = await chromium.launch();
   await readOnly(browser, plain.base);
+  await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);
   await partialSearch(browser, plain.base);
   await bibliographySmoke(browser, plain.base);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { resourceCitation, resourceMatches, resourceUrl } from "../src/resource-format.js";
 import { termsSmoke } from "./terms.mjs";
 
@@ -48,11 +49,26 @@ export async function bibliographySmoke(browser, base) {
     await page.getByRole("button", { name: "서지 복사: 시험 고전" }).click();
     await page.getByText("서지를 복사했습니다.").waitFor();
     assert.equal(await page.evaluate(() => window.copiedResource), resourceCitation(book));
+    const exportFile = async (name) => {
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name, exact: true }).click(),
+      ]);
+      return { filename: download.suggestedFilename(), text: await readFile(await download.path(), "utf8") };
+    };
+    const ris = await exportFile("표시된 서지 RIS");
+    assert.match(ris.filename, /\.ris$/);
+    assert.match(ris.text, /TI  - 시험 고전/);
+    assert.doesNotMatch(ris.text, /Étude/);
     await search.fill("etude λογος");
     await page.getByRole("link", { name: "example.org" }).waitFor();
     assert.equal(await page.locator(".resource-list > li:visible").count(), 1);
+    const bib = await exportFile(`BibTeX 내보내기: ${article.title}`);
+    assert.match(bib.filename, /\.bib$/);
+    assert.match(bib.text, /title = \{Étude sur le λόγος \(2025\)\.\}/);
     await search.fill("없는 검색어");
     await page.getByText("검색 조건에 맞는 서지가 없습니다.").waitFor();
+    assert.equal(await page.getByRole("button", { name: "표시된 서지 RIS" }).isDisabled(), true);
     await search.fill("");
     await page.getByText("서지 3개 중 3개 표시").waitFor();
     const malformed = page.locator(".resource-list > li").filter({ hasText: "잘못된 링크" });

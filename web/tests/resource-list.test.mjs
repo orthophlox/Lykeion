@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readReadingFile, resolveResources } from "../src/resource-list.js";
+import { resourceBibtex, resourceRis } from "../src/resource-export.js";
 
 const published = {
   translations: [{ title: "공개 번역", translator: "시험 옮긴이", isbn: "123" }],
@@ -67,4 +68,25 @@ test("a retry re-reads the file rather than caching a transient failure as an em
   assert.equal(result.fileFailed, false);
   assert.equal(result.rows.length, 2);
   assert.equal(reads, 2);
+});
+
+test("reference export preserves translators and handles unstructured or multiline records", () => {
+  const translation = {
+    kind: "translation", title: "니코마코스 윤리학 & {Notes}", author: "홍길동", year: "2024",
+    isbn: "123", note: "메모\r\nTY  - FAKETYPE",
+  };
+  const other = { kind: "further", title: "Étude sur le λόγος", url: "https://example.org/work" };
+  const ris = resourceRis([translation, other]);
+  assert.match(ris, /^TY  - BOOK\r\nTI  - 니코마코스 윤리학 & \{Notes\}\r\nA4  - 홍길동/m);
+  assert.match(ris, /N1  - 메모 TY  - FAKETYPE\r\nER  - \r\n\r\nTY  - GEN/);
+  assert.match(ris, /UR  - https:\/\/example\.org\/work/);
+  assert.equal(ris.match(/^TY  - /gm).length, 2);
+
+  const bib = resourceBibtex([other, translation]);
+  assert.match(bib, /title = \{니코마코스 윤리학 \\& \\\{Notes\\\}\}/);
+  assert.match(bib, /translator = \{홍길동\}/);
+  assert.match(bib, /@misc\{lykeion-ref-[a-f0-9]+,\n  title = \{Étude sur le λόγος\}/);
+  const singleKey = resourceBibtex([translation]).match(/^@book\{([^,]+),/)[1];
+  assert.ok(bib.includes(`@book{${singleKey},`));
+  assert.ok(resourceBibtex([translation, translation]).includes(`@book{${singleKey}-2,`));
 });

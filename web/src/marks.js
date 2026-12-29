@@ -1,4 +1,4 @@
-// 읽던 자리(이 브라우저)와 책갈피(계정. DB가 없으면 이 브라우저). 둘 다 본인만 본다.
+// 로그인하면 읽던 자리와 책갈피를 계정에 보관한다. 로그인 전에는 이 브라우저에만 남긴다.
 import { db, listMarks, listWorks, setMark } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
@@ -7,26 +7,78 @@ import { loadMarkList } from "./marks-list.js";
 import { readingReference } from "./reading-position.js";
 
 const PLACE = "lyceum.place";
+const currentReader = () => db ? state.user?.id ?? null : null;
+const placeKey = (user) => user ? `${PLACE}.${user}` : PLACE;
+
+function localPlace(user) {
+  try {
+    const place = JSON.parse(localStorage.getItem(placeKey(user)));
+    if (typeof place?.slug !== "string" || typeof place.ref !== "string") return null;
+    return !user || Number.isFinite(Date.parse(place.at)) ? place : null;
+  } catch {
+    return null;
+  }
+}
+
+function cachePlace(user, place) {
+  try { localStorage.setItem(placeKey(user), JSON.stringify(place)); } catch { /* 읽기는 계속한다. */ }
+}
+
+async function syncPlace(user, { slug, ref, at }) {
+  if (currentReader() !== user) return;
+  try {
+    // 대기 중에 계정이 바뀌어도 서버는 p_user와 실제 로그인 사용자가 같은지 검사한다.
+    await db.rpc("save_reading_place", { p_user: user, p_work: slug, p_ref: ref, p_read_at: at });
+  } catch { /* 서버가 없거나 실패하면 이 계정의 브라우저 기록을 계속 쓴다. */ }
+}
 
 // 행·문단 화면을 내려 읽으면 현재 보이는 줄을 같은 저장 형식으로 기억한다.
 let timer = 0;
+let syncTimer = 0;
 window.addEventListener("scroll", () => {
   clearTimeout(timer);
+  const user = currentReader();
+  const route = location.hash;
+  const observedAt = Date.now();
   timer = setTimeout(() => {
+    if (currentReader() !== user || location.hash !== route) return;
     const list = document.querySelector(".rows[data-slug], .flow[data-slug]");
     if (!list || window.scrollY === 0) return;
     const ref = readingReference(list.querySelectorAll("article[data-ref], section[data-ref]"), window.innerHeight);
-    if (ref) try { localStorage.setItem(PLACE, JSON.stringify({ slug: list.dataset.slug, ref })); } catch { /* 저장소가 막혀도 읽기는 계속한다. */ }
+    const slug = list.dataset.slug;
+    const previous = localPlace(user);
+    if (!ref || (previous?.slug === slug && previous.ref === ref)) return;
+    if (user && Date.parse(previous?.at) >= observedAt) return;
+    const place = { slug, ref };
+    if (user) place.at = new Date(observedAt).toISOString();
+    cachePlace(user, place);
+    if (user) {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncPlace(user, place), 1000);
+    }
   }, 300);
 }, { passive: true });
 
-// 읽던 자리 {slug, ref}. 없으면 null.
-export function readPlace() {
+// 더 최근에 읽은 자리로 이어 간다. 비로그인 기록을 로그인 계정으로 복사하지 않는다.
+export async function readPlace() {
+  const user = currentReader();
+  if (!user) return localPlace(null);
   try {
-    const { slug, ref } = JSON.parse(localStorage.getItem(PLACE));
-    return typeof slug === "string" && typeof ref === "string" ? { slug, ref } : null;
+    const { data, error } = await db.from("reading_places")
+      .select("read_at, passage:passages!inner(work_slug,ref)").eq("user_id", user)
+      .abortSignal(AbortSignal.timeout(1800)).maybeSingle();
+    if (currentReader() !== user) return null;
+    const local = localPlace(user);
+    if (error) return local;
+    const remote = data?.passage && { slug: data.passage.work_slug, ref: data.passage.ref, at: data.read_at };
+    if (remote && (!local || Date.parse(remote.at) >= Date.parse(local.at))) {
+      cachePlace(user, remote);
+      return remote;
+    }
+    if (local) void syncPlace(user, local);
+    return local;
   } catch {
-    return null; // 저장한 것이 없거나 깨진 값
+    return currentReader() === user ? localPlace(user) : null;
   }
 }
 

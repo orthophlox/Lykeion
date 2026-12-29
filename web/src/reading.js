@@ -5,6 +5,7 @@ import { visible } from "./layout.js";
 import { continuesRef, h, refLabel, rowLink, toast } from "./dom.js";
 import { downloadEpub } from "./export.js";
 import { findRow } from "./references.js";
+import { passageRangeButton } from "./passage-range.js";
 import { canEdit, state } from "./state.js";
 
 // 목차와 본문도 같은 번호 찾기 규칙을 쓴다.
@@ -124,6 +125,7 @@ export function toolbar({ work, passages, list, meter }) {
     meter: () => meter && toggle("meter", "운율", list),
     bulk: () => state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
     reading: () => h("a", { href: `#/reading/${encodeURIComponent(slug)}` }, "국역본·읽을거리"),
+    range: () => passages.length > 0 && passageRangeButton(work, passages),
     print: () => h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "PDF (인쇄)"),
     epub: () => epub,
   };

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findRow, normalizeReference } from "../src/references.js";
+import { findRow, normalizeReference, selectPassageRange } from "../src/references.js";
 
 const rows = (...refs) => refs.map((ref, i) => ({ ref, seq: i + 1 }));
 const at = (data, query) => findRow(data, query)?.ref ?? null;
@@ -54,4 +54,14 @@ test("empty works and empty inputs are safe", () => {
   assert.equal(at([], "17a"), null);
   assert.equal(at(stephanus, ""), null);
   assert.equal(at(stephanus, "  "), null);
+});
+
+test("passage ranges include complete ending sections and exact sentence boundaries", () => {
+  assert.deepEqual(selectPassageRange(stephanus, "17a", "17a"), stephanus.slice(0, 3));
+  assert.deepEqual(selectPassageRange(stephanus, "17A·2", "17a#2"), stephanus.slice(1, 2));
+  assert.deepEqual(selectPassageRange(bekker, "1094a", "1094a"), bekker.slice(0, 3));
+  const numbered = rows("1.1", "1.2", "2.1");
+  assert.deepEqual(selectPassageRange(numbered, "1", "1"), numbered.slice(0, 2));
+  assert.throws(() => selectPassageRange(stephanus, "18a", "17a"), /끝 번호/);
+  assert.throws(() => selectPassageRange(stephanus, "17a", "17a#99"), /시작과 끝/);
 });

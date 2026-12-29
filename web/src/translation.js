@@ -9,7 +9,7 @@ import { explain } from "./messages.js";
 import { canEdit, canReview, state, statusOf, when, who } from "./state.js";
 
 // speaker: 번역 위에 적을 화자 이름 (말이 바뀌는 줄에만).
-export function translationView(passage, refresh, speaker = "") {
+export function translationView(passage, refresh, speaker = "", cite = () => null) {
   const box = h("div", { class: "translation" });
 
   async function review(reviewed) {
@@ -192,6 +192,7 @@ export function translationView(passage, refresh, speaker = "") {
               ? diffWords(older.body, rev.body).map((p) => h(p.type === "add" ? "ins" : p.type === "del" ? "del" : "span", {}, p.text))
               : rev.body),
             older && older.notes !== rev.notes && h("p", { class: "notes" }, `주석: ${rev.notes || "(삭제)"}`),
+            !rev.hidden_at && cite(rev),
             state.user && canEdit() && !rev.hidden_at && rev.id !== passage.current_revision_id && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"),
             state.admin && rev.id !== passage.current_revision_id &&
               h("button", { onclick: () => hide(rev, !rev.hidden_at) }, rev.hidden_at ? "다시 보이기" : "이 판 숨기기"),

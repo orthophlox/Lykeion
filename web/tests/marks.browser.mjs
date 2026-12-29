@@ -7,7 +7,18 @@ const modules = Object.fromEntries(await Promise.all(
     [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])
 ));
 modules["data.js"] = `
-export const db = {};
+export const db = {
+  from(table) {
+    if (table !== "reading_places") throw Error("wrong table");
+    return {
+      select() { return this; },
+      eq(column, user) { this.user = user; return this; },
+      abortSignal() { return this; },
+      async maybeSingle() { return window.loadReadingPlace(this.user); }
+    };
+  },
+  async rpc(name, args) { window.readingWrites.push({ name, args }); return { error: null }; }
+};
 const key = "test.marks";
 const params = new URLSearchParams(location.search);
 const initial = [
@@ -46,8 +57,11 @@ try {
     if (path.endsWith(".js")) return route.fulfill({ status: 404, contentType: "text/plain", body: `Missing fixture module: ${path}` });
     return route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
       <body><script type="module">
-      import { marksView } from "./marks.js";
+      import { marksView, readPlace } from "./marks.js";
       import { state } from "./state.js";
+      window.readPlace = readPlace;
+      window.setReader = id => { state.user = id ? {id} : null; };
+      window.readingWrites = [];
       if (!location.search.includes("loggedOut")) state.user = { id: "test-user" };
       try { document.body.append(...(await marksView()).flat().filter(Boolean)); }
       catch (error) { document.body.textContent = error.message; }
@@ -74,6 +88,60 @@ try {
   assert.ok(await query.evaluate(el => document.activeElement === el));
   assert.ok(await reset.isDisabled());
   await page.getByRole("link", { name: "크리톤 43a" }).waitFor();
+
+  // 최신 위치를 선택하며 게스트 기록과 다른 계정의 위치를 가져오지 않는다.
+  const reading = await page.evaluate(async () => {
+    const guest = { slug: "guest-work", ref: "1" };
+    const saved = { slug: "plato-crito", ref: "43a#1", at: "2025-01-01T00:00:00.000Z" };
+    localStorage.setItem("lyceum.place", JSON.stringify(guest));
+    localStorage.setItem("lyceum.place.test-user", JSON.stringify(saved));
+    window.loadReadingPlace = (user) => ({ data: user === "test-user" ? {
+      read_at: "2024-01-01T00:00:00.000Z", passage: { work_slug: "older-work", ref: "5" }
+    } : null });
+    const olderServer = await window.readPlace();
+    window.loadReadingPlace = () => ({ data: {
+      read_at: "2025-02-01T00:00:00.000Z", passage: { work_slug: "plato-crito", ref: "44a#1" }
+    } });
+    const newerServer = await window.readPlace();
+    window.loadReadingPlace = () => { throw Error("offline"); };
+    const offline = await window.readPlace();
+    let finish;
+    window.loadReadingPlace = () => new Promise(resolve => { finish = resolve; });
+    const request = window.readPlace();
+    window.setReader("other-account");
+    finish({ data: { read_at: "2025-03-01T00:00:00.000Z", passage: { work_slug: "other-work", ref: "4" } } });
+    const stale = await request;
+    window.loadReadingPlace = () => ({ data: null });
+    const otherAccount = await window.readPlace();
+    window.setReader(null);
+    const signedOut = await window.readPlace();
+    window.setReader("test-user");
+    return { olderServer, newerServer, offline, stale, otherAccount, signedOut, writes: window.readingWrites };
+  });
+  assert.equal(reading.olderServer.ref, "43a#1");
+  assert.equal(reading.newerServer.ref, "44a#1");
+  assert.deepEqual(reading.offline, reading.newerServer);
+  assert.equal(reading.stale, null);
+  assert.equal(reading.otherAccount, null);
+  assert.deepEqual(reading.signedOut, { slug: "guest-work", ref: "1" });
+  assert.deepEqual(reading.writes.map(({ name, args }) => [name, args.p_user, args.p_ref]),
+    [["save_reading_place", "test-user", "43a#1"]]);
+
+  await page.evaluate(() => {
+    const rows = document.createElement("section");
+    rows.className = "rows";
+    rows.dataset.slug = "plato-crito";
+    const article = document.createElement("article");
+    article.dataset.ref = "44b#2";
+    article.style.minHeight = "1600px";
+    rows.append(article);
+    document.body.prepend(rows);
+    window.scrollTo(0, 200);
+  });
+  await page.waitForFunction(() => window.readingWrites.some(({ args }) =>
+    args.p_user === "test-user" && args.p_work === "plato-crito" && args.p_ref === "44b#2"));
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place.test-user")).ref), "44b#2");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place")).ref), "1");
 
   // 작품 목록 서버가 실패해도 원래 책갈피와 링크를 유지하고 검색·수정·삭제가 가능하다.
   await page.goto("http://marks.test/?catalogFail");

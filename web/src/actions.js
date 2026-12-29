@@ -1,16 +1,11 @@
 // 줄 옆의 단추: 인용 복사, 훼손 신고.
 import { db, reportLine } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { can, state, who } from "./state.js";
+import { citation } from "./revision-citation.js";
+import { can, state } from "./state.js";
 
-// 인용문: 저자·작품·번호, 원문, 번역(누구의 것인지), 주소.
-export function citation(work, p) {
-  const place = p.ref.split("#")[0];
-  const url = new URL(rowLink(work.slug, p.ref), location.href).href;
-  return [`${work.author_ko}, 『${work.title_ko}』 ${place}`, p.text,
-    p.rev && `${p.rev.body} (번역: ${who(p.rev)}, Lykeion, CC BY-SA 4.0)`, url].filter(Boolean).join("\n");
-}
+export { citation } from "./revision-citation.js";
 
 export function citeButton(work, p) {
   const button = h("button", {

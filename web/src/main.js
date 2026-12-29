@@ -28,6 +28,7 @@ import { layoutView } from "./layout-editor.js";
 import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
 import { reviewView } from "./review.js";
+import { revisionView } from "./revision-view.js";
 import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
@@ -44,7 +45,7 @@ if (window.top !== window.self) {
 }
 
 const app = document.querySelector("#app");
-const WORK_PAGES = ["w", "work", "read", "reading", "print"];
+const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
 // 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
@@ -59,6 +60,7 @@ function route() {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
   if (name === "work" && first) return overviewView(decode(first));
+  if (name === "revision" && first) return revisionView(decode(first), decode(second), decode(third));
   if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");
   if (name === "terms") return glossaryView(decode(first));
   if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
@@ -67,7 +69,7 @@ function route() {
   if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));
-  if (name === "search") return searchView(decode(first), decode(second));
+  if (name === "search") return searchView(decode(first), decode(second), decode(third));
   if (name === "glossary") return glossaryView();
   if (name === "review") return reviewView();
   if (name === "recent") return recentView();
