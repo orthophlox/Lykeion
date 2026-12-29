@@ -73,7 +73,7 @@ export async function loadWork(slug, page) {
 }
 
 // 작품의 모든 줄. textOnly면 번역 없이 원문만(바로가기·검색용).
-export async function allRows(slug, { textOnly = false } = {}) {
+export async function allRows(slug, { textOnly = false, attribution = false } = {}) {
   if (!db || (textOnly && !(await editedWorks()).has(slug))) {
     const safe = encodeURIComponent(slug);
     const path = `data/${safe}.json`;
@@ -89,9 +89,12 @@ export async function allRows(slug, { textOnly = false } = {}) {
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   const rows = [];
+  const revisionFields = attribution
+    ? "body,is_ai,reviewed_at,author_name,author:profiles!revisions_author_id_fkey(display_name)"
+    : "body,is_ai,reviewed_at";
   for (let from = 0; ; from += 500) {
     const { data } = check(await db.from("passages")
-      .select("ref,seq,text,speaker,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
+      .select(`ref,seq,text,speaker,rev:revisions!passages_current_fk(${revisionFields})`)
       .eq("work_slug", slug).order("seq").range(from, from + 499));
     rows.push(...data);
     if (data.length < 500) return { work, rows };
@@ -230,6 +233,17 @@ export const meterRows = (slug) => cached(`data/meter/${encodeURIComponent(slug)
 
 export async function history(passageId) {
   return check(await db.from("revisions").select(REV).eq("passage_id", passageId).order("id", { ascending: false })).data;
+}
+
+export async function loadPublicRevision(slug, ref, revisionId) {
+  // RLS가 공개된 원문 줄을 정한다. 숨긴 판은 로그인 여부에 상관없이 인용 화면에서 제외한다.
+  const revision = check(await db.from("revisions")
+    .select(`${REV},passage:passages!revisions_passage_id_fkey!inner(work_slug,ref,text,current_revision_id)`)
+    .eq("id", revisionId).eq("passage.work_slug", slug).eq("passage.ref", ref)
+    .is("hidden_at", null).maybeSingle()).data;
+  if (!revision) return null;
+  const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
+  return { work: await named(work), revision };
 }
 
 export async function recent() {

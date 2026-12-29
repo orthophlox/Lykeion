@@ -25,6 +25,30 @@ reset role;
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
+-- 읽던 자리는 계정마다 하나이며 늦게 도착한 옛 기록을 무시한다.
+begin;
+insert into passages (id, work_slug, ref, seq, text) overriding system value values (9000,'w','2',2,'Secunda linea');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select save_reading_place(auth.uid(), 'w', '2', now());
+select save_reading_place(auth.uid(), 'w', '1', now() - interval '1 minute');
+do $$ begin
+  assert (select p.ref from reading_places r join passages p on p.id = r.passage_id) = '2';
+end $$;
+select pg_temp.must_fail('select save_reading_place(''00000000-0000-0000-0000-00000000000b'', ''w'', ''1'', now())', 'login_required');
+select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''1'', ''infinity'')', 'bad_reading_time');
+select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''없는 줄'', now())', 'no_passage');
+select pg_temp.must_fail('delete from reading_places', 'permission denied');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin assert not exists (select 1 from reading_places); end $$;
+set local role anon;
+select pg_temp.must_fail('select * from reading_places', 'permission denied');
+select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''1'', now())', 'permission denied');
+reset role;
+delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
+do $$ begin assert not exists (select 1 from reading_places); end $$;
+rollback;
+
 set role service_role;
 do $$ begin
   assert add_ai_draft('w','1','옛 초벌','','m');

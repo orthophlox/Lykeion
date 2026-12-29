@@ -42,3 +42,21 @@ export function findRow(rows, input) {
   }
   return null;
 }
+
+export function selectPassageRange(rows, start, end) {
+  const first = rows.indexOf(findRow(rows, start));
+  let last = rows.indexOf(findRow(rows, end));
+  if (first === -1 || last === -1) throw new Error("시작과 끝 번호를 확인해 주세요.");
+
+  const boundary = normalizeReference(end);
+  const sectionOf = (ref) => ref.split(/[#+]/, 1)[0];
+  const sameSection = (ref) => sectionOf(ref) === boundary
+    || sectionOf(ref).startsWith(`${boundary}.`)
+    || (/^\d+[a-e]$/.test(boundary) && sectionOf(ref).replace(/([a-e])\d+$/, "$1") === boundary);
+  // 판본 번호만 적으면 그 번호에 속한 마지막 문장까지 포함합니다.
+  if (sameSection(rows[last].ref)) {
+    while (rows[last + 1] && sameSection(rows[last + 1].ref)) last += 1;
+  }
+  if (last < first) throw new Error("끝 번호를 시작 번호 뒤로 지정해 주세요.");
+  return rows.slice(first, last + 1);
+}

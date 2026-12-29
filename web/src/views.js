@@ -65,7 +65,7 @@ export async function workView(slug, page, at) {
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
         talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
       original: h("div", {}, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
-      translation: translationView(p, state.render, speakerAt(p)),
+      translation: translationView(p, state.render, speakerAt(p), (rev) => citeButton(work, { ...p, rev })),
     };
     article.append(...[
       ...layout.columns.order.map((id) => columns[id]),

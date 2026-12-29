@@ -276,6 +276,20 @@ grant all on public.bookmarks to service_role;
 drop policy if exists own_read on public.bookmarks;
 create policy own_read on public.bookmarks for select using (user_id = auth.uid());
 
+-- 마지막 읽던 줄: 계정마다 하나이며 공개 백업에 넣지 않는다.
+create table if not exists public.reading_places (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  passage_id bigint not null references public.passages (id) on delete cascade,
+  read_at timestamptz not null
+);
+create index if not exists reading_places_passage on public.reading_places (passage_id);
+alter table public.reading_places enable row level security;
+revoke all on public.reading_places from public, anon, authenticated;
+grant select on public.reading_places to authenticated;
+grant all on public.reading_places to service_role;
+drop policy if exists own_read on public.reading_places;
+create policy own_read on public.reading_places for select to authenticated using (user_id = auth.uid());
+
 -- 관리자가 요청한 새 작품. pipeline/works.py(Actions)가 처리한다. 클라이언트는 함수로만 다룬다.
 -- 값은 파일 경로와 다운로드 주소가 되므로 모양을 여기서 엄격히 제한한다(works.py도 다시 검사한다).
 create table if not exists public.work_requests (
@@ -1099,6 +1113,7 @@ begin
   insert into public.bookmarks (user_id, passage_id, memo)
     select user_id, target.id, memo from public.bookmarks where passage_id = other.id on conflict do nothing;
   delete from public.bookmarks where passage_id = other.id;
+  update public.reading_places set passage_id = target.id where passage_id = other.id;
   update public.sections set ref = target.ref where work_slug = target.work_slug and ref = other.ref
      and not exists (select 1 from public.sections where work_slug = target.work_slug and ref = target.ref);
   delete from public.sections where work_slug = target.work_slug and ref = other.ref;
@@ -1327,6 +1342,25 @@ begin
   end if;
   insert into public.bookmarks (user_id, passage_id, memo) values (uid, p_passage, coalesce(p_memo, ''))
   on conflict (user_id, passage_id) do update set memo = excluded.memo;
+end $$;
+
+-- 전송이 늦어진 탭이 더 최근에 읽은 위치를 덮어쓰지 못한다.
+create or replace function public.save_reading_place(p_user uuid, p_work text, p_ref text, p_read_at timestamptz)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  target bigint;
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  if p_read_at is null or not isfinite(p_read_at) or p_read_at > now() + interval '5 minutes' then
+    raise exception 'bad_reading_time';
+  end if;
+  perform public.ensure_profile();
+  select id into target from public.passages where work_slug = p_work and ref = p_ref and not retired for share;
+  if target is null then raise exception 'no_passage'; end if;
+  insert into public.reading_places as saved (user_id, passage_id, read_at) values (uid, target, p_read_at)
+  on conflict (user_id) do update set passage_id = excluded.passage_id, read_at = excluded.read_at
+  where saved.read_at < excluded.read_at;
 end $$;
 
 -- 내 기여: 내가 고친 줄과 지금 상태. waiting(검토 대기) / done(검토 완료) / changed(남이 다시 고침)
@@ -1573,6 +1607,8 @@ revoke execute on function public.save_section(text, text, text) from public, an
 grant execute on function public.save_section(text, text, text) to authenticated;
 revoke execute on function public.set_bookmark(bigint, boolean, text) from public, anon;
 grant execute on function public.set_bookmark(bigint, boolean, text) to authenticated;
+revoke execute on function public.save_reading_place(uuid, text, text, timestamptz) from public, anon;
+grant execute on function public.save_reading_place(uuid, text, text, timestamptz) to authenticated;
 revoke execute on function public.my_lines() from public, anon;
 grant execute on function public.my_lines() to authenticated;
 revoke execute on function public.badges() from public, anon;

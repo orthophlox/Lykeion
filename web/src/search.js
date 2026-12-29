@@ -1,6 +1,6 @@
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
 // 낱말 하나를 찾으면 사전 항목(dictionary.js)을 본문 결과 위에 함께 보인다.
-// 주소: #/search/<말>[/<범위>]. 범위는 작품 slug 또는 "@저자".
+// 주소: #/search/<말>[/<범위>[/<대상>]]. 범위는 작품 slug 또는 "@저자".
 import { allRows, listWorks, searchTranslations } from "./data.js";
 import { lookup } from "./dictionary.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -37,7 +37,9 @@ async function searchOriginal(query, works, limit, progress) {
   return { rows: found.slice(0, limit), failed };
 }
 
-export async function searchView(query, scope = "") {
+export async function searchView(query, scope = "", target = "") {
+  const includeOriginal = target !== "translation";
+  const includeTranslation = target !== "original";
   const works = await listWorks();
   const title = new Map(works.map((w) => [w.slug, w.title_ko]));
   const authors = [...new Set(works.map((w) => w.author_ko))];
@@ -50,12 +52,24 @@ export async function searchView(query, scope = "") {
     authors.map((author) => h("optgroup", { label: author }, h("option", { value: `@${author}` }, `${author} 전체`),
       works.filter((w) => w.author_ko === author).map((w) => h("option", { value: w.slug }, w.title_ko)))));
   where.value = scope;
-  const address = () => `#/search/${encodeURIComponent(input.value.trim())}${where.value ? `/${encodeURIComponent(where.value)}` : ""}`;
-  where.addEventListener("change", () => { if (input.value.trim()) location.hash = address(); });
+  const what = h("select", { "aria-label": "검색 대상" },
+    h("option", { value: "" }, "원문과 번역"),
+    h("option", { value: "original" }, "원문만"),
+    h("option", { value: "translation" }, "번역만"));
+  what.value = includeOriginal && includeTranslation ? "" : target;
+  const address = () => {
+    const parts = [input.value.trim()];
+    if (where.value || what.value) parts.push(where.value);
+    if (what.value) parts.push(what.value);
+    return `#/search/${parts.map(encodeURIComponent).join("/")}`;
+  };
+  const applyFilter = () => { if (input.value.trim()) location.hash = address(); };
+  where.addEventListener("change", applyFilter);
+  what.addEventListener("change", applyFilter);
   const form = h("form", {
     class: "jump search",
     onsubmit: (event) => { event.preventDefault(); location.hash = address(); },
-  }, input, where, h("button", { type: "submit" }, "검색"));
+  }, input, where, what, h("button", { type: "submit" }, "검색"));
   const head = [h("h1", {}, "검색·사전"), form];
   if (!query) {
     return [...head, h("p", { class: "notes" },
@@ -64,7 +78,9 @@ export async function searchView(query, scope = "") {
 
   // 사전은 기다리지 않고 따로 채운다. 실패해도 본문 검색은 된다.
   const word = query.trim();
-  const dictionary = /\s/.test(word) ? null : h("section", { class: "dictionary", "aria-label": "사전" }, h("p", { class: "lead" }, "사전을 찾는 중…"));
+  const dictionary = includeOriginal && !/\s/.test(word)
+    ? h("section", { class: "dictionary", "aria-label": "사전" }, h("p", { class: "lead" }, "사전을 찾는 중…"))
+    : null;
   if (dictionary) {
     lookup(word).then((nodes) => dictionary.replaceChildren(h("h2", {}, "사전"), ...nodes),
       (error) => dictionary.replaceChildren(h("p", { class: "error" }, `사전을 읽지 못했습니다: ${error.message}`)));
@@ -85,27 +101,33 @@ export async function searchView(query, scope = "") {
     const started = location.hash;
     const here = () => location.hash === started;
     try {
-      // 원문과 번역을 함께 검색한다. 한쪽 검색 실패가 다른 쪽 결과를 가리지 않게 한다.
+      // 선택한 대상만 검색한다. 한쪽 실패가 다른 쪽 결과를 가리지 않게 한다.
       const results = await Promise.allSettled([
-        searchOriginal(query, within, limit + 1, (done) => {
+        includeOriginal ? searchOriginal(query, within, limit + 1, (done) => {
           if (here()) status.textContent = `원문 검색 중… ${done}/${within.length}개 작품`;
           return here();
-        }),
-        searchTranslations(query, scope ? within.map((w) => w.slug) : null, limit + 1),
+        }) : null,
+        includeTranslation && (!scope || within.length)
+          ? searchTranslations(query, scope ? within.map((w) => w.slug) : null, limit + 1)
+          : [],
       ]);
       if (!here()) return;
       const originalResult = results[0].status === "fulfilled" ? results[0].value : null;
       const original = originalResult?.rows ?? [];
       const translations = results[1].status === "fulfilled" ? results[1].value : [];
-      renderRows(originalList, original, "original");
-      renderRows(translationList, translations, "body");
+      if (includeOriginal) renderRows(originalList, original, "original");
+      if (includeTranslation) renderRows(translationList, translations, "body");
       const originalRest = original.length > limit;
       const translationRest = translations.length > limit;
       const failures = [
-        !originalResult ? "원문 검색 실패" : originalResult.failed ? `원문 ${originalResult.failed}개 작품을 불러오지 못했습니다` : "",
+        includeOriginal && !originalResult ? "원문 검색 실패" : originalResult?.failed ? `원문 ${originalResult.failed}개 작품을 불러오지 못했습니다` : "",
         results[1].status === "rejected" ? "번역 검색 실패" : "",
       ].filter(Boolean);
-      status.textContent = [`원문 ${Math.min(original.length, limit)}줄 · 번역 ${Math.min(translations.length, limit)}줄`, ...failures].join(" · ");
+      status.textContent = [
+        includeOriginal && `원문 ${Math.min(original.length, limit)}줄`,
+        includeTranslation && `번역 ${Math.min(translations.length, limit)}줄`,
+        ...failures,
+      ].filter(Boolean).join(" · ");
       more.hidden = !(originalRest || translationRest);
       retry.hidden = !failures.length;
     } catch (error) {
@@ -116,6 +138,8 @@ export async function searchView(query, scope = "") {
   more.addEventListener("click", () => { limit += STEP; status.textContent = "찾는 중…"; run(); });
   retry.addEventListener("click", () => { status.textContent = "찾는 중…"; run(); });
   run();
-  return [...head, dictionary, h("h2", {}, "원문"), originalList,
-    h("h2", {}, "번역"), translationList, status, more, retry];
+  return [...head, dictionary,
+    ...(includeOriginal ? [h("h2", {}, "원문"), originalList] : []),
+    ...(includeTranslation ? [h("h2", {}, "번역"), translationList] : []),
+    status, more, retry];
 }

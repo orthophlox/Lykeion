@@ -7,6 +7,7 @@ import {
 } from "./data.js";
 import { h, toast } from "./dom.js";
 import { resourceCitation, resourceMatches, resourceUrl } from "./resource-format.js";
+import { resourceBibtex, resourceRis } from "./resource-export.js";
 import { resolveResources } from "./resource-list.js";
 import { explain } from "./messages.js";
 import { can, state, when } from "./state.js";
@@ -46,8 +47,19 @@ const act = async (action, after) => {
   }
 };
 
+function exportButton(format, label, filename, resources, ariaLabel = label) {
+  return h("button", { type: "button", class: "talk", "aria-label": ariaLabel, onclick: () => {
+    const rows = resources();
+    if (!rows.length) return;
+    const content = format === "ris" ? resourceRis(rows) : resourceBibtex(rows);
+    const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+    h("a", { href: url, download: `${filename}.${format}` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } }, label);
+}
+
 // 항목 하나: 설명 + 댓글 + 지우기.
-function item(r, reload, stored) {
+function item(r, reload, stored, filename) {
   const copy = h("button", {
     type: "button", class: "talk", "aria-label": `서지 복사: ${r.title}`,
     onclick: async () => {
@@ -60,7 +72,9 @@ function item(r, reload, stored) {
       }
     },
   }, "서지 복사");
-  const li = h("li", {}, describe(r), copy);
+  const li = h("li", {}, describe(r), copy, " ",
+    exportButton("ris", "RIS", filename, () => [r], `RIS 내보내기: ${r.title}`), " ",
+    exportButton("bib", "BibTeX", filename, () => [r], `BibTeX 내보내기: ${r.title}`));
   if (!stored || !r.id) return li;
   if (r.added_by || r.added_name) li.append(h("p", { class: "notes" }, `${r.adder?.display_name ?? r.added_name ?? "이용자"}님이 추가 · 확인되지 않은 서지`));
   let count = r.talk?.[0]?.count ?? 0;
@@ -145,6 +159,14 @@ export async function readingView(slug) {
   let loading = false;
   let incomplete = false;
   let catalog = null;
+  const visibleResources = () => items.filter(({ li }) => !li.hidden).map(({ r }) => r);
+  const listExports = [
+    exportButton("ris", "표시된 서지 RIS", `${slug}-references`, visibleResources),
+    exportButton("bib", "표시된 서지 BibTeX", `${slug}-references`, visibleResources),
+  ];
+  const disableExports = (disabled) => {
+    for (const button of listExports) button.disabled = disabled;
+  };
 
   async function readCatalog() {
     try {
@@ -167,6 +189,7 @@ export async function readingView(slug) {
       section.hidden = ![...section.querySelectorAll(".resource-list > li")].some((li) => !li.hidden);
     }
     status.textContent = `서지 ${items.length}개 중 ${visible}개 표시`;
+    disableExports(!visible);
     empty.hidden = visible > 0;
     empty.textContent = items.length ? "검색 조건에 맞는 서지가 없습니다."
       : incomplete ? "현재 전체 서지 목록을 확인할 수 없습니다." : "아직 등록된 서지가 없습니다.";
@@ -178,6 +201,7 @@ export async function readingView(slug) {
     if (loading) return;
     loading = true;
     retry.disabled = true;
+    disableExports(true);
     body.setAttribute("aria-busy", "true");
     status.textContent = "참고문헌을 불러오는 중입니다.";
     empty.hidden = true;
@@ -208,7 +232,7 @@ export async function readingView(slug) {
     retry.hidden = !notices.length;
     const editor = db && !incomplete && state.user && can("resource");
     const ul = (rows) => h("ul", { class: "recent resource-list" }, rows.map((r) => {
-      const li = item(r, load, source === "database");
+      const li = item(r, load, source === "database", `${slug}-reference-${items.length + 1}`);
       items.push({ r, li });
       return li;
     }));
@@ -234,7 +258,7 @@ export async function readingView(slug) {
   return [
     h("p", {}, h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 본문")),
     heading,
-    h("div", { class: "jump search" }, query, retry), sourceStatus, status, empty,
+    h("div", { class: "jump search" }, query, ...listExports, retry), sourceStatus, status, empty,
     body,
     h("p", { class: "notes" }, "기본 항목은 웹 검색으로 서지를 확인한 것입니다. 이용자가 추가한 항목은 확인되지 않았습니다. 목록이 전부는 아닙니다."),
   ];
