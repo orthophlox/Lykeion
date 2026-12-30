@@ -13,6 +13,7 @@ window.writes = [];
 export const listComments = () => new Promise((resolve, reject) => window.reads.push({ resolve, reject }));
 export const addComment = (...args) => new Promise(resolve => window.writes.push({ args, resolve }));
 export const adoptProposal = async () => {};
+export const resolveTalk = async () => {};
 export const hideComment = async () => {};
 `;
 

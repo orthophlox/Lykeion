@@ -3,7 +3,7 @@ import { allRows } from "./data.js";
 import { continuesRef, h, refLabel } from "./dom.js";
 import { orderedSections } from "./sections.js";
 import { speakerName } from "./speakers.js";
-import { structuredCsv, structuredJson } from "./structured-export.js";
+import { structuredCsv, structuredJson, structuredTei } from "./structured-export.js";
 
 const statusNote = (rev) => (!rev ? "" : rev.reviewed_at ? "" : rev.is_ai ? "AI 초벌(검토 전)" : "검토 전");
 
@@ -14,7 +14,8 @@ export async function printView(slug) {
       h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 본문"),
       h("button", { type: "button", onclick: () => window.print() }, "인쇄 / PDF로 저장"),
       h("button", { type: "button", onclick: () => downloadStructured(work, rows, "json") }, "JSON 내보내기"),
-      h("button", { type: "button", onclick: () => downloadStructured(work, rows, "csv") }, "CSV 내보내기")),
+      h("button", { type: "button", onclick: () => downloadStructured(work, rows, "csv") }, "CSV 내보내기"),
+      h("button", { type: "button", onclick: () => downloadStructured(work, rows, "xml") }, "TEI XML 내보내기")),
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · ${work.author}, ${work.title} · 원문 ${work.license} · 번역 CC BY-SA 4.0`),
     h("table", { class: "print" }, h("tbody", {}, rows.map((r) => h("tr", {},
@@ -27,12 +28,13 @@ export async function printView(slug) {
 
 export function downloadStructured(work, rows, format) {
   const json = format === "json";
-  const content = json ? structuredJson(work, rows) : structuredCsv(work, rows);
-  const blob = new Blob([json ? content : `\uFEFF${content}`], {
-    type: json ? "application/json;charset=utf-8" : "text/csv;charset=utf-8",
+  const xml = format === "xml";
+  const content = xml ? structuredTei(work, rows) : json ? structuredJson(work, rows) : structuredCsv(work, rows);
+  const blob = new Blob([json || xml ? content : `\uFEFF${content}`], {
+    type: xml ? "application/tei+xml;charset=utf-8" : json ? "application/json;charset=utf-8" : "text/csv;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
-  const link = h("a", { href: url, download: `${work.slug}.${json ? "json" : "csv"}` });
+  const link = h("a", { href: url, download: `${work.slug}.${xml ? "xml" : json ? "json" : "csv"}` });
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

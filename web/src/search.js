@@ -5,6 +5,13 @@ import { allRows, listWorks, searchTranslations } from "./data.js";
 import { lookup } from "./dictionary.js";
 import { h, refLabel, rowLink } from "./dom.js";
 
+// 정적 원문은 data.js가 재사용한다. DB에서 새로 읽은 행은 항상 새로 정규화한다.
+const normalized = new WeakMap();
+function searchable(row) {
+  if (!normalized.has(row)) normalized.set(row, fold(row.text));
+  return normalized.get(row);
+}
+
 const STEP = 100;   // 한 번에 보이는 결과 수
 const PARALLEL = 8; // 한꺼번에 받는 원문 파일 수
 
@@ -24,7 +31,7 @@ async function searchOriginal(query, works, limit, progress) {
       const { rows } = await allRows(slug, { textOnly: true });
       const matches = [];
       for (const row of rows) {
-        if (fold(row.text).includes(needle)) matches.push({ slug, ref: row.ref, text: row.text });
+        if (searchable(row).includes(needle)) matches.push({ slug, ref: row.ref, text: row.text });
         if (matches.length >= limit) break;
       }
       return matches;
@@ -71,6 +78,20 @@ export async function searchView(query, scope = "", target = "") {
     onsubmit: (event) => { event.preventDefault(); location.hash = address(); },
   }, input, where, what, h("button", { type: "submit" }, "검색"));
   const head = [h("h1", {}, "검색·사전"), form];
+  // 공유 브라우저를 고려해 현재 탭에만 보관한다.
+  try {
+    const key = "lykeion.search.v1";
+    const recent = JSON.parse(sessionStorage.getItem(key) || "[]");
+    const history = query ? [{ label: query, href: address() }, ...recent.filter(item => item.href !== address())].slice(0, 10) : recent;
+    sessionStorage.setItem(key, JSON.stringify(history));
+    if (history.length) {
+      const details = h("details", {}, h("summary", {}, "이 탭의 최근 검색"),
+        h("ul", {}, history.filter(item => item.href.startsWith("#/search/")).map(item =>
+          h("li", {}, h("a", { href: item.href }, item.label)))),
+        h("button", { onclick: () => { sessionStorage.removeItem(key); details.remove(); } }, "검색 기록 지우기"));
+      head.push(details);
+    }
+  } catch { /* 저장소를 막은 브라우저에서도 검색은 계속한다. */ }
   if (!query) {
     return [...head, h("p", { class: "notes" },
       "본문의 원문과 번역을 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];

@@ -99,6 +99,9 @@ select pg_temp.must_fail('select * from list_members()', 'admin_required');
 reset role;
 update profiles set role = 'editor';
 set role authenticated;
+select pg_temp.must_fail('select editing_pause(true)', 'admin_required');
+select pg_temp.must_fail('select * from activity_warnings()', 'admin_required');
+select pg_temp.must_fail('select request_changes(1,''수정'')', 'reviewer_required');
 select save_translation(1, '갑의 수정', '', '어미 수정', 1);
 select pg_temp.must_fail('select set_reviewed(2, true)', 'reviewer_required');
 select pg_temp.must_fail('select is_admin from profiles', 'permission denied');
@@ -171,6 +174,27 @@ select pg_temp.must_fail('select rollback_user(''00000000-0000-0000-0000-0000000
 select pg_temp.must_fail('select * from list_members()', 'admin_required');
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+begin;
+select assign_range('w','2','4','00000000-0000-0000-0000-00000000000d');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin assert not exists(select 1 from list_assignments()); end $$;
+select pg_temp.must_fail('select close_assignment(1)', 'not_yours');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+do $$ begin assert (select count(*) from list_assignments()) = 1; end $$;
+select close_assignment(id) from list_assignments();
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select * from activity_warnings();
+select editing_pause(true);
+select pg_temp.must_fail('select set_reviewed(2,true)', 'reviewer_required');
+select editing_pause(false);
+select request_changes(current_revision_id, '재검토') from passages where ref = '4';
+do $$ begin
+  assert exists(select 1 from revisions where changes_requested_at is not null);
+  assert exists(select 1 from comments where body like '%재검토');
+  perform resolve_talk(id,true) from comments where body like '%재검토';
+  assert exists(select 1 from comments where resolved_at is not null);
+end $$;
+rollback;
 select pg_temp.must_fail('select rollback_user(''00000000-0000-0000-0000-00000000000a'', false)', 'cannot_rollback_admin');
 do $$
 declare

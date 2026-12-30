@@ -1,6 +1,6 @@
 // 한 줄(운문 한 행, 산문 한 구절)의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
 import { login } from "./auth.js";
-import { db, hideRevision, history, save, setReviewed } from "./data.js";
+import { db, hideRevision, history, save, requestChanges, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
 import { diffWords } from "./diff.js";
 import { h } from "./dom.js";
@@ -26,7 +26,14 @@ export function translationView(passage, refresh, speaker = "", cite = () => nul
     if (!state.user || !canReview()) return null;
     if (rev.reviewed_at) return h("button", { onclick: () => review(false) }, "검토 취소");
     if (!state.admin && rev.author?.id === state.user.id) return null;
-    return h("button", { onclick: () => review(true) }, "검토 완료");
+    return [h("button", { onclick: () => review(true) }, "검토 완료"),
+      !rev.changes_requested_at && rev.author?.id !== state.user.id && h("button", { onclick: async () => {
+        const reason = prompt("수정 요청 사유를 입력하세요. 공개 토론에 남습니다.")?.trim();
+        if (!reason) return;
+        try { await requestChanges(passage.current_revision_id, reason); }
+        catch (error) { alert(explain(error, "수정 요청 실패")); return; }
+        await refresh();
+      } }, "수정 요청")];
   }
 
   function show() {

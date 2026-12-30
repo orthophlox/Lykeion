@@ -496,3 +496,16 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
   .translation form > label:nth-of-type(2) textarea { min-height:4.5rem; }
   .translation form .meta { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
 }
+
+.research { margin-block: 1rem; }
+.research :is(input, select, textarea) { max-width: 100%; box-sizing: border-box; }
+.research form { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.research textarea { flex: 1 1 100%; }
+.research summary { cursor: pointer; }
+.research li { overflow-wrap: anywhere; }
+.rows.focused .line .side, .rows.focused .translation .meta { display: none; }
+.rows.focused .line { grid-template-columns: repeat(auto-fit,minmax(min(20rem,100%),1fr)); }
+.line[data-mark="노랑"] { background-color: #e7b51a26; }
+.line[data-mark="파랑"] { background-color: #3296f526; }
+.line[data-mark="초록"] { background-color: #34b67326; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

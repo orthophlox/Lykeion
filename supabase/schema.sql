@@ -590,10 +590,26 @@ select d.role, d.perm from (values
 on conflict do nothing;
 update public.settings set perms_seeded = true where id and not perms_seeded;
 
+alter table public.settings add column if not exists editing_paused boolean not null default false;
+
+-- 신고·계정 관리·복구는 계속 허용한다.
+create or replace function public.editing_pause(p_value boolean default null) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if p_value is not null then
+    update public.settings set editing_paused = p_value where id;
+  end if;
+  return (select editing_paused from public.settings where id);
+end $$;
+revoke execute on function public.editing_pause(boolean) from public, anon;
+grant execute on function public.editing_pause(boolean) to authenticated;
+
 create or replace function public.can(p_perm text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles p
     where p.id = auth.uid() and not p.is_blocked
+      and (p_perm = 'report' or not (select editing_paused from public.settings where id))
       and (p.is_admin or exists (select 1 from public.role_permissions r where r.role = p.role and r.perm = p_perm)))
 $$;
 
@@ -804,6 +820,7 @@ begin
 end $$;
 
 -- 검토 완료 표시/취소. 현재 판만 검토할 수 있고, 자기가 쓴 판은 검토할 수 없다(관리자는 예외).
+alter table public.revisions add column if not exists changes_requested_at timestamptz;
 create or replace function public.set_reviewed(p_revision bigint, p_reviewed boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -819,7 +836,7 @@ begin
   select author_id into author from public.revisions where id = p_revision;
   if p_reviewed and author = uid and not public.is_admin() then raise exception 'own_revision'; end if;
   update public.revisions
-     set reviewed_by = case when p_reviewed then uid end,
+     set changes_requested_at = null, reviewed_by = case when p_reviewed then uid end,
          reviewed_at = case when p_reviewed then now() end
    where id = p_revision;
   if p_reviewed then perform public.auto_promote(author); end if;
@@ -852,6 +869,25 @@ begin
   values (p_passage, uid, p_body, p_kind, coalesce(btrim(p_source), '')) returning id into new_id;
   return new_id;
 end $$;
+
+-- 사유는 기존 댓글 권한·횟수 제한·숨김·백업 정책을 따른다.
+create or replace function public.request_changes(p_revision bigint, p_reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  target bigint;
+begin
+  if not public.can('review') then raise exception 'reviewer_required'; end if;
+  if nullif(btrim(p_reason), '') is null then raise exception 'empty'; end if;
+  select id into target from public.passages where current_revision_id = p_revision and not retired for update;
+  if not found then raise exception 'conflict'; end if;
+  update public.revisions set changes_requested_at = now()
+    where id = p_revision and reviewed_at is null and changes_requested_at is null
+      and author_id is distinct from auth.uid();
+  if not found then raise exception 'conflict'; end if;
+  perform public.add_comment(target, '[수정 요청 · 판 ' || p_revision || '] ' || btrim(p_reason), 'talk', '');
+end $$;
+revoke execute on function public.request_changes(bigint,text) from public, anon;
+grant execute on function public.request_changes(bigint,text) to authenticated;
 
 -- 댓글 숨기기: 쓴 사람 또는 관리자.
 create or replace function public.hide_comment(p_id bigint) returns void
@@ -1954,3 +1990,84 @@ grant execute on function public.work_progress_all() to authenticated, service_r
 insert into public.work_stats (slug) select distinct work_slug from public.passages
   on conflict (slug) do update set stale = true;
 select public.refresh_work_stats(100000);
+
+-- 배정은 작업 안내용이다. 편집 권한이나 다른 사람의 편집 가능 여부를 바꾸지 않는다.
+create table if not exists public.assignments (
+  id bigint generated always as identity primary key,
+  first_line bigint not null references public.passages(id) on delete cascade,
+  last_line bigint not null references public.passages(id) on delete cascade,
+  assignee uuid not null references auth.users(id) on delete cascade,
+  unique (first_line,last_line,assignee)
+);
+alter table public.assignments enable row level security;
+revoke all on public.assignments from public, anon, authenticated;
+create index if not exists assignments_owner on public.assignments(assignee);
+
+create or replace function public.assign_range(p_work text, p_start text, p_end text, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists(select 1 from public.profiles where id = p_user and not is_blocked
+      and (is_admin or role in ('editor','reviewer'))) then raise exception 'not_approved'; end if;
+  insert into public.assignments(first_line,last_line,assignee)
+    select a.id,b.id,p_user from public.passages a join public.passages b on a.work_slug = b.work_slug
+    where a.work_slug = p_work and a.ref = p_start and b.ref = p_end and a.seq <= b.seq
+      and not a.retired and not b.retired;
+  if not found then raise exception 'no_passage'; end if;
+exception when unique_violation then raise exception 'duplicate';
+end $$;
+
+create or replace function public.list_assignments()
+returns table(id bigint, slug text, title text, start_ref text, end_ref text, member text, outdated boolean)
+language sql stable security definer set search_path = '' as $$
+  select t.id, a.work_slug, w.title_ko, a.ref, b.ref, p.display_name, a.retired or b.retired
+  from public.assignments t join public.passages a on a.id = t.first_line
+    join public.passages b on b.id = t.last_line join public.works w on w.slug = a.work_slug
+    join public.profiles p on p.id = t.assignee
+  where t.assignee = auth.uid() or public.is_admin() order by t.id desc
+$$;
+
+create or replace function public.close_assignment(p_id bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.assignments where id = p_id and (assignee = auth.uid() or public.is_admin());
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+revoke execute on function public.assign_range(text,text,text,uuid), public.list_assignments(), public.close_assignment(bigint) from public, anon;
+grant execute on function public.assign_range(text,text,text,uuid), public.list_assignments(), public.close_assignment(bigint) to authenticated;
+
+alter table public.comments add column if not exists resolved_at timestamptz;
+create or replace function public.resolve_talk(p_id bigint, p_resolved boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.can('comment') then raise exception 'not_approved'; end if;
+  update public.comments set resolved_at = case when p_resolved then now() end
+    where id = p_id and kind = 'talk' and hidden_at is null
+      and (author_id = auth.uid() or public.is_admin());
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+revoke execute on function public.resolve_talk(bigint,boolean) from public, anon;
+grant execute on function public.resolve_talk(bigint,boolean) to authenticated;
+
+-- 최근 10분의 사용자별 허용량 80%에 도달한 활동만 관리자에게 표시한다.
+create or replace function public.activity_warnings()
+returns table(member text, activity text, amount bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query
+  with recent as (
+    select author_id as uid, '수정' as kind, count(*) as n from public.revisions
+      where created_at > now() - interval '10 minutes' and author_id is not null
+      group by author_id having count(*) >= 120
+    union all
+    select author_id, '댓글', count(*) from public.comments
+      where created_at > now() - interval '10 minutes' group by author_id having count(*) >= 16
+    union all
+    select reporter_id, '신고', count(*) from public.reports
+      where created_at > now() - interval '10 minutes' group by reporter_id having count(*) >= 4
+  )
+  select p.display_name, r.kind, r.n from recent r join public.profiles p on p.id = r.uid;
+end $$;
+revoke execute on function public.activity_warnings() from public, anon;
+grant execute on function public.activity_warnings() to authenticated;

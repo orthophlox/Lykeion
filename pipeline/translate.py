@@ -6,6 +6,8 @@
 아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """
 import argparse
+import hashlib
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -91,6 +93,9 @@ def translate_batch(client, work, batch, previous):
     if missing:
         raise RuntimeError(f"번역이 빠진 단락: {missing}")
     retried = retry_reasons(client, work, batch, results, previous)
+    generated_at = datetime.now(timezone.utc).isoformat()
+    glossary = json.dumps(request["glossary"], sort_keys=True, ensure_ascii=False)
+    glossary_id = hashlib.sha256(glossary.encode()).hexdigest()
     drafts = {}
     for p in batch:
         text, notes = results[p["ref"]]["text"], results[p["ref"]]["notes"]
@@ -104,7 +109,12 @@ def translate_batch(client, work, batch, previous):
         if strange:
             print(f"::warning::{p['ref']}: 번역에 다른 글자가 섞였습니다.")
             notes = f"[자동 검사] 다른 글자가 섞였습니다: {' '.join(strange)}. {notes}".strip()
-        drafts[p["ref"]] = {"text": text, "notes": notes, "model": used}
+        prompt = SYSTEM + (RETRY if p["ref"] in retried else "")
+        drafts[p["ref"]] = {
+            "text": text, "notes": notes, "model": used, "generated_at": generated_at,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+            "glossary_sha256": glossary_id,
+        }
     return drafts
 
 
@@ -176,7 +186,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slug")
     parser.add_argument("--limit", type=int, default=120, help="이번에 번역할 최대 줄 수 (비용 조절)")
+    parser.add_argument("--plan", action="store_true", help="API 호출 없이 대상 줄 수와 묶음 수 확인")
     args = parser.parse_args()
+    maximum = int(os.environ.get("LYKEION_MAX_LINES", "1000"))
+    if not 1 <= args.limit <= maximum:
+        parser.error(f"--limit은 1에서 {maximum} 사이여야 합니다.")
 
     if args.slug not in {w["slug"] for w in read_json(DATA / "index.json", [])}:
         sys.exit(f"수집되지 않은 작품입니다: {args.slug}")
@@ -189,6 +203,10 @@ def main():
         print("번역할 단락이 없습니다.")
         return
 
+    batches = (len(todo) + BATCH - 1) // BATCH
+    print(f"모델 {MODEL} · {len(todo)}줄 · 원문 {sum(len(p['text']) for p in todo)}자 · {batches}묶음 (재번역 별도)")
+    if args.plan:
+        return
     if MODEL.startswith("gpt-") and not os.environ.get("OPENAI_API_KEY"):
         sys.exit("OPENAI_API_KEY를 설정하세요.")
     client = None if MODEL.startswith("gpt-") else anthropic.Anthropic()

@@ -1,3 +1,4 @@
+import { research } from "./research.js";
 // 화면: 작품 목록, 작품 본문, 최근 수정. (검색·표기집·검토·관리는 각자의 파일) 각 함수는 화면에 넣을 요소 목록을 돌려준다.
 import { citeButton, reportButton } from "./actions.js";
 import { lineButton } from "./lines.js";
@@ -79,6 +80,7 @@ export async function workView(slug, page, at) {
       /^https?:\/\//.test(work.source_url) ? [" (", h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본"), ")"] : ""),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
     toolbar({ work, passages, list, meter }),
+    research(work, rows, list),
     tocBox(slug, rows, sections),
     pager(),
     h("p", { class: "notes no-print" }, "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다."),

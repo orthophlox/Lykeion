@@ -51,7 +51,7 @@ export const defaultPerms = (role) => ({
 
 // 판의 검토 상태 표시. [문구, CSS 클래스]
 export const statusOf = (rev) =>
-  rev.reviewed_at ? ["검토 완료", "badge done"] : rev.is_ai ? ["AI 초벌", "badge ai"] : ["수정됨", "badge"];
+  rev.changes_requested_at ? ["수정 요청", "badge"] : rev.reviewed_at ? ["검토 완료", "badge done"] : rev.is_ai ? ["AI 초벌", "badge ai"] : ["수정됨", "badge"];
 
 export const when = (iso) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "");
 // author_name: 백업에서 복원해 계정이 없는 글.
