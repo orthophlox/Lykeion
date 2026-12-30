@@ -2169,3 +2169,207 @@ begin
   return jsonb_build_object('id', ticket, 'max_output', rate.output_ceiling);
 end $$;
 revoke execute on function ai_meter.ai_budget(text,uuid,bigint,bigint) from public;
+
+-- 철학 개념 위키. 주소는 고정하고 판마다 제목·표제어·본문을 보관한다.
+create table if not exists public.wiki_pages (
+  slug text primary key check(slug ~ '^[a-z0-9][a-z0-9-]{0,79}$'),
+  latest integer not null default 1 check(latest > 0),
+  approved integer check(approved between 1 and latest),
+  protected boolean not null default false
+);
+create table if not exists public.wiki_versions (
+  slug text references public.wiki_pages(slug),
+  version integer check(version > 0),
+  name text not null check(length(btrim(name)) between 1 and 100),
+  terms text not null check(length(terms) <= 500),
+  body text not null check(length(btrim(body)) between 1 and 30000),
+  summary text not null check(length(summary) <= 300),
+  author_id uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewer_id uuid references public.profiles(id),
+  primary key(slug,version)
+);
+create index if not exists wiki_author on public.wiki_versions(author_id, created_at);
+alter table public.wiki_pages enable row level security;
+alter table public.wiki_versions enable row level security;
+revoke all on public.wiki_pages,public.wiki_versions from public,anon,authenticated;
+grant select on public.wiki_pages,public.wiki_versions to anon,authenticated,service_role;
+drop policy if exists wiki_read on public.wiki_pages;
+create policy wiki_read on public.wiki_pages for select using(true);
+drop policy if exists wiki_read on public.wiki_versions;
+create policy wiki_read on public.wiki_versions for select using(true);
+drop policy if exists wiki_authors on public.profiles;
+create policy wiki_authors on public.profiles for select using(exists(
+  select 1 from public.wiki_versions v where v.author_id=profiles.id or v.reviewer_id=profiles.id));
+
+create or replace view public.wiki_dictionary with (security_invoker=true) as
+select p.slug,p.latest,p.approved,p.protected,v.version,v.name,v.terms,v.body
+from public.wiki_pages p join public.wiki_versions v
+  on v.slug=p.slug and v.version=coalesce(p.approved,p.latest);
+grant select on public.wiki_dictionary to anon,authenticated;
+
+create or replace function public.wiki_save(p_slug text,p_base integer,p_name text,p_terms text,p_body text,p_summary text)
+returns integer language plpgsql security definer set search_path='' as $$
+declare
+  uid uuid := auth.uid();
+  page public.wiki_pages%rowtype;
+  n integer;
+begin
+  perform 1 from public.profiles where id=uid for update;
+  if not public.can('edit') then raise exception 'not_approved'; end if;
+  if (select count(*) from public.wiki_versions where author_id=uid and created_at>now()-interval '10 minutes')>=20
+    then raise exception 'rate_limited'; end if;
+  if p_slug is null or p_slug !~ '^[a-z0-9][a-z0-9-]{0,79}$' then raise exception 'bad_slug'; end if;
+  if coalesce(btrim(p_name),'')='' or p_body is null or p_body !~ '[^[:space:]]' then raise exception 'empty'; end if;
+  if p_base=0 then
+    insert into public.wiki_pages(slug) values(p_slug) on conflict do nothing;
+    if not found then raise exception 'conflict'; end if;
+    n:=1;
+  else
+    select * into page from public.wiki_pages where slug=p_slug for update;
+    if not found or page.latest is distinct from p_base then raise exception 'conflict'; end if;
+    if page.protected and not public.is_admin() then raise exception 'wiki_locked'; end if;
+    n:=p_base+1;
+    update public.wiki_pages set latest=n where slug=p_slug;
+  end if;
+  insert into public.wiki_versions(slug,version,name,terms,body,summary,author_id)
+    values(p_slug,n,btrim(p_name),btrim(coalesce(p_terms,'')),btrim(p_body),btrim(coalesce(p_summary,'')),uid);
+  return n;
+end $$;
+revoke execute on function public.wiki_save(text,integer,text,text,text,text) from public,anon;
+grant execute on function public.wiki_save(text,integer,text,text,text,text) to authenticated;
+
+-- 최초 적용 시에만 초판을 만든다. 스키마 재적용 시 편집본과 승인 상태를 보존한다.
+with seed as (
+  select * from jsonb_to_recordset($wiki$[
+  {
+    "slug": "virtue",
+    "name": "덕·탁월함",
+    "terms": "ἀρετή",
+    "body": "어떤 존재나 역할이 제 기능을 잘 수행하게 하는 성질. 사람의 훌륭함을 가르칠 수 있는지는 별도의 문제다.\n\n## 주제 비교\n- [[원전:plato-apologia-socratis:18a#1|소크라테스의 변명 18a·1]] · 재판관과 연설가에게 요구되는 탁월함\n- [[원전:plato-meno:70a#1|메논 70a·1]] · 덕은 가르칠 수 있는가\n- [[원전:plato-phaedo:69b#1|파이돈 69b·1]] · 분별에서 분리된 덕에 대한 의문"
+  },
+  {
+    "slug": "courage",
+    "name": "용기",
+    "terms": "ἀνδρεία",
+    "body": "위험과 두려움에 어떻게 대응해야 하는지를 묻는 덕. 사례를 나열하는 것과 공통된 본질을 설명하는 일은 구별된다.\n\n## 주제 비교\n- [[원전:plato-meno:74a#5|메논 74a·5]] · 여러 덕 가운데 하나로 제시되는 용기\n- [[원전:plato-laches:190e#1|라케스 190e·1]] · 용기 자체의 정의를 요구하는 질문\n- [[원전:plato-phaedo:68c#3|파이돈 68c·3]] · 죽음을 대하는 철학자의 용기"
+  },
+  {
+    "slug": "soul",
+    "name": "영혼",
+    "terms": "ψυχή",
+    "body": "삶과 인식의 주체. 영혼을 더 낫게 돌보는 일과 몸에서 분리될 수 있는지는 서로 다른 질문이다.\n\n## 주제 비교\n- [[원전:plato-apologia-socratis:29c#2|소크라테스의 변명 29c·2]] · 영혼을 가장 좋은 상태로 돌볼 책임\n- [[원전:plato-laches:185e#1|라케스 185e·1]] · 젊은이의 영혼을 위한 교육\n- [[원전:plato-phaedo:64c#4|파이돈 64c·4]] · 죽음을 영혼과 몸의 분리로 보는 견해"
+  },
+  {
+    "slug": "knowledge",
+    "name": "지식",
+    "terms": "ἐπιστήμη",
+    "body": "옳은 판단을 넘어 그 이유를 설명하고 안정적으로 유지할 수 있는 앎을 가리키는 말.\n\n## 주제 비교\n- [[원전:plato-meno:98a#4|메논 98a·4]] · 지식과 옳은 의견을 구별하는 결속\n- [[원전:plato-phaedo:73c#4|파이돈 73c·4]] · 어떤 방식으로 지식을 얻을 때 상기라고 하는가"
+  },
+  {
+    "slug": "recollection",
+    "name": "상기와 기억",
+    "terms": "ἀνάμνησις · memoria",
+    "body": "플라톤의 상기는 배움을 이미 알던 것의 회복으로 설명하는 가설이다. 아우구스티누스의 기억 공간과 비교해 볼 수 있다.\n\n## 주제 비교\n- [[원전:plato-meno:81d#1|메논 81d·1]] · 탐구와 배움은 상기라는 주장\n- [[원전:plato-phaedo:73b#2|파이돈 73b·2]] · 배움과 상기의 관계를 다시 묻는 대화\n- [[원전:augustinus-confessiones:10.12#1|고백록 10.12·1]] · 기억의 들판과 넓은 궁전"
+  },
+  {
+    "slug": "justice",
+    "name": "정의와 부정의",
+    "terms": "δίκαιος · ἀδικέω",
+    "body": "행위의 옳고 그름을 판단하는 기준. 피해를 입었다는 사실이 보복을 정당화하는지도 쟁점이다.\n\n## 주제 비교\n- [[원전:plato-crito:49b#7|크리톤 49b·7]] · 부당한 일을 당해도 부정의로 갚지 말아야 한다는 논변\n- [[원전:plato-euthyphro:12d#1|에우튀프론 12d·1]] · 정의로운 것의 범위와 경건한 것의 범위"
+  },
+  {
+    "slug": "piety",
+    "name": "경건",
+    "terms": "ὅσιος",
+    "body": "신과 인간에 대한 의무에서 마땅한 것을 나타내는 말. 모든 경건한 행위에 공통되는 기준을 묻는다.\n\n## 주제 비교\n- [[원전:plato-euthyphro:5d#1|에우튀프론 5d·1]] · 경건한 행위에 공통된 형식\n- [[원전:plato-crito:51c#1|크리톤 51c·1]] · 부모와 조국에 대한 폭력의 부당함"
+  },
+  {
+    "slug": "wisdom",
+    "name": "지혜",
+    "terms": "σοφία · sapientia",
+    "body": "잘 알고 판단하는 능력. 인간이 지혜롭다고 불리는 이유와 신에게 귀속되는 지혜의 차이를 비교한다.\n\n## 주제 비교\n- [[원전:plato-apologia-socratis:20d#5|소크라테스의 변명 20d·5]] · 소크라테스가 자신의 평판을 설명하는 대목\n- [[원전:plato-meno:74a#5|메논 74a·5]] · 덕의 한 종류로 열거되는 지혜\n- [[원전:augustinus-confessiones:1.1#1|고백록 1.1·1]] · 헤아릴 수 없는 신의 지혜"
+  },
+  {
+    "slug": "rule",
+    "name": "철학과 통치",
+    "terms": "φιλόσοφος · sapientia",
+    "body": "철학적 앎과 정치권력이 같은 사람에게 결합해야 한다는 주장. 보에티우스는 플라톤을 명시해 이 주장을 다시 서술한다.\n\n## 명시적 인용·재진술\n- [[원전:plato-res-publica:473c#9|국가 473c·9]] · 철학자가 통치하거나 통치자가 철학해야 한다는 조건\n- [[원전:boethius-de-consolatione-philosophiae:1.M4#11|철학의 위안 1.M4·11]] · 플라톤의 통치론을 라틴어로 재진술"
+  }
+]$wiki$::jsonb)
+    as x(slug text,name text,terms text,body text)
+), added as (
+  insert into public.wiki_pages(slug,approved) select slug,1 from seed on conflict do nothing returning slug
+)
+insert into public.wiki_versions(slug,version,name,terms,body,summary,reviewed_at)
+  select slug,1,name,terms,body,'초기 수록',now() from seed join added using(slug);
+
+-- 승인된 판은 다음 판의 검토가 끝날 때까지 기본으로 유지한다.
+create or replace function public.wiki_moderate(p_slug text,p_version integer,p_action text)
+returns void language plpgsql security definer set search_path='' as $$
+declare page public.wiki_pages%rowtype;
+begin
+  select * into page from public.wiki_pages where slug=p_slug for update;
+  if not found or p_version is distinct from page.latest then raise exception 'conflict'; end if;
+  if p_action in ('lock','unlock') then
+    if not public.is_admin() then raise exception 'admin_required'; end if;
+    update public.wiki_pages set protected=(p_action='lock') where slug=p_slug;
+  elsif p_action='approve' then
+    if not public.can('review') then raise exception 'reviewer_required'; end if;
+    if page.protected and not public.is_admin() then raise exception 'wiki_locked'; end if;
+    if page.approved=page.latest then raise exception 'conflict'; end if;
+    if exists(select 1 from public.wiki_versions where slug=p_slug and version=p_version and author_id=auth.uid())
+      then raise exception 'own_revision'; end if;
+    update public.wiki_versions set reviewed_at=now(),reviewer_id=auth.uid() where slug=p_slug and version=p_version;
+    update public.wiki_pages set approved=p_version where slug=p_slug;
+  else raise exception 'bad_action'; end if;
+end $$;
+
+create table if not exists public.wiki_notes(
+  id bigint generated always as identity primary key,
+  slug text not null, version integer not null,
+  foreign key(slug,version) references public.wiki_versions(slug,version),
+  author_id uuid not null references public.profiles(id),
+  body text not null check(length(body) between 1 and 2000),
+  report boolean not null default false,
+  created_at timestamptz not null default now(),
+  closed boolean not null default false
+);
+create index if not exists wiki_notes_by_page on public.wiki_notes(slug,id);
+create index if not exists wiki_notes_rate on public.wiki_notes(author_id,created_at);
+alter table public.wiki_notes enable row level security;
+revoke all on public.wiki_notes from public,anon,authenticated;
+grant select on public.wiki_notes to anon,authenticated,service_role;
+drop policy if exists public_wiki_notes on public.wiki_notes;
+create policy public_wiki_notes on public.wiki_notes for select using(not report and not closed);
+drop policy if exists admin_wiki_reports on public.wiki_notes;
+create policy admin_wiki_reports on public.wiki_notes for select to authenticated using(report and not closed and public.is_admin());
+drop policy if exists wiki_discussants on public.profiles;
+create policy wiki_discussants on public.profiles for select using(exists(
+  select 1 from public.wiki_notes n where n.author_id=profiles.id and not n.report and not n.closed));
+
+create or replace function public.wiki_post(p_slug text,p_version integer,p_body text,p_report boolean)
+returns void language plpgsql security definer set search_path='' as $$
+declare uid uuid := auth.uid();
+begin
+  perform 1 from public.profiles where id=uid for update;
+  if not public.can(case when p_report then 'report' else 'comment' end) then raise exception 'not_approved'; end if;
+  if p_body is null or p_body !~ '[^[:space:]]' then raise exception 'empty'; end if;
+  if (select count(*) from public.wiki_notes where author_id=uid and report=p_report
+      and created_at>now()-interval '10 minutes') >= (case when p_report then 5 else 20 end)
+    then raise exception 'rate_limited'; end if;
+  insert into public.wiki_notes(slug,version,author_id,body,report) values(p_slug,p_version,uid,btrim(p_body),p_report);
+end $$;
+
+create or replace function public.wiki_close(p_id bigint) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  update public.wiki_notes set closed=true where id=p_id and not closed
+    and (public.is_admin() or (not report and author_id=auth.uid() and public.can('comment')));
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+revoke execute on function public.wiki_post(text,integer,text,boolean),public.wiki_close(bigint),
+  public.wiki_moderate(text,integer,text) from public,anon;
+grant execute on function public.wiki_post(text,integer,text,boolean),public.wiki_close(bigint),
+  public.wiki_moderate(text,integer,text) to authenticated;

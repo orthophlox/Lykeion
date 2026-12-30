@@ -513,3 +513,14 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 .rows[data-mode="source"] .translation:not(:has(form)) { display:none; }
 .rows:is([data-mode="source"],[data-mode="translation"]) .line { grid-template-columns:1fr; }
 .rows:is([data-mode="source"],[data-mode="translation"]) .side { flex-direction:row; flex-wrap:wrap; gap:.5rem; }
+
+.wiki { max-width: 54rem; margin-inline: auto; overflow-wrap: anywhere; }
+.wiki button { margin: .35rem; }
+.wiki details { margin: .7rem 0; }
+.wiki summary { cursor: pointer; }
+.wiki-form label { display: grid; gap: .3rem; margin-block: .7rem; }
+.wiki-form :is(input, textarea) { box-sizing: border-box; min-width: 0; width: 100%; }
+.wiki pre { white-space: pre-wrap; font: inherit; }
+.wiki ins { background: #41aa6733; }
+.wiki del { background: #ce654333; }
+.wiki-body { line-height: 1.8; }

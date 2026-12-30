@@ -1,3 +1,4 @@
+import { wikiSmoke } from "./wiki.mjs";
 // 화면 점검: 빌드한 사이트를 브라우저로 눌러 본다. `npm run smoke`
 // 두 번 빌드한다: DB 없는 읽기 전용, 그리고 가짜 Supabase 응답을 붙인 검토자 화면.
 import assert from "node:assert/strict";
@@ -493,6 +494,7 @@ try {
   await conceptsPage.locator('article.target[data-ref="1.1#1"]').waitFor();
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
+  await wikiSmoke(browser, mocked.base, reviewer);
   await readOnly(browser, plain.base);
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);

@@ -1,5 +1,3 @@
-import { h, rowLink } from "./dom.js";
-import { fold } from "./original-index.js";
 
 const titles = {
   apology: ["plato-apologia-socratis", "소크라테스의 변명"],
@@ -51,36 +49,9 @@ export const concepts = entries.map(([id, name, terms, description, lines]) => (
     slug: titles[key][0], title: titles[key][1], ref, note, phrase,
   })),
 }));
-const address = item => "#/concepts/" + item.id;
-const citation = link => h("a", { href: rowLink(link.slug, link.ref) }, link.title + " " + link.ref.replace("#", "·"));
 const relation = item => item.id === "rule" ? "명시적 인용·재진술" : "주제 비교";
-
-export function conceptView(id) {
-  const input = h("input", { type: "search", placeholder: "예: 지혜, σοφία, memoria", "aria-label": "철학 개념 검색" });
-  const results = h("div");
-  const count = h("p", { role: "status" });
-  function draw() {
-    const query = fold(input.value);
-    const matches = concepts.filter(c => id ? c.id === id : fold([c.name, c.terms, c.description,
-      ...c.links.map(l => l.title + " " + l.note)].join(" ")).includes(query));
-    count.textContent = matches.length + "개 개념";
-    results.replaceChildren(...matches.map(item => h("section", { class: "dash-section" },
-      h("h2", {}, h("a", { href: address(item) }, item.name)), h("p", {}, item.description),
-      h("div", { class: "links" }, item.terms.split(" · ").map(term =>
-        h("a", { href: "#/terms/" + encodeURIComponent(term) }, term + " 용례"))),
-      h("h3", {}, relation(item)), h("ul", {}, item.links.map(link => h("li", {}, citation(link), " · ", link.note))))));
-  }
-  input.addEventListener("input", draw);
-  draw();
-  return [h("h1", {}, "철학 개념 사전"), h("p", {}, "선별한 구절을 함께 읽기 위한 해설입니다. 주제 비교는 직접 인용을 뜻하지 않습니다."),
-    id ? h("a", { href: "#/concepts" }, "전체 개념") : input, count, results];
-}
-
-export function crossReferences(slug, row) {
-  const here = l => l.slug === slug && l.ref === row.ref;
-  const items = concepts.filter(c => c.links.some(here));
-  if (!items.length) return null;
-  return h("details", { class: "no-print" }, h("summary", {}, "관련 원전 · " + items.map(c => c.name).join(", ")),
-    items.map(c => h("div", {}, h("a", { href: address(c) }, c.name), " · " + relation(c),
-      h("ul", {}, c.links.filter(l => !here(l)).map(l => h("li", {}, citation(l), " · ", l.note))))));
-}
+export const initialPages = concepts.map(c => ({
+  slug: c.id, name: c.name, terms: c.terms, version: 1, latest: 1, approved: 1,
+  body: [c.description, "", "## " + relation(c), ...c.links.map(l =>
+    "- [[원전:" + l.slug + ":" + l.ref + "|" + l.title + " " + l.ref.replace("#", "·") + "]] · " + l.note)].join("\n"),
+}));

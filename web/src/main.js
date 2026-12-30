@@ -1,4 +1,4 @@
-import { conceptView } from "./concepts.js";
+import { conceptView } from "./wiki.js";
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
