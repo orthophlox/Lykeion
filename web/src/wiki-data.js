@@ -4,12 +4,12 @@ import { initialPages } from "./concepts.js";
 export async function wikiRows(table, slug) {
   const rows = [];
   for (let offset = 0; ; offset += 200) {
-    const fields = table === "wiki_dictionary" ? "*" :
+    const fields = ["wiki_dictionary", "wiki_following"].includes(table) ? "*" :
       "*,writer:profiles!" + table + "_author_id_fkey(display_name)";
     let q = db.from(table).select(fields);
     if (table === "wiki_notes") q = q.eq("report", !slug);
     if (slug) q = q.eq("slug", slug);
-    const key = table === "wiki_dictionary" ? "slug" : table === "wiki_versions" ? "version" : "id";
+    const key = ["wiki_dictionary", "wiki_following"].includes(table) ? "slug" : table === "wiki_versions" ? "version" : "id";
     const { data, error } = await q.order(key, { ascending: key === "slug" }).range(offset, offset + 199);
     if (error || !Array.isArray(data)) throw new Error(error?.message ?? "자료를 읽지 못했습니다.");
     rows.push(...data);

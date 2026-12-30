@@ -1,9 +1,10 @@
 import { h, rowLink } from "./dom.js";
 import { fold } from "./original-index.js";
 
-export const address = page => "#/concepts/" + page.slug;
+export const currentSlug = page => page.aliases?.at(-1) || page.slug;
+export const address = page => "#/concepts/" + currentSlug(page);
 export const terms = page => page.terms.split(/[·,]/).map(t => t.trim()).filter(Boolean);
-export const findPage = (pages, target) => pages.find(p => p.slug === target) ??
+export const findPage = (pages, target) => pages.find(p => p.slug === target || p.aliases?.includes(target)) ??
   pages.find(p => [p.name, ...terms(p)].some(t => fold(t) === fold(target)));
 const linkPattern = /\[\[([^\[\]|\n]{1,180})(?:\|([^\[\]\n]{1,180}))?\]\]/gu;
 
@@ -74,4 +75,17 @@ export function crossReferences(index, slug, row) {
     items.map(({ page, refs }) => h("div", {}, h("a", { href: address(page) }, page.name),
       h("ul", {}, refs.filter(r => r.slug !== slug || r.ref !== row.ref).map(r =>
         h("li", {}, h("a", { href: rowLink(r.slug, r.ref) }, r.label)))))));
+}
+
+// 같은 제목이 여러 번 나와도 문단의 문자 위치를 사용한다.
+export function sections(body) {
+  return [...body.matchAll(/[^\n]+/g)].filter(m => m[0].trim()).map(m => ({
+    start: m.index, end: m.index + m[0].length, value: m[0],
+  }));
+}
+
+export function replaceSection(body, section, value) {
+  if (!section) return value;
+  if (body.slice(section.start, section.end) !== section.value) throw new Error("conflict");
+  return body.slice(0, section.start) + value + body.slice(section.end);
 }

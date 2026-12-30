@@ -212,6 +212,25 @@ select wiki_moderate('test',2,'unlock');
 select wiki_save('test',2,'새 제목','','초안','');
 select pg_temp.must_fail('select wiki_moderate(''test'',3,''approve'')','own_revision');
 do $$ begin assert (select version=2 and latest=3 from wiki_dictionary where slug='test'); end $$;
+select wiki_move('test','test','moved');
+select wiki_move('test','moved','again');
+select pg_temp.must_fail('select wiki_move(''test'',''again'',''soul'')','duplicate');
+select pg_temp.must_fail('select wiki_save(''moved'',0,''x'','''',''x'','''')','duplicate');
+select wiki_follow('test',true);
+reset role;
+update wiki_following set since='2000-01-01';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.must_fail('select wiki_move(''test'',''again'',''bad'')','admin_required');
+do $$ begin assert not exists(select 1 from wiki_following); end $$;
+select wiki_post('test',3,'숨김 신고',true);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+ assert (select count(*)=3 from wiki_feed() where work_slug='again');
+ assert not exists(select 1 from wiki_feed() where body='숨김 신고');
+end $$;
+select wiki_follow('test',false);
+do $$ begin assert not exists(select 1 from wiki_feed()); end $$;
 rollback;
 begin;
 do $$ begin assert not edit_signal(1,true); end $$;
@@ -920,4 +939,22 @@ reset role;
 update ai_meter.ai_limits set daily_usd = 2;
 set local role service_role;
 select pg_temp.must_fail('select ai_meter.ai_budget(''test'')','monthly_budget_exceeded');
+rollback;
+
+begin;
+create temp table snapshot as select jsonb_build_object(
+  'pages',(select jsonb_agg(to_jsonb(p)) from wiki_pages p),
+  'versions',(select jsonb_agg(to_jsonb(v)) from wiki_versions v),
+  'discussion',jsonb_build_array(jsonb_build_object('slug','soul','version',1,'report',false,
+    'closed',false,'body','공개 댓글','created_at',now(),'writer',jsonb_build_object('display_name','작성자')))
+) as payload;
+grant select on snapshot to service_role;
+set local role authenticated;
+select pg_temp.must_fail('select wiki_restore(null)','permission denied');
+set local role service_role;
+select pg_temp.must_fail($q$select wiki_restore(jsonb_set(payload,'{discussion,0,report}','true')) from snapshot$q$,'invalid_backup');
+select pg_temp.must_fail($q$select wiki_restore(jsonb_set(payload,'{pages,0,latest}','2')) from snapshot$q$,'invalid_history');
+select wiki_restore(payload) from snapshot;
+do $$ begin assert exists(select from wiki_notes where restored_name='작성자' and author_id is null); end $$;
+select pg_temp.must_fail('select wiki_restore(null)','wiki_not_empty');
 rollback;

@@ -307,7 +307,10 @@ export const adoptProposal = (id, base) => rpc("adopt_proposal", { p_id: id, p_b
 export const reportLine = (passage, reason) => rpc("report_line", { p_passage: passage, p_reason: reason });
 export const listReports = () => rpc("list_reports");
 export const resolveReport = (id) => rpc("resolve_report", { p_id: id });
-export const myActivity = () => rpc("my_activity");
+export async function myActivity() {
+  const [base, wiki] = await Promise.all([rpc("my_activity"), rpc("wiki_feed").catch(() => [])]);
+  return [...base, ...(wiki ?? [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100);
+}
 export const hideComment = (id) => rpc("hide_comment", { p_id: id });
 export const saveGlossary = (lang, term, korean, note, avoid) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note, p_avoid: avoid });
 export const deleteGlossary = (id) => rpc("delete_glossary", { p_id: id });

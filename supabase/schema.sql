@@ -2203,8 +2203,11 @@ drop policy if exists wiki_authors on public.profiles;
 create policy wiki_authors on public.profiles for select using(exists(
   select 1 from public.wiki_versions v where v.author_id=profiles.id or v.reviewer_id=profiles.id));
 
+-- slug는 외래키에 쓰는 영구 식별자이고, aliases의 마지막 주소를 공개 주소로 사용한다.
+alter table public.wiki_pages add column if not exists aliases text[] not null default '{}';
+alter table public.wiki_versions add column if not exists restored_name text;
 create or replace view public.wiki_dictionary with (security_invoker=true) as
-select p.slug,p.latest,p.approved,p.protected,v.version,v.name,v.terms,v.body
+select p.slug,p.latest,p.approved,p.protected,v.version,v.name,v.terms,v.body,p.aliases
 from public.wiki_pages p join public.wiki_versions v
   on v.slug=p.slug and v.version=coalesce(p.approved,p.latest);
 grant select on public.wiki_dictionary to anon,authenticated;
@@ -2223,6 +2226,8 @@ begin
   if p_slug is null or p_slug !~ '^[a-z0-9][a-z0-9-]{0,79}$' then raise exception 'bad_slug'; end if;
   if coalesce(btrim(p_name),'')='' or p_body is null or p_body !~ '[^[:space:]]' then raise exception 'empty'; end if;
   if p_base=0 then
+    perform pg_advisory_xact_lock(hashtext('wiki.address'));
+    if exists(select 1 from public.wiki_pages where p_slug=any(aliases)) then raise exception 'duplicate'; end if;
     insert into public.wiki_pages(slug) values(p_slug) on conflict do nothing;
     if not found then raise exception 'conflict'; end if;
     n:=1;
@@ -2373,3 +2378,114 @@ revoke execute on function public.wiki_post(text,integer,text,boolean),public.wi
   public.wiki_moderate(text,integer,text) from public,anon;
 grant execute on function public.wiki_post(text,integer,text,boolean),public.wiki_close(bigint),
   public.wiki_moderate(text,integer,text) to authenticated;
+
+create or replace function public.wiki_move(p_slug text,p_from text,p_to text)
+returns void language plpgsql security definer set search_path='' as $$
+declare page public.wiki_pages%rowtype;
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if p_to is null or p_to !~ '^[a-z0-9][a-z0-9-]{0,79}$' then raise exception 'bad_slug'; end if;
+  perform pg_advisory_xact_lock(hashtext('wiki.address'));
+  select * into page from public.wiki_pages where slug=p_slug for update;
+  if not found or p_from is distinct from coalesce(page.aliases[cardinality(page.aliases)],page.slug)
+    then raise exception 'conflict'; end if;
+  if exists(select 1 from public.wiki_pages where slug<>p_slug and (slug=p_to or p_to=any(aliases)))
+    then raise exception 'duplicate'; end if;
+  update public.wiki_pages set aliases=array_append(array_remove(aliases,p_to),p_to) where slug=p_slug;
+end $$;
+
+-- 구독 정보는 본인에게만 보이고 계정 탈퇴 시 삭제한다.
+create table if not exists public.wiki_following(
+  member uuid not null references auth.users(id) on delete cascade,
+  slug text not null references public.wiki_pages(slug),
+  since timestamptz not null default clock_timestamp(),
+  primary key(member,slug)
+);
+alter table public.wiki_following enable row level security;
+revoke all on public.wiki_following from public,anon,authenticated;
+grant select on public.wiki_following to authenticated;
+drop policy if exists own_wiki_follows on public.wiki_following;
+create policy own_wiki_follows on public.wiki_following for select to authenticated using(member=auth.uid());
+
+create or replace function public.wiki_follow(p_slug text,p_on boolean)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null then raise exception 'login_required'; end if;
+  if p_on then
+    insert into public.wiki_following(member,slug) values(auth.uid(),p_slug) on conflict do nothing;
+  else
+    delete from public.wiki_following where member=auth.uid() and slug=p_slug;
+  end if;
+end $$;
+
+create or replace function public.wiki_feed()
+returns table(kind text,work_slug text,ref text,actor text,body text,at timestamptz)
+language sql stable security invoker set search_path='' as $$
+  with changes as (
+    select 'wiki_edit' as kind,slug,author_id,coalesce(nullif(summary,''),left(body,160)) as detail,created_at as at
+    from public.wiki_versions
+    union all
+    select 'wiki_approval',slug,reviewer_id,name || ' ' || version || '판 승인',reviewed_at
+    from public.wiki_versions where reviewer_id is not null
+    union all
+    select 'wiki_talk',slug,author_id,left(body,160),created_at from public.wiki_notes where not report and not closed
+  )
+  select c.kind,coalesce(p.aliases[cardinality(p.aliases)],p.slug),p.name,a.display_name,c.detail,c.at
+    from public.wiki_following f join changes c on c.slug=f.slug and c.at>=f.since
+    join public.wiki_dictionary p on p.slug=f.slug join public.profiles a on a.id=c.author_id
+   where f.member=auth.uid() and c.author_id<>auth.uid() order by c.at desc limit 100
+$$;
+revoke execute on function public.wiki_move(text,text,text),public.wiki_follow(text,boolean),public.wiki_feed() from public,anon;
+grant execute on function public.wiki_move(text,text,text),public.wiki_follow(text,boolean),public.wiki_feed() to authenticated;
+
+alter table public.wiki_notes alter column author_id drop not null;
+alter table public.wiki_notes add column if not exists restored_name text;
+
+-- 공개 백업의 표시 이름은 현재 계정과 연결하지 않는다.
+create or replace function public.wiki_restore(p_data jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  lock table public.wiki_pages,public.wiki_versions,public.wiki_notes,public.wiki_following in exclusive mode;
+  if (select count(*) from public.wiki_pages)<>9 or exists(
+    select from public.wiki_pages where latest<>1 or approved is distinct from 1 or protected or cardinality(aliases)>0
+  ) or exists(select from public.wiki_versions where version<>1 or author_id is not null
+    or reviewer_id is not null or restored_name is not null or summary<>'초기 수록')
+    or exists(select from public.wiki_notes) or exists(select from public.wiki_following)
+    then raise exception 'wiki_not_empty'; end if;
+  if jsonb_typeof(p_data->'pages') is distinct from 'array'
+    or jsonb_typeof(p_data->'versions') is distinct from 'array'
+    or jsonb_typeof(p_data->'discussion') is distinct from 'array'
+    or exists(select from jsonb_array_elements(p_data->'discussion') n
+      where not (n @> '{"report":false,"closed":false}'))
+    then raise exception 'invalid_backup'; end if;
+
+  insert into public.wiki_pages(slug,latest,approved,protected,aliases)
+    select slug,latest,approved,protected,coalesce(aliases,'{}')
+    from jsonb_to_recordset(p_data->'pages') b(slug text,latest int,approved int,protected boolean,aliases text[])
+    on conflict(slug) do update set latest=excluded.latest,approved=excluded.approved,
+      protected=excluded.protected,aliases=excluded.aliases;
+  if (select count(*) from public.wiki_pages)<>jsonb_array_length(p_data->'pages')
+    or exists(select from public.wiki_pages p,unnest(array_prepend(p.slug,p.aliases)) a(addr)
+      group by addr having count(distinct p.slug)>1 or addr is null or addr !~ '^[a-z0-9][a-z0-9-]{0,79}$')
+    then raise exception 'invalid_addresses'; end if;
+
+  insert into public.wiki_versions(slug,version,name,terms,body,summary,created_at,reviewed_at,restored_name)
+    select slug,version,name,terms,body,summary,created_at,reviewed_at,coalesce(writer->>'display_name',restored_name)
+    from jsonb_to_recordset(p_data->'versions') b(slug text,version int,name text,terms text,body text,
+      summary text,created_at timestamptz,reviewed_at timestamptz,writer jsonb,restored_name text)
+    on conflict(slug,version) do update set name=excluded.name,terms=excluded.terms,body=excluded.body,
+      summary=excluded.summary,created_at=excluded.created_at,reviewed_at=excluded.reviewed_at,
+      restored_name=excluded.restored_name;
+  if (select count(*) from public.wiki_versions)<>jsonb_array_length(p_data->'versions')
+    or exists(select from public.wiki_pages p left join public.wiki_versions v using(slug)
+      group by p.slug having count(v.version)<>p.latest or max(v.version)<>p.latest
+        or (p.approved is not null and count(*) filter(where v.version=p.approved and v.reviewed_at is not null)=0))
+    then raise exception 'invalid_history'; end if;
+
+  insert into public.wiki_notes(slug,version,body,created_at,restored_name)
+    select slug,version,body,created_at,coalesce(writer->>'display_name',restored_name)
+    from jsonb_to_recordset(p_data->'discussion') b(slug text,version int,body text,
+      created_at timestamptz,writer jsonb,restored_name text);
+end $$;
+revoke execute on function public.wiki_restore(jsonb) from public,anon,authenticated;
+grant execute on function public.wiki_restore(jsonb) to service_role;

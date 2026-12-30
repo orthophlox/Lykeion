@@ -32,3 +32,16 @@ class WikiTests(unittest.TestCase):
         with patch("wiki.read_json", return_value=data), self.assertRaises(ValueError):
             wiki.draft("missing", "test")
         self.assertEqual(ask.call_count, 1)
+
+    @patch("wiki.api")
+    def test_restore(self, api):
+        data = {"pages": self.pages, "versions": self.versions, "discussion": []}
+        with patch("wiki.read_json", return_value=data):
+            wiki.restore()
+            api.assert_not_called()
+            wiki.restore(False)
+            api.assert_called_once_with("POST", "rpc/wiki_restore", {"p_data": data})
+            data["pages"] = self.pages + [dict(self.pages[0], slug="mind", aliases=["soul"])]
+            with self.assertRaisesRegex(ValueError, "주소 충돌"):
+                wiki.restore(False)
+            self.assertEqual(api.call_count, 1)

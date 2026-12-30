@@ -5,20 +5,41 @@ import os
 import re
 
 from common import DATA, ROOT, check_slug, read_json, write_json
-from sync import select_all
+from sync import api, select_all
 
 BACKUP = ROOT / "wiki" / "public.json"
 
 
 def backup():
-    pages = select_all("wiki_pages", select="slug,latest,approved,protected", order="slug")
+    pages = select_all("wiki_pages", select="slug,latest,approved,protected,aliases", order="slug")
     versions = select_all("wiki_versions", order="slug,version",
-                          select="slug,version,name,terms,body,summary,created_at,reviewed_at,"
+                          select="slug,version,name,terms,body,summary,created_at,reviewed_at,restored_name,"
                                  "writer:profiles!wiki_versions_author_id_fkey(display_name)")
     notes = select_all("wiki_notes", order="id", report="eq.false", closed="eq.false",
-                       select="id,slug,version,body,created_at,report,closed,writer:profiles!wiki_notes_author_id_fkey(display_name)")
-    if not pages or any(n["report"] or n["closed"] for n in notes):
+                       select="id,slug,version,body,created_at,report,closed,restored_name,writer:profiles!wiki_notes_author_id_fkey(display_name)")
+    data = {"pages": pages, "versions": versions, "discussion": notes}
+    validate_backup(data)
+    write_json(BACKUP, data)
+
+
+def validate_backup(data):
+    if not isinstance(data, dict) or any(not isinstance(data.get(k), list)
+                                         for k in ("pages", "versions", "discussion")):
+        raise ValueError("위키 백업 형식 오류")
+    pages, versions, notes = data["pages"], data["versions"], data["discussion"]
+    if not pages or any(n.get("report") is not False or n.get("closed") is not False for n in notes):
         raise ValueError("공개 위키 백업 대상 확인 실패")
+    addresses = {}
+    for p in pages:
+        slug, latest, approved = p["slug"], p["latest"], p["approved"]
+        if type(latest) is not int or latest < 1 or (approved is not None and
+                (type(approved) is not int or not 1 <= approved <= latest)):
+            raise ValueError("문서 판 번호 오류")
+        for addr in [slug, *p.get("aliases", [])]:
+            if not re.fullmatch("[a-z0-9][a-z0-9-]{0,79}", addr) or addresses.setdefault(addr, slug) != slug:
+                raise ValueError("문서 주소 충돌")
+    if len({p["slug"] for p in pages}) != len(pages):
+        raise ValueError("중복 문서")
     heads = {p["slug"]: p["latest"] for p in pages}
     revisions = {(v["slug"], v["version"]) for v in versions}
     if len(revisions) != len(versions) or len(versions) != sum(heads.values()) or any(
@@ -26,7 +47,18 @@ def backup():
         raise ValueError("위키 판이 누락됐거나 백업 도중 바뀌었습니다.")
     if any((n["slug"], n["version"]) not in revisions for n in notes):
         raise ValueError("없는 판에 연결된 댓글입니다.")
-    write_json(BACKUP, {"pages": pages, "versions": versions, "discussion": notes})
+
+    for v in versions:
+        if heads[v["slug"]] < v["version"] or not v["body"].strip() or not v["name"].strip():
+            raise ValueError("문서 내용 오류")
+
+
+def restore(dry_run=True):
+    data = read_json(BACKUP)
+    validate_backup(data)
+    if not dry_run:
+        api("POST", "rpc/wiki_restore", {"p_data": data})
+    print("구조 검사 완료" if dry_run else "복원 완료", len(data["pages"]), "문서", len(data["versions"]), "판")
 
 
 def draft(slug, model):
@@ -35,6 +67,7 @@ def draft(slug, model):
     data = read_json(BACKUP)
     if not data:
         raise ValueError("먼저 공개 위키 백업을 실행하세요.")
+    slug = next((p["slug"] for p in data["pages"] if slug in p.get("aliases", [])), slug)
     version = next((p["approved"] for p in data["pages"] if p["slug"] == slug), None)
     if not version:
         raise ValueError("승인된 문서가 없습니다.")
@@ -64,11 +97,16 @@ def draft(slug, model):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["backup", "draft"])
+    parser.add_argument("action", choices=["backup", "draft", "restore"])
     parser.add_argument("--slug")
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.dry_run and args.action != "restore":
+        parser.error("--dry-run은 restore 전용입니다.")
     if args.action == "backup":
         backup()
+    elif args.action == "restore":
+        restore(args.dry_run)
     else:
         os.environ["LYKEION_BUDGET_REQUIRED"] = "1"
         draft(args.slug, os.environ.get("LYKEION_MODEL", "gpt-6-luna"))
