@@ -37,20 +37,38 @@ function editor(host, pages, page, initial = page, section = null) {
   }
   populate({ ...initial, body: section?.value ?? initial?.body, summary: section ? "문단 편집" : initial && initial.version !== base ? initial.version + "판으로 복원" : "" });
   body.defaultValue = body.value;
-  let draft;
-  try { draft = JSON.parse(localStorage.getItem(key)); } catch { /* 저장을 막은 브라우저 */ }
+  let draft, opened, owned = null;
+  try {
+    opened = localStorage.getItem(key);
+    draft = JSON.parse(opened);
+  } catch { /* 저장소가 차단돼도 서버 편집은 허용한다. */ }
+  const changed = "다른 임시 글을 보호하기 위해 자동 저장을 멈췄습니다. 필요한 내용을 복사한 뒤 다시 열어 주세요.";
+  const initialValues = JSON.stringify(snapshot());
   const restore = draft && button("임시 글 불러오기", () => {
     if (draft.base !== base) {
       message.textContent = "이후 새 판이 등록됐습니다. 임시 글을 비교해 필요한 내용을 복사하세요.";
       preview.replaceChildren(h("pre", {}, draft.body));
       return;
     }
+    if (JSON.stringify(snapshot()) !== initialValues) {
+      if (!confirm("현재 입력한 내용을 임시 글로 바꿀까요?")) return;
+    }
     populate(draft);
+    owned = opened;
+    message.textContent = "";
     restore.remove();
   });
   function keep() {
     if (owner !== state.user?.id) return;
-    try { localStorage.setItem(key, JSON.stringify({ base, ...snapshot() })); }
+    try {
+      if (localStorage.getItem(key) !== owned) {
+        message.textContent = changed;
+        return;
+      }
+      const next = JSON.stringify({ base, ...snapshot() });
+      localStorage.setItem(key, next);
+      owned = next;
+    }
     catch { message.textContent = "이 기기에는 임시 저장할 수 없습니다."; }
   }
   function close() {
@@ -58,7 +76,17 @@ function editor(host, pages, page, initial = page, section = null) {
     host.replaceChildren();
   }
   const erase = button("임시 글 삭제", () => {
-    try { localStorage.removeItem(key); restore?.remove(); toast("기기의 임시 글을 삭제했습니다."); }
+    try {
+      if (localStorage.getItem(key) !== (owned ?? opened)) {
+        message.textContent = changed;
+        return;
+      }
+      localStorage.removeItem(key);
+      opened = owned = null;
+      restore?.remove();
+      message.textContent = "";
+      toast("기기의 임시 글을 삭제했습니다.");
+    }
     catch { toast("임시 글을 삭제하지 못했습니다."); }
   });
   const importAI = !section && page?.approved && h("details", {}, h("summary", {}, "AI 제안 문단 가져오기"),
@@ -71,7 +99,7 @@ function editor(host, pages, page, initial = page, section = null) {
         const data = JSON.parse(await file.text());
         if (data.slug !== page.slug || data.version !== page.approved || typeof data.paragraph !== "string" ||
             data.paragraph.length > 3000 || !data.paragraph.trim() || /[\r\n]|\[\[/.test(data.paragraph) ||
-            !/^[a-z0-9.-]{1,80}$/i.test(data.model)) throw new Error();
+            typeof data.model !== "string" || !/^[a-z0-9.-]{1,80}$/i.test(data.model)) throw new Error();
         if (submit.disabled || !form.isConnected || owner !== state.user?.id) return;
         const next = body.value + "\n\n**AI 제안 · " + data.model + "** " + data.paragraph;
         if (next.length > body.maxLength) throw new Error();
@@ -101,7 +129,9 @@ function editor(host, pages, page, initial = page, section = null) {
       message.textContent = explain(e, "저장 실패");
       return;
     }
-    try { localStorage.removeItem(key); } catch { /* 저장소 사용 불가 */ }
+    try {
+      if (owned !== null && localStorage.getItem(key) === owned) localStorage.removeItem(key);
+    } catch { /* 저장소 사용 불가 */ }
     close();
     toast("새 판을 저장했습니다. 검토 전에는 기존 승인판이 기본으로 보입니다.");
     if (page) await state.render(); else location.hash = address(values);

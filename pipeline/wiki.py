@@ -3,6 +3,10 @@ import argparse
 import json
 import os
 import re
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from datetime import datetime
+from itertools import chain
 
 from common import DATA, ROOT, check_slug, read_json, write_json
 from sync import api, select_all
@@ -23,7 +27,17 @@ def backup():
             n["parent_id"] = None
     data = {"pages": pages, "versions": versions, "discussion": notes}
     validate_backup(data)
-    write_json(BACKUP, data)
+    # 페이지를 나눠 읽는 동안 숨겨진 댓글이나 변경된 승인 상태를 게시하지 않는다.
+    current = select_all("wiki_pages", select="slug,latest,approved,protected,aliases", order="slug")
+    visible = select_all("wiki_notes", order="id", report="eq.false", closed="eq.false", select="id")
+    if current != pages or [n["id"] for n in visible] != [n["id"] for n in notes]:
+        raise ValueError("백업 도중 문서나 공개 토론이 변경됐습니다. 다시 실행하세요.")
+    # 검증된 파일만 같은 파일 시스템에서 한 번에 교체한다.
+    BACKUP.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=BACKUP.parent) as directory:
+        staged = Path(directory) / BACKUP.name
+        write_json(staged, data)
+        staged.replace(BACKUP)
 
 
 def validate_backup(data):
@@ -31,20 +45,38 @@ def validate_backup(data):
                                          for k in ("pages", "versions", "discussion")):
         raise ValueError("위키 백업 형식 오류")
     pages, versions, notes = data["pages"], data["versions"], data["discussion"]
+    if not all(isinstance(row, dict) for group in (pages, versions, notes) for row in group):
+        raise ValueError("백업 항목 형식 오류")
     if not pages or any(n.get("report") is not False or n.get("closed") is not False for n in notes):
         raise ValueError("공개 위키 백업 대상 확인 실패")
+    def positive(n):
+        return type(n) is int and n > 0
+
+    def timestamp(value):
+        if not isinstance(value, str) or datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
+            raise ValueError("백업 시각 오류")
+
+    for row in chain(versions, notes):
+        if not isinstance(row.get("slug"), str) or not positive(row.get("version")) or not isinstance(row.get("body"), str):
+            raise ValueError("판 또는 토론 형식 오류")
+        timestamp(row.get("created_at"))
+    for n in notes:
+        if not positive(n.get("id")) or (n.get("parent_id") is not None and not positive(n["parent_id"])) or not 1 <= len(n["body"]) <= 2000:
+            raise ValueError("토론 형식 오류")
     roots = {(n["id"], n["slug"]) for n in notes if n.get("parent_id") is None}
     if len({n["id"] for n in notes}) != len(notes) or any(
             n.get("parent_id") is not None and (n["parent_id"], n["slug"]) not in roots for n in notes):
         raise ValueError("토론 연결 오류")
     addresses = {}
     for p in pages:
-        slug, latest, approved = p["slug"], p["latest"], p["approved"]
+        if "approved" not in p or type(p.get("protected")) is not bool or not isinstance(p.get("aliases", []), list):
+            raise ValueError("문서 상태 오류")
+        slug, latest, approved = p.get("slug"), p.get("latest"), p["approved"]
         if type(latest) is not int or latest < 1 or (approved is not None and
                 (type(approved) is not int or not 1 <= approved <= latest)):
             raise ValueError("문서 판 번호 오류")
         for addr in [slug, *p.get("aliases", [])]:
-            if not re.fullmatch("[a-z0-9][a-z0-9-]{0,79}", addr) or addresses.setdefault(addr, slug) != slug:
+            if not isinstance(addr, str) or not re.fullmatch("[a-z0-9][a-z0-9-]{0,79}", addr) or addresses.setdefault(addr, slug) != slug:
                 raise ValueError("문서 주소 충돌")
     if len({p["slug"] for p in pages}) != len(pages):
         raise ValueError("중복 문서")
@@ -56,8 +88,14 @@ def validate_backup(data):
     if any((n["slug"], n["version"]) not in revisions for n in notes):
         raise ValueError("없는 판에 연결된 댓글입니다.")
 
+    approved = {p["slug"]: p["approved"] for p in pages}
     for v in versions:
-        if heads[v["slug"]] < v["version"] or not v["body"].strip() or not v["name"].strip():
+        if v.get("reviewed_at") is not None or approved[v["slug"]] == v["version"]:
+            timestamp(v.get("reviewed_at"))
+        if (not v["body"].strip() or len(v["body"].strip(" ")) > 30000
+                or not isinstance(v.get("name"), str) or not v["name"].strip() or len(v["name"].strip(" ")) > 100
+                or not isinstance(v.get("terms"), str) or len(v["terms"]) > 500
+                or not isinstance(v.get("summary"), str) or len(v["summary"]) > 300):
             raise ValueError("문서 내용 오류")
 
 

@@ -42,7 +42,18 @@ export async function wikiSmoke(browser, base, reviewer) {
     await save.click();
     await page.getByText(/그 사이에 다른 사람이 고쳤습니다/).waitFor();
     assert.equal(await body.inputValue(), draft);
+    // A second tab saves its draft while this editor remains open.
+    const key = "wiki.draft.u1.soul";
+    const other = JSON.stringify({ base: 1, body: "다른 탭" });
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, other]);
+    await body.fill(draft + " ");
+    await page.getByText(/자동 저장을 멈췄습니다/).waitFor();
+    await body.fill(draft);
+    await page.getByRole("button", { name: "임시 글 삭제" }).click();
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), key), other);
     await save.click();
+    await body.waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), key), other);
     await page.getByRole("button", { name: "최신 편집판" }).waitFor();
     await page.getByText("첫판", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "최신 편집판" }).click();
