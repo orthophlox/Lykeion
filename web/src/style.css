@@ -559,3 +559,15 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 .research del { background: #ce654333; }
 .compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: .4rem 1rem; }
 .compare-pair p { margin-block: .4rem; padding: .6rem; background: var(--card); }
+
+.parallel, .proposal-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.parallel select, .parallel input:not([type=checkbox]) { max-width:100%; min-width:0; }
+.parallel select { width:100%; }
+.parallel input[type=checkbox] { display:inline-block; width:auto; }
+.parallel-text { max-height:65vh; overflow:auto; padding:.8rem; background:var(--card); overflow-wrap:anywhere; }
+.parallel-text section + section { border-top:1px solid var(--line); padding-top:.6rem; }
+.parallel-text.source-only .body { display:none; }
+@media(max-width:48rem) {
+  .parallel, .proposal-pair { grid-template-columns:minmax(0,1fr); }
+  .parallel-text { max-height:40vh; }
+}

@@ -2,7 +2,7 @@
 import { allRows, concordance, listWorks } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { fold } from "./original-index.js";
-import { indexedWorks, loadIndexedWorks } from "./term-results.js";
+import { indexedWorks, loadIndexedWorks, usageCounts } from "./term-results.js";
 
 // 먼저 보여 줄 낱말. 다른 표제어는 검색창에 적는다.
 const KEYWORDS = ["ἀρετή", "σοφία", "σοφός", "ψυχή", "θεός", "δαίμων", "δαιμόνιον", "δίκαιος", "νόμος", "ἀληθής", "φιλοσοφέω", "πόλις", "θάνατος", "ἀγαθός"];
@@ -90,6 +90,7 @@ export async function concordanceSection(query) {
 
   return [...head,
     h("h3", { lang }, lemma),
+    usagePanel(entry, works),
     h("p", { class: "lead" }, `${entry.total}곳${entry.total > entry.rows.length ? ` (앞의 ${entry.rows.length}곳)` : ""}. 형태 분석에 따른 것이라 틀릴 수 있습니다.`),
     entry.total > entry.rows.length && h("p", { class: "notes" }, "작품 필터는 색인에 제공된 용례에만 적용됩니다."),
     indexNotice,
@@ -97,4 +98,24 @@ export async function concordanceSection(query) {
     h("table", { class: "list", "aria-label": "핵심어 용례" },
       h("thead", {}, h("tr", {}, ["작품·행 번호", "원문", "번역"].map(label => h("th", { scope: "col" }, label)))),
       body)];
+}
+
+function usagePanel(entry, works) {
+  const select = h("select", { "aria-label": "용례 집계 기준" },
+    ...[["work", "작품별"], ["author", "저자별"], ["period", "시대별"]].map(([value, label]) => h("option", { value }, label)));
+  const list = h("ol");
+  function draw() {
+    const counts = usageCounts(entry, works, select.value);
+    const total = counts.reduce((n, [, count]) => n + count, 0);
+    list.replaceChildren(...counts.map(([key, count]) => h("li", {},
+      select.value === "work" ? h("a", { href: "#/work/" + encodeURIComponent(key) },
+        works.find(w => w.slug === key)?.title_ko ?? key) : key,
+      " · " + count + "줄 (" + (100 * count / total).toFixed(1) + "%) ",
+      h("progress", { max: counts[0][1], value: count, "aria-label": key + " 용례 수" }))));
+  }
+  select.onchange = draw;
+  draw();
+  return h("details", {}, h("summary", {}, "용례 통계"), select,
+    h("p", { class: "notes" }, (entry.counts ? "색인 전체" : "제공된 " + entry.rows.length + "개 표본") +
+      "에서 표제어가 나타난 줄 수와 비중입니다. 같은 줄의 반복은 한 번으로 셉니다. 시대는 저자 활동기 기준입니다."), list);
 }

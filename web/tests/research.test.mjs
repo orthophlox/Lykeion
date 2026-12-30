@@ -34,3 +34,15 @@ assert.deepEqual(compared.currentOnly.map(p => p.ref), ["2", "3"]);
 assert.deepEqual(compared.fileOnly.map(p => p.ref), ["old"]);
 assert.throws(() => comparePassages("test", rows, { ...file, passages: [...file.passages, file.passages[0]] }), /duplicate_ref/);
 assert.throws(() => comparePassages("test", rows, { ...file, version: 2 }), /invalid_export/);
+
+import { academicCitation } from "../src/academic.js";
+import { usageCounts } from "../src/term-results.js";
+const corpus = { rows: [["plato-a", "1"]], counts: { "plato-a": 110, "plato-b": 9, "augustinus-c": 4 } };
+const catalog = Object.keys(corpus.counts).map(slug => ({ slug, author_ko: slug.split("-")[0] }));
+assert.deepEqual(usageCounts(corpus, catalog, "author"), [["plato",119],["augustinus",4]]);
+assert.deepEqual(usageCounts(corpus, catalog, "period"), [["고전기",119],["고대 후기",4]]);
+for (const style of ["APA", "Chicago", "MLA", "BibTeX"]) {
+  const result = academicCitation({ slug: "test", title: "Book", author: "Plato" },
+    "1a#2", style, "https://example.org/", new Date("2026-01-01"));
+  assert.ok(result.includes("Plato") && result.includes("#/w/test/at/1a%232") && result.includes("2026"));
+}

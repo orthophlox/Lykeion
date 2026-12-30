@@ -154,6 +154,7 @@ export async function homeView(tag) {
     quick.length > 0 && h("div", { class: "cards" }, quick),
     recentReading(works),
     h("h2", { class: "shelf-head" }, "작품 목록"),
+    h("a", { href: "#/author" }, "저자별 작품"),
     h("div", { class: "find" }, h("div", { class: "seg", role: "group", "aria-label": "언어" }, langs), sort),
     used.length > 0 && tags,
     h("div", { class: "count-line" }, count), list];

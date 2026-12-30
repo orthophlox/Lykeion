@@ -1,3 +1,4 @@
+import { authorKey } from "./term-results.js";
 // 작품 개요: 표지, 설명, 전체 진행률, 기여자. 설명과 표지는 관리자가 고친다.
 import { contributors, db, listWorks, progress, saveWorkAbout, saveWorkCover, workInfo } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -86,7 +87,7 @@ export async function overviewView(slug) {
   const cover = info?.cover ?? "";
   const about = info?.about ?? "";
   const id = encodeURIComponent(slug);
-  const place = readPlace();
+  const place = await readPlace();
   const link = (href, label) => h("a", { href }, label);
   const fact = (label, value) => value !== null && value !== undefined && [h("dt", {}, label), h("dd", {}, value)];
   const share = (part) => `${part} / ${row.total}줄 (${percent(part, row.total)}%)`;
@@ -96,11 +97,12 @@ export async function overviewView(slug) {
       h("div", { class: "overview-cover" }, coverImage(work, cover), coverControls(work, cover)),
       h("div", {},
         h("h1", {}, work.title_ko),
-        h("p", { class: "lead" }, `${work.author_ko} · `, h("i", { lang: work.lang }, `${work.author}, ${work.title}`)),
+        h("p", { class: "lead" }, link("#/author/" + authorKey(slug), work.author_ko), " · ", h("i", { lang: work.lang }, `${work.author}, ${work.title}`)),
         about ? h("p", { class: "about" }, about) : h("p", { class: "notes" }, "아직 설명이 없습니다."),
         db && state.admin && aboutEditor(work, about),
         h("div", { class: "toolbar" },
           link(`#/w/${id}`, "본문 읽기"),
+          link(`#/parallel/${id}`, "원전 병렬 읽기"),
           place?.slug === slug && link(rowLink(slug, place.ref), `이어서 읽기 ${refLabel(place.ref)}`),
           link(`#/read/${id}`, "문단 단위로 읽기"),
           link(`#/reading/${id}`, "국역본·읽을거리")))),

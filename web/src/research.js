@@ -1,3 +1,4 @@
+import { citationTool } from "./academic.js";
 import { diffWords } from "./diff.js";
 import { h, rowLink, toast } from "./dom.js";
 import { allRows, listGlossary, wordForms } from "./data.js";
@@ -124,6 +125,8 @@ export function research(work, rows, list) {
     focus.setAttribute("aria-pressed", String(active));
   });
   return h("details", { class: "no-print research" }, h("summary", {}, "읽기·연구 도구"), h("a", { href: "#/concepts" }, "철학 개념 사전"),
+    " · ", h("a", { href: "#/parallel/" + encodeURIComponent(slug) + "/" +
+      encodeURIComponent((list.querySelector(".target") ?? list.firstElementChild)?.dataset.ref ?? "") }, "원전 병렬 읽기"),
     h("p", {}, "낱말을 누르면 사전이 열립니다. 줄 번호로 공유하고, 수정할 때 Ctrl+Enter로 저장하세요."),
     h("div", { class: "inline" }, mode, focus,
       button("어형 빈도", () => run(() => frequencies(rows).map(([word, count]) =>
@@ -135,10 +138,10 @@ export function research(work, rows, list) {
       }))),
     h("p", { class: "notes" }, "번역 점검은 누락·중복·숫자·표기 후보를 찾습니다. 문맥을 직접 확인하세요. 형태 검색은 가능한 분석을 모두 포함합니다."),
     search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
-    output, notebook(work, list));
+    output, notebook(work, list, rows), citationTool(work, list));
 }
 
-function notebook(work, list) {
+function notebook(work, list, rows) {
   const owner = state.user?.id ?? "guest";
   const key = "lykeion.notes.v1." + owner;
   const panel = h("div");
@@ -163,19 +166,36 @@ function notebook(work, list) {
       return true;
     } catch { toast("기기 저장소와 로그인 계정을 확인하세요."); return false; }
   }
+  const filter = h("input", { type: "search", placeholder: "제목, 모음, 인용문, 메모", "aria-label": "연구 기록 검색" });
+  filter.oninput = () => paint(read());
+  function exportGroup(name, items) {
+    const text = items.map(e => [e.title + " " + e.ref, e.quote, e.source, e.license,
+      new URL(rowLink(e.slug, e.ref), location.href).href, e.word, e.note].filter(Boolean).join("\n")).join("\n\n");
+    const href = URL.createObjectURL(new Blob([name + "\n\n" + text], { type: "text/plain;charset=utf-8" }));
+    h("a", { href, download: "exarchivo-notes.txt" }).click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
   function paint(entries) {
     const marks = new Map(entries.filter(e => e.slug === work.slug).map(e => [e.ref, e.color]));
     for (const el of list.children) el.dataset.mark = marks.get(el.dataset.ref) ?? "";
     const groups = new Map();
+    const query = filter.value.trim().toLowerCase();
     for (const e of entries) {
+      if (![e.title, e.group, e.quote, e.note, e.word].join(" ").toLowerCase().includes(query)) continue;
       if (!groups.has(e.group)) groups.set(e.group, []);
       groups.get(e.group).push(e);
     }
     panel.replaceChildren(...Array.from(groups, ([name, items]) => h("details", {},
-      h("summary", {}, name + " · " + items.length), items.map(e => h("p", {}, link(e), " ",
+      h("summary", {}, name + " · " + items.length),
+      button("표시된 모음 내보내기", () => exportGroup(name, items)),
+      items.map(e => h("div", {}, link(e), " ", e.quote && h("blockquote", {}, e.quote),
         e.word ? h("details", {}, h("summary", {}, e.word), e.note,
           button("다시 복습", () => schedule(e, 1)), button("기억함", () => schedule(e, Math.min(90, (e.days || 1) * 2))),
           new Date(e.due).toLocaleDateString("ko-KR")) : e.note,
+        button("모음 이동", () => {
+          const next = prompt("옮길 모음 이름", e.group)?.trim();
+          if (next && next.length <= 50) change(all => all.map(x => x.id === e.id ? { ...x, group: next } : x));
+        }),
         button("기록 삭제", () => change(all => all.filter(item => item.id !== e.id))))))));
   }
   function schedule(e, days) {
@@ -186,6 +206,7 @@ function notebook(work, list) {
     event.preventDefault();
     if (!note.value.trim()) return;
     if (change(all => [...all, { id: crypto.randomUUID(), title: work.title_ko, slug: work.slug,
+      quote: rows.find(row => row.ref === ref.value)?.text, source: work.source_url, license: work.license,
       ref: ref.value, word: word.value.trim(), group: group.value.trim() || "내 기록", color: color.value,
       note: note.value.trim(), due: Date.now() }])) {
       word.value = note.value = "";
@@ -202,8 +223,8 @@ function notebook(work, list) {
   });
   return h("details", {}, h("summary", {}, "연구 노트·단어장"),
     h("p", {}, "이 브라우저에만 저장됩니다. 공용 기기에서는 민감한 정보를 적지 마세요. 탈퇴 후에도 남습니다."),
-    save, anki, button("복습할 단어", () => paint(read().filter(e => e.word && e.due <= Date.now()))),
-    button("전체 기록", () => paint(read())), button("기기 기록 지우기", () => {
+    save, filter, anki, button("복습할 단어", () => paint(read().filter(e => e.word && e.due <= Date.now()))),
+    button("전체 기록", () => { filter.value = ""; paint(read()); }), button("기기 기록 지우기", () => {
       if (confirm("현재 계정의 이 브라우저 연구 노트와 단어장을 모두 지울까요?")) change(() => []);
     }), panel);
 }

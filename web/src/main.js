@@ -1,3 +1,5 @@
+import { authorView } from "./authors.js";
+import { parallelView } from "./parallel.js";
 import { conceptView } from "./wiki.js";
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
@@ -60,6 +62,8 @@ function route() {
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
+  if (name === "author") return authorView(decode(first));
+  if (name === "parallel") return parallelView(decode(first), decode(second));
   if (name === "work" && first) return overviewView(decode(first));
   if (name === "revision" && first) return revisionView(decode(first), decode(second), decode(third));
   if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");

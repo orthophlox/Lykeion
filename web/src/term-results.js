@@ -27,3 +27,29 @@ export async function loadIndexedWorks(slugs, read) {
   }
   return results;
 }
+
+// 저자의 대략적인 활동기 기준. 개별 작품의 성립 연대를 뜻하지 않는다.
+export const periods = {
+  "고졸기": ["homerus"],
+  "고전기": ["aeschylus","pindarus","sophocles","euripides","herodotus","thucydides","xenophon","plato","aristoteles"],
+  "헬레니즘 초기": ["theophrastus"],
+  "로마 제정기": ["plutarchus","epictetus","albinus","alexander","diogenes","porphyrius"],
+  "고대 후기": ["dexippus","themistius","augustinus","proclus","syrianus","ammonius","asclepius","philoponus","olympiodorus","elias","simplicius","boethius","stephanus"],
+  "비잔틴 중후기": ["eustratius","sophonias"],
+};
+export const authorKey = slug => slug.split("-")[0];
+export const periodOf = slug => Object.keys(periods).find(k => periods[k].includes(authorKey(slug))) ?? "미분류";
+
+export function usageCounts(entry, works, dimension) {
+  const names = new Map(works.map(w => [w.slug, w]));
+  const counts = new Map();
+  const add = (slug, n) => {
+    const work = names.get(slug);
+    const key = dimension === "period" ? periodOf(slug) : dimension === "author" ?
+      work?.author_ko || work?.author || "미분류" : slug;
+    counts.set(key, (counts.get(key) ?? 0) + n);
+  };
+  if (entry.counts) Object.entries(entry.counts).forEach(([slug, n]) => add(slug, n));
+  else entry.rows.forEach(([slug]) => add(slug, 1));
+  return [...counts].sort((a, b) => b[1] - a[1]);
+}
