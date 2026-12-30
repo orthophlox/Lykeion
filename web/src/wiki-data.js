@@ -1,13 +1,15 @@
 import { db } from "./data.js";
 import { initialPages } from "./concepts.js";
 
-export async function wikiRows(table, slug) {
+export async function wikiRows(table, slug, through) {
   const rows = [];
   for (let offset = 0; ; offset += 200) {
+    const columns = table === "wiki_versions" ? "version,author_id,summary,created_at,reviewed_at,restored_name" : "*";
     const fields = ["wiki_dictionary", "wiki_following"].includes(table) ? "*" :
-      "*,writer:profiles!" + table + "_author_id_fkey(display_name)";
+      columns + ",writer:profiles!" + table + "_author_id_fkey(display_name)";
     let q = db.from(table).select(fields);
     if (table === "wiki_notes") q = q.eq("report", !slug);
+    if (through != null) q = q.lte("version", through);
     if (slug) q = q.eq("slug", slug);
     const key = ["wiki_dictionary", "wiki_following"].includes(table) ? "slug" : table === "wiki_versions" ? "version" : "id";
     const { data, error } = await q.order(key, { ascending: key === "slug" }).range(offset, offset + 199)
@@ -32,4 +34,16 @@ export async function wikiCall(name, args) {
   const { data, error } = await db.rpc("wiki_" + name, args);
   if (error) throw new Error(error.message);
   return data;
+}
+
+// 최초 조회는 최신 판 한 건, 과거 판은 이력에서 펼친 번호 한 건만 읽는다.
+export async function wikiVersion(slug, version) {
+  let query = db.from("wiki_versions").select("*").eq("slug", slug);
+  if (version != null) query = query.eq("version", version);
+  const { data, error } = await query.order("version", { ascending: false }).limit(1)
+    .abortSignal(AbortSignal.timeout(20000));
+  if (error || data?.[0]?.slug !== slug || (version != null && data[0].version !== version)) {
+    throw new Error("판을 불러오지 못했습니다.");
+  }
+  return data[0];
 }

@@ -6,6 +6,7 @@ export async function wikiSmoke(browser, base, reviewer) {
   const versions = [first];
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
   const notes = [{ id: 1, version: 1, body: "첫 토론", created_at: new Date().toISOString() }];
+  let metadataReads = 0, oldReads = 0, postFails = true;
   let conflict = true, historyDown = true, talkDown = true;
   await page.route("http://sb.test/**/wiki_*", async route => {
     const name = new URL(route.request().url()).pathname.split("/").pop();
@@ -16,11 +17,27 @@ export async function wikiSmoke(browser, base, reviewer) {
     if (name === "wiki_notes") return talkDown ? send({ message: "unavailable" }, 400) : send(notes);
     if (name === "wiki_post") {
       const data = route.request().postDataJSON();
-      assert.equal(data.p_parent, 1);
-      notes.unshift({ ...notes[0], id: 2, parent_id: 1, body: data.p_body });
+      if (postFails) {
+        postFails = false;
+        return send({ message: "unavailable" }, 400);
+      }
+      notes.unshift({ ...notes[0], id: notes.length + 1, parent_id: data.p_parent, body: data.p_body });
       return send(null);
     }
-    if (name === "wiki_versions") return historyDown ? send({ message: "unavailable" }, 400) : send(versions);
+    if (name === "wiki_versions") {
+      if (historyDown) return send({ message: "unavailable" }, 400);
+      const params = new URL(route.request().url()).searchParams;
+      if (params.get("select") !== "*") {
+        metadataReads++;
+        assert.equal(params.get("version"), "lte." + versions.length);
+        assert.ok(!params.get("select").includes("body"));
+        return send(versions.map(({ body, ...row }) => row));
+      }
+      assert.equal(params.get("limit"), "1");
+      const version = params.get("version");
+      if (version) oldReads++;
+      return send(version ? versions.filter(v => version === "eq." + v.version) : versions.slice(0, 1));
+    }
     if (name === "wiki_save") {
       const data = route.request().postDataJSON();
       assert.equal(data.p_base, versions.length);
@@ -80,8 +97,15 @@ export async function wikiSmoke(browser, base, reviewer) {
     await save.click();
     await body.waitFor({ state: "detached" });
     assert.equal(versions[0].body, "## 개념\n바뀐 본문\n[^1]: 출처");
-    await page.getByText("편집 기여자 · 1명").click();
+    assert.equal(metadataReads, 0);
+    await page.getByText("편집 기여자", { exact: true }).click();
     await page.getByText(/편집 2회 · 승인된 판 0개/).waitFor();
+    await page.getByText("수정 이력 · 3판").click();
+    await page.getByText(/^2판 · 초기 수록/).click();
+    await page.getByRole("button", { name: "최신 판과 비교" }).click();
+    await page.getByText("2판 → 3판").waitFor();
+    assert.equal(metadataReads, 1);
+    assert.equal(oldReads, 1);
     await page.getByText(/개념 관계도 및 역링크/).click();
     const filter = page.getByLabel("관계 유형");
     await filter.selectOption("outgoing");
@@ -90,8 +114,29 @@ export async function wikiSmoke(browser, base, reviewer) {
     await page.getByRole("link", { name: "정신" }).waitFor();
     await page.getByText("답글 쓰기").click();
     await page.getByLabel("답글 내용").fill("새 답글");
-    await page.getByRole("button", { name: "현재 판에 답글 저장" }).click();
+    const comment = page.getByLabel("공개 토론 내용");
+    await comment.fill("다른 입력란의 글");
+    const sendReply = page.getByRole("button", { name: "현재 판에 답글 저장" });
+    await sendReply.click();
+    await page.locator("article form [role=status]").filter({ hasText: /실패|오류|unavailable/ }).waitFor();
+    assert.equal(await page.getByLabel("답글 내용").inputValue(), "새 답글");
+    await sendReply.click();
+    await page.getByText(/다른 토론 글을 마친 뒤/).waitFor();
+    await page.getByRole("button", { name: "토론 목록 새로고침" }).click();
+    assert.equal(await comment.inputValue(), "다른 입력란의 글");
+    await page.getByRole("button", { name: "현재 표시된 판에 공개 댓글 남기기" }).click();
     await page.locator("article li").filter({ hasText: "새 답글" }).waitFor();
+    while (versions.length < 31) versions.unshift({ ...first, version: versions.length + 1 });
+    await page.reload();
+    await page.getByText("수정 이력 · 31판").click();
+    const more = page.getByRole("button", { name: "이전 판 더 보기" });
+    await more.waitFor();
+    const oldest = page.getByText(/^1판 · 초기 수록/);
+    assert.equal(await oldest.count(), 0);
+    await more.click();
+    await oldest.waitFor();
+    assert.equal(await more.isVisible(), false);
+    assert.equal(oldReads, 1);
     assert.deepEqual(page.errors, []);
   } finally { await page.close(); }
 }
