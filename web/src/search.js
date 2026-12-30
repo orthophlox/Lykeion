@@ -1,7 +1,7 @@
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
 // 낱말 하나를 찾으면 사전 항목(dictionary.js)을 본문 결과 위에 함께 보인다.
 // 주소: #/search/<말>[/<범위>[/<대상>]]. 범위는 작품 slug 또는 "@저자".
-import { candidates, fold, loadOriginalIndex } from "./original-index.js";
+import { candidates, fold, loadOriginalIndex, matchRanges } from "./original-index.js";
 import { editedForSearch, allRows, listWorks, searchTranslations } from "./data.js";
 import { lookup } from "./dictionary.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -129,9 +129,18 @@ export async function searchView(query, scope = "", target = "") {
       history.replaceState({ ...history.state, searchReturn: { hash: location.hash, href, kind, limit } }, "");
     } catch { /* 기록이 차단되어도 링크는 열린다. */ }
   }
+  function highlighted(text, original) {
+    const nodes = [];
+    let from = 0;
+    for (const [start, end] of matchRanges(text, query, original)) {
+      nodes.push(text.slice(from, start), h("mark", {}, text.slice(start, end)));
+      from = end;
+    }
+    return [...nodes, text.slice(from)];
+  }
   const renderRows = (list, rows, className) => list.replaceChildren(...rows.slice(0, limit).map((r) => h("li", {},
     h("a", { href: rowLink(r.slug, r.ref), onclick: event => remember(event, className) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
-    h("p", { class: className }, r.text))));
+    h("p", { class: className }, highlighted(r.text, className === "original")))));
   const run = async () => {
     more.hidden = retry.hidden = true;
     // 결과가 화면에 붙기 전에 시작하므로, 주소가 바뀌었는지로 떠났는지를 안다.

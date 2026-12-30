@@ -251,6 +251,9 @@ async function partialSearch(browser, base) {
   const results = page.locator("#app .recent").first().locator("a");
   assert.deepEqual(await results.allTextContents(), ["시험 a 1", "시험 c 1"]);
   assert.equal(await page.locator("#app .recent").nth(1).locator("a").count(), 1);
+  assert.deepEqual(await page.locator("#app .recent .original mark").allTextContents(), ["Σοφὸς λόγος", "Σοφὸς λόγος"]);
+  assert.equal(await page.locator("#app .recent .body mark").textContent(), "σοφος λογος");
+  assert.equal(await page.locator("#app .recent .body").textContent(), "σοφος λογος 번역");
   assert.equal(attempts, 1);
   fail = false;
   const retry = page.getByRole("button", { name: "다시 검색" });
