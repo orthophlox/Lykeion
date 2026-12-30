@@ -14,6 +14,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    outputs:
+      checksums: ${{ steps.health.outputs.checksums }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -40,10 +42,17 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           KOPUB_WEBFONT: ${{ vars.KOPUB_WEBFONT }}
+      - name: 배포 확인용 파일 지문 기록
+        id: health
+        working-directory: web/dist
+        run: |
+          echo "checksums=$(sha256sum index.html data/index.json assets/index-*.js assets/index-*.css | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: web/dist
   deploy:
+    outputs:
+      site: ${{ steps.deploy.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -55,3 +64,37 @@ jobs:
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         id: deploy
+
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 8
+    steps:
+      - name: 운영 페이지와 작품 목록, JS, CSS 확인
+        env:
+          SITE: ${{ needs.deploy.outputs.site }}
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+        run: |
+          set -euo pipefail
+          [[ "$SITE" == https://* && -n "$CHECKSUMS" ]]
+          printf '%s' "$CHECKSUMS" | base64 -d > expected
+          test "$(wc -l < expected)" -ge 4
+          check_site() {
+            while read -r digest path; do
+              [[ "$path" =~ ^(index\.html|data/index\.json|assets/index-[a-zA-Z0-9_-]+\.(js|css))$ ]] || return 1
+              echo "검사 중 $path"
+              curl --fail --silent --show-error --location --proto '=https' --max-time 20 \
+                "${SITE%/}/${path#index.html}?release=$GITHUB_SHA" -o response || return 1
+              [[ "$(sha256sum response | cut -d' ' -f1)" == "$digest" ]] || return 1
+            done < expected
+          }
+          for delay in 0 15 30 60; do
+            sleep "$delay"
+            if check_site; then
+              echo "배포 파일 일치 · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::운영 사이트의 응답 또는 파일이 빌드 결과와 다릅니다. 마지막 검사 경로를 확인하세요."
+          exit 1

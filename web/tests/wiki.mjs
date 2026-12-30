@@ -6,21 +6,21 @@ export async function wikiSmoke(browser, base, reviewer) {
   const versions = [first];
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
   const notes = [{ id: 1, version: 1, body: "첫 토론", created_at: new Date().toISOString() }];
-  let conflict = true;
+  let conflict = true, historyDown = true, talkDown = true;
   await page.route("http://sb.test/**/wiki_*", async route => {
     const name = new URL(route.request().url()).pathname.split("/").pop();
     const send = (data, status = 200) => route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(data) });
     if (route.request().method() === "OPTIONS") return send({});
     if (name === "wiki_dictionary") return send([{ ...first, latest: versions.length },
       { ...first, slug: "mind", name: "정신", terms: "mind", body: "[[soul]]" }]);
-    if (name === "wiki_notes") return send(notes);
+    if (name === "wiki_notes") return talkDown ? send({ message: "unavailable" }, 400) : send(notes);
     if (name === "wiki_post") {
       const data = route.request().postDataJSON();
       assert.equal(data.p_parent, 1);
       notes.unshift({ ...notes[0], id: 2, parent_id: 1, body: data.p_body });
       return send(null);
     }
-    if (name === "wiki_versions") return send(versions);
+    if (name === "wiki_versions") return historyDown ? send({ message: "unavailable" }, 400) : send(versions);
     if (name === "wiki_save") {
       const data = route.request().postDataJSON();
       assert.equal(data.p_base, versions.length);
@@ -31,11 +31,25 @@ export async function wikiSmoke(browser, base, reviewer) {
     return send([]);
   });
   try {
+    await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(base + "#/concepts/soul");
+    await page.getByText(/수정 이력을 확인하지 못해/).waitFor();
+    await page.getByText("첫판", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "최신 판 편집" }).count(), 0);
+    historyDown = false;
+    await page.getByRole("button", { name: "문서 다시 불러오기" }).click();
     await page.getByRole("button", { name: "최신 판 편집" }).click();
     const body = page.getByLabel("본문", { exact: true });
     const draft = "## 개념\n**영혼** <img src=x> [[soul|관련 문서]] [^1]\n[^1]: 출처";
     await body.fill(draft);
+    const retryNotes = page.getByRole("button", { name: "토론 다시 불러오기" });
+    await retryNotes.waitFor();
+    assert.ok((await retryNotes.boundingBox()).height >= 44);
+    talkDown = false;
+    await retryNotes.click();
+    await page.locator("article").filter({ hasText: "첫 토론" }).waitFor();
+    assert.equal(await body.inputValue(), draft);
+    assert.ok(await page.locator(".wiki").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     assert.equal(await page.locator(".wiki-form img").count(), 0);
     assert.equal(await page.locator(".wiki-form strong").textContent(), "영혼");
     const save = page.getByRole("button", { name: "새 판 저장" });

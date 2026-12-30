@@ -525,3 +525,12 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 .wiki ins { background: #41aa6733; }
 .wiki del { background: #ce654333; }
 .wiki-body { line-height: 1.8; }
+
+@media (max-width: 40rem) {
+  .wiki :is(input:not([type=checkbox]), textarea, select) { font-size: max(1rem, 16px); max-width: 100%; }
+  .wiki :is(button, summary, select) { min-height: 44px; box-sizing: border-box; }
+  .wiki summary { padding-block: .6rem; }
+  .wiki button { margin: .25rem; max-width: calc(100% - .5rem); white-space: normal; }
+  .wiki input[type=checkbox] { display: inline-block; width: 1.25rem; height: 1.25rem; margin: .75rem .25rem; vertical-align: middle; }
+  .wiki :is(ol, ul) { padding-inline-start: 1.4rem; }
+}

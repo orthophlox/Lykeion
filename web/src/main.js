@@ -113,7 +113,11 @@ async function render() {
     if (mine !== ticket) return;
     app.replaceChildren(...(missing
       ? [h("h1", {}, "없는 작품입니다"), h("p", {}, "주소가 바뀌었거나 잘못 적혔습니다. ", h("a", { href: "#/" }, "작품 목록 보기"))]
-      : [h("p", { class: "error" }, `오류: ${error.message}`)]));
+      : [h("p", { class: "error", role: "alert" }, `오류: ${error.message}`),
+        h("button", { type: "button", onclick: event => {
+          event.currentTarget.disabled = true;
+          render();
+        } }, "화면 다시 불러오기")]));
   }
 }
 
