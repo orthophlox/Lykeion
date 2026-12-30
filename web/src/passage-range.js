@@ -15,7 +15,7 @@ function citation(work, rows) {
       .filter(Boolean).join("\n")),
     work.source_url && `원전 출처 ${work.source_url}`,
     work.license && `원문 라이선스 ${work.license}`,
-    "Lykeion 번역 · CC BY-SA 4.0",
+    "Ex ArchivO 번역 · CC BY-SA 4.0",
     address,
   ].filter(Boolean).join("\n\n");
 }

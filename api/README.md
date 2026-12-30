@@ -1,4 +1,4 @@
-# Lykeion API
+# Ex ArchivO API
 
 This is the independent API foundation. It is intentionally separate from the existing web app and does not connect to the production database.
 

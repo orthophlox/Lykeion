@@ -90,7 +90,7 @@ export function epubFiles(work, rows, sections = []) {
   const toc = [...heads.values()].map((s) => `<li><a href="text.xhtml#${s.id}">${xml(s.title)}</a></li>`).join("");
   const body = rows.map((r) => `${head(r)}<div><p><small>${xml(continuesRef(r.ref) ? "" : refLabel(r.ref))}</small> ${r.speaker ? `<b>${xml(r.speaker)}</b> ` : ""}<span xml:lang="${xml(work.lang)}">${xml(r.text)}</span></p>` +
     (r.rev ? `<p>${r.speaker ? `<b>${xml(speakerName(work.slug, r.speaker))}:</b> ` : ""}${xml(r.rev.body)}${statusNote(r.rev) ? ` <small>[${statusNote(r.rev)}]</small>` : ""}</p>` : "") + "</div>").join("\n");
-  const credit = `<p><small>원문: ${xml(work.source_url)} (${xml(work.license)}). 번역: Lykeion 참여자, CC BY-SA 4.0.</small></p>`;
+  const credit = `<p><small>원문: ${xml(work.source_url)} (${xml(work.license)}). 번역: Ex ArchivO 참여자, CC BY-SA 4.0.</small></p>`;
   return [
     ["mimetype", "application/epub+zip"],
     ["META-INF/container.xml", '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'],

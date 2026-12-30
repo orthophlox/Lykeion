@@ -1,4 +1,4 @@
-# Lykeion
+# Ex ArchivO
 
 그리스어·라틴어 원전에 AI 한국어 초벌 번역을 붙이고, 사람들이 함께 고치는 웹사이트.
 
@@ -68,7 +68,7 @@
 - 웹 빌드는 정규화한 연속 세 글자와 작품을 연결하는 역색인을 `search/original-v1.gz`에 생성합니다. 원문이 편집됐거나 색인이 없는 작품은 직접 검색합니다.
 
 - 작품 화면의 읽기·연구 도구에서 어형 빈도, 형태 검색, 번역 점검과 이전 판 대조를 엽니다.
-  대조는 동일 작품의 Lykeion JSON에서 번호가 일치하는 줄만 비교합니다. 줄 분할·병합 후에는 직접 확인하세요.
+  대조는 동일 작품의 Ex ArchivO JSON에서 번호가 일치하는 줄만 비교합니다. 줄 분할·병합 후에는 직접 확인하세요.
 - 연구 노트에서 줄에 색을 입히고 여러 작품의 구절을 같은 모음에 담을 수 있습니다.
   단어를 추가하면 복습 날짜를 정하거나 Anki용 탭 구분 파일로 내보낼 수 있습니다.
 - 인쇄 화면과 구간 내보내기에서 TEI XML을 선택할 수 있습니다. 원문과 번역을 줄마다 두 개의 seg로 기록합니다.
@@ -76,7 +76,7 @@
   검토자는 공개 댓글로 수정 요청을 남길 수 있고, 작성자와 관리자는 토론을 해결 처리하거나 다시 열 수 있습니다.
 - 새 DB 기능은 `supabase/schema.sql`을 먼저 적용하세요. 배정과 요청·해결 상태는 공개 번역 백업에 포함되지 않습니다.
 - `python pipeline/translate.py plato-apologia-socratis --plan --limit 30`으로 호출 전 분량을 확인합니다.
-  실행별 상한은 기본 1000줄이며 환경 변수 `LYKEION_MAX_LINES`로 조절합니다. Actions의 유료 번역·풀이·모델 비교는 [공용 예산 설정](docs/AI_BUDGET.md)이 필요합니다.
+  실행별 상한은 기본 1000줄이며 환경 변수 `EXARCHIVO_MAX_LINES`로 조절합니다. Actions의 유료 번역·풀이·모델 비교는 [공용 예산 설정](docs/AI_BUDGET.md)이 필요합니다.
   새 초벌 JSON에는 생성 시각과 시스템 프롬프트 및 표기집의 SHA-256 값이 추가됩니다.
 
 ## 읽기와 협업 기능
@@ -229,7 +229,7 @@ truncate public.passages, public.revisions, public.comments, public.reports, pub
 pip install --require-hashes -r pipeline/requirements.txt
 python pipeline/ingest.py plato-apologia-socratis
 python pipeline/translate.py plato-apologia-socratis --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
-LYKEION_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 12   # OPENAI_API_KEY 필요, 비용 발생
+EXARCHIVO_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 12   # OPENAI_API_KEY 필요, 비용 발생
 ```
 
 번역 기준은 [초벌 번역 가이드라인](docs/TRANSLATION_GUIDE.md)에 있고, AI 초벌은 이 문서를 지침으로 받습니다.

@@ -8,12 +8,12 @@ Actions에서 유료 요청을 보내기 전에 `ai_meter` 전용 계정으로 �
 
 1. Supabase에 최신 `supabase/schema.sql`을 적용합니다. `ai_meter`를 Data API에 노출하지 마세요.
 2. SQL 관리자로 아래 역할을 한 번 만들고, 안전한 관리 도구로 강한 임의 비밀번호를 지정합니다.
-   psql에서는 `\password lykeion_budget`을 쓸 수 있습니다. 공용 역할이나 운영 DB 관리자 계정을 재사용하지 마세요.
+   psql에서는 `\password exarchivo_budget`을 쓸 수 있습니다. 공용 역할이나 운영 DB 관리자 계정을 재사용하지 마세요.
 
 ```sql
-create role lykeion_budget login noinherit;
-grant usage on schema ai_meter to lykeion_budget;
-grant execute on function ai_meter.ai_budget(text,uuid,bigint,bigint) to lykeion_budget;
+create role exarchivo_budget login noinherit;
+grant usage on schema ai_meter to exarchivo_budget;
+grant execute on function ai_meter.ai_budget(text,uuid,bigint,bigint) to exarchivo_budget;
 ```
 
 3. 관리자로 일·월 예산과 **사용하는 모델별** 단가를 설정합니다. 아래는 psql 변수 템플릿입니다.
@@ -36,11 +36,11 @@ on conflict (model) do update set input_usd = excluded.input_usd,
 
    모델 키는 `openai:<모델명>`, `claude:<모델명>`, `gemini:<모델명>`입니다.
    낱말 풀이는 별도 단계로 실행되므로 해당 단계의 Claude 기본 모델도 등록하세요.
-4. GitHub Actions Secret `LYKEION_BUDGET_DB`에 전용 역할의 PostgreSQL URL을 저장합니다.
-   Supabase Session pooler를 쓰면 사용자명은 `lykeion_budget.<프로젝트 참조>`입니다.
+4. GitHub Actions Secret `EXARCHIVO_BUDGET_DB`에 전용 역할의 PostgreSQL URL을 저장합니다.
+   Supabase Session pooler를 쓰면 사용자명은 `exarchivo_budget.<프로젝트 참조>`입니다.
    특수 문자는 URL 인코딩하고 비밀번호를 로그와 커밋에 남기지 마세요. 연결은 SSL을 요구합니다.
 5. 로컬 실행은 psql 설치 후 같은 환경 변수를 지정해야 공용 예산에 포함됩니다.
-   `LYKEION_BUDGET_REQUIRED=1`을 함께 사용하면 URL을 빠뜨렸을 때도 유료 실행을 차단합니다.
+   `EXARCHIVO_BUDGET_REQUIRED=1`을 함께 사용하면 URL을 빠뜨렸을 때도 유료 실행을 차단합니다.
    Actions는 항상 이 모드를 사용합니다. `--plan`은 API와 예산을 사용하지 않습니다.
 
 ## 계산과 점검

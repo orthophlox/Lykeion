@@ -18,7 +18,7 @@ export default {
       if (request.method !== "GET") {
         return json({ error: "method_not_allowed" }, 405);
       }
-      return json({ status: "ok", service: "lykeion-api", version: VERSION });
+      return json({ status: "ok", service: "exarchivo-api", version: VERSION });
     }
 
     return json({ error: "not_found" }, 404);

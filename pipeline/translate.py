@@ -1,8 +1,8 @@
 """아직 번역이 없는 단락의 한국어 AI 초벌을 web/public/data/drafts/ 에 만든다.
 
     python pipeline/translate.py plato-apologia-socratis --limit 16
-    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 16
-모델은 LYKEION_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
+    EXARCHIVO_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 16
+모델은 EXARCHIVO_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
 아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """
 from budget import Reservation
@@ -20,7 +20,7 @@ import anthropic
 import openai_api
 from common import DATA, DRAFTS, ROOT, read_json, write_json
 
-MODEL = os.environ.get("LYKEION_MODEL", "claude-opus-5-6")
+MODEL = os.getenv("EXARCHIVO_MODEL", os.getenv("LYKEION_MODEL", "claude-opus-5-6"))
 BATCH = 30  # 한 번 요청에 보내는 줄 수
 # 소형 모델이 가끔 섞는 글자(일본 가나, 아랍, 키릴, 히브리, 타이, 데바나가리). 검토자에게 알린다.
 FOREIGN = re.compile("[\u3040-\u30ff\u0400-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f]+")
@@ -191,7 +191,7 @@ def main():
     parser.add_argument("--limit", type=int, default=120, help="이번에 번역할 최대 줄 수 (비용 조절)")
     parser.add_argument("--plan", action="store_true", help="API 호출 없이 대상 줄 수와 묶음 수 확인")
     args = parser.parse_args()
-    maximum = int(os.environ.get("LYKEION_MAX_LINES", "1000"))
+    maximum = int(os.getenv("EXARCHIVO_MAX_LINES", os.getenv("LYKEION_MAX_LINES", "1000")))
     if not 1 <= args.limit <= maximum:
         parser.error(f"--limit은 1에서 {maximum} 사이여야 합니다.")
 

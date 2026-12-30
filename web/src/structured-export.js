@@ -30,7 +30,7 @@ export function structuredCsv(work, rows) {
 
 export function structuredJson(work, rows) {
   return JSON.stringify({
-    format: "lykeion-passage-export",
+    format: "exarchivo-passage-export",
     version: 1,
     exported_at: new Date().toISOString(),
     work: {
@@ -53,7 +53,7 @@ export function structuredTei(work, rows) {
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
 <teiHeader><fileDesc>
 <titleStmt><title>${xml(work.title_ko || work.title)}</title><author>${xml(work.author)}</author></titleStmt>
-<publicationStmt><p>Lykeion · ${xml(work.license)} · 한국어 번역 CC BY-SA 4.0</p></publicationStmt>
+<publicationStmt><p>Ex ArchivO · ${xml(work.license)} · 한국어 번역 CC BY-SA 4.0</p></publicationStmt>
 <sourceDesc><p>${xml(work.urn)} ${xml(work.source_url)}</p></sourceDesc>
 </fileDesc></teiHeader>
 <text><body>${body}</body></text></TEI>`;

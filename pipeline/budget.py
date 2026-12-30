@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlsplit
 
 
 def rpc(model, p_id=None, p_input=None, p_output=None):
-    url = urlsplit(os.getenv("LYKEION_BUDGET_DB", ""))
+    url = urlsplit(os.getenv("EXARCHIVO_BUDGET_DB", os.getenv("LYKEION_BUDGET_DB", "")))
     if url.scheme not in ("postgres", "postgresql") or not url.hostname or not url.username or not url.password:
         raise RuntimeError("전용 예산 DB 연결 설정이 없습니다. 유료 호출을 중지합니다.")
     # 비밀번호를 인자나 로그에 남기지 않는다. 모델명은 psql 변수 인용으로 전달한다.
@@ -35,7 +35,7 @@ class Reservation:
         self.model = model
         self.ticket = None
         self.maximum = 64000
-        if os.getenv("LYKEION_BUDGET_REQUIRED") == "1" or os.getenv("LYKEION_BUDGET_DB"):
+        if os.getenv("EXARCHIVO_BUDGET_REQUIRED", os.getenv("LYKEION_BUDGET_REQUIRED")) == "1" or os.getenv("EXARCHIVO_BUDGET_DB", os.getenv("LYKEION_BUDGET_DB")):
             data = rpc(model)
             if not data.get("id") or not 1 <= data["max_output"] <= 64000:
                 raise RuntimeError("잘못된 예산 응답")

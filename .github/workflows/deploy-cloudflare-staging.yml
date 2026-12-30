@@ -39,7 +39,7 @@ jobs:
           key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
       - name: Generate the complete lexicon
         env:
-          LYKEION_LEX_SLUGS: ""
+          EXARCHIVO_LEX_SLUGS: ""
         run: |
           sudo apt-get update -qq
           sudo apt-get install -qq -y flex libfl-dev
@@ -55,7 +55,7 @@ jobs:
           npm run build
           node --check r2-preview-worker.mjs
           node scripts/check-static-assets.mjs --require-lexicon
-          manifest="$RUNNER_TEMP/lykeion-data-manifest.json"
+          manifest="$RUNNER_TEMP/exarchivo-data-manifest.json"
           node scripts/r2-manifest.mjs write public/data "$manifest"
           node scripts/r2-manifest.mjs verify dist/data "$manifest"
       - name: Upload and verify the staging R2 release
@@ -68,7 +68,7 @@ jobs:
         run: |
           : "${AWS_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID in the cloudflare-staging environment}"
           : "${AWS_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY in the cloudflare-staging environment}"
-          export AWS_CONFIG_FILE="$RUNNER_TEMP/lykeion-r2.awsconfig"
+          export AWS_CONFIG_FILE="$RUNNER_TEMP/exarchivo-r2.awsconfig"
           # Use the standard S3 transfer client and keep the bucket in the URL path.
           aws configure set default.s3.preferred_transfer_client classic
           aws configure set default.s3.addressing_style path
@@ -79,7 +79,7 @@ jobs:
           downloaded="$(mktemp -d)"
           aws --region auto s3 cp dist/data/ "$target" --recursive --only-show-errors
           aws --region auto s3 cp "$target" "$downloaded/" --recursive --only-show-errors
-          node scripts/r2-manifest.mjs verify "$downloaded" "$RUNNER_TEMP/lykeion-data-manifest.json"
+          node scripts/r2-manifest.mjs verify "$downloaded" "$RUNNER_TEMP/exarchivo-data-manifest.json"
       - name: Deploy the staging Worker
         working-directory: web
         env:
@@ -99,6 +99,6 @@ jobs:
           grep -iq '^x-lykeion-data-source: r2' "$RUNNER_TEMP/staging-headers"
           cmp dist/data/index.json "$RUNNER_TEMP/staging-index.json"
           status="$(curl --silent --show-error -o /dev/null --write-out '%{http_code}' \
-            "$site/data/lykeion-missing-check.json")"
+            "$site/data/exarchivo-missing-check.json")"
           test "$status" = 404
           printf 'Staging URL: %s\nR2 release: %s\n' "$site/" "$RELEASE_PREFIX"

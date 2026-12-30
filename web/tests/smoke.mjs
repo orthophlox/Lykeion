@@ -25,7 +25,7 @@ assert.deepEqual(tagCounts(listed), [["윤리", 1]]);
 assert.deepEqual(parseTags(" 윤리, ,논리,윤리 "), ["윤리", "논리"]);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const out = await mkdtemp(join(tmpdir(), "lykeion-smoke-"));
+const out = await mkdtemp(join(tmpdir(), "exarchivo-smoke-"));
 
 async function serve(name, env) {
   process.env.VITE_SUPABASE_URL = env.url ?? "";

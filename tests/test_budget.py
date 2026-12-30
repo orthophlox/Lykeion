@@ -12,7 +12,7 @@ import budget
 import openai_api
 
 
-@patch.dict(os.environ, {"LYKEION_BUDGET_REQUIRED": "1", "LYKEION_BUDGET_DB": ""})
+@patch.dict(os.environ, {"EXARCHIVO_BUDGET_REQUIRED": "1", "EXARCHIVO_BUDGET_DB": ""})
 class BudgetTest(unittest.TestCase):
     def test_missing_settings_stop_before_http(self):
         with patch("urllib.request.urlopen") as send, self.assertRaises(RuntimeError):
@@ -32,7 +32,7 @@ class BudgetTest(unittest.TestCase):
 
     def test_ledger_failure_redacts_credentials(self):
         result = MagicMock(returncode=1, stderr="secret daily_budget_exceeded")
-        with patch.dict(os.environ, {"LYKEION_BUDGET_DB": "postgres://bot:secret@localhost/db"}), \
+        with patch.dict(os.environ, {"EXARCHIVO_BUDGET_DB": "postgres://bot:secret@localhost/db"}), \
                 patch("subprocess.run", return_value=result) as run, self.assertRaisesRegex(RuntimeError, "daily_budget_exceeded") as e:
             budget.Reservation("claude:test")
         self.assertNotIn("secret", str(e.exception))

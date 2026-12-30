@@ -8,13 +8,13 @@ test("database configuration is absent in database-free mode", () => {
 });
 
 test("accepts a PostgreSQL connection URL without changing it", () => {
-  const connectionString = "postgresql://lykeion:secret@localhost:5432/lykeion_dev";
+  const connectionString = "postgresql://exarchivo:secret@localhost:5432/exarchivo_dev";
   assert.deepEqual(getDatabaseConfig({ DATABASE_URL: connectionString }), { connectionString });
 });
 
 test("rejects non-PostgreSQL protocols", () => {
   assert.throws(
-    () => getDatabaseConfig({ DATABASE_URL: "https://db.example.test/lykeion" }),
+    () => getDatabaseConfig({ DATABASE_URL: "https://db.example.test/exarchivo" }),
     /postgres/
   );
 });
@@ -41,6 +41,6 @@ test("rejects surrounding whitespace", () => {
 });
 
 test("accepts the postgres protocol alias", () => {
-  const connectionString = "postgres://lykeion:secret@localhost:5432/lykeion_dev";
+  const connectionString = "postgres://exarchivo:secret@localhost:5432/exarchivo_dev";
   assert.deepEqual(getDatabaseConfig({ DATABASE_URL: connectionString }), { connectionString });
 });

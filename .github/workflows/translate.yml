@@ -47,7 +47,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y flex libfl-dev
           pipeline/setup_lexicon.sh
-          LYKEION_LEX_SLUGS="$SLUG" python pipeline/lexicon.py
+          EXARCHIVO_LEX_SLUGS="$SLUG" python pipeline/lexicon.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lex
@@ -68,10 +68,10 @@ jobs:
         run: test -f "web/public/data/$SLUG.json" || python pipeline/ingest.py "$SLUG"
       - run: python pipeline/translate.py "$SLUG" --limit "$LIMIT"
         env:
-          LYKEION_MODEL: ${{ inputs.model }}
+          EXARCHIVO_MODEL: ${{ inputs.model }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          LYKEION_BUDGET_REQUIRED: "1"
-          LYKEION_BUDGET_DB: ${{ secrets.LYKEION_BUDGET_DB }}
+          EXARCHIVO_BUDGET_REQUIRED: "1"
+          EXARCHIVO_BUDGET_DB: ${{ secrets.EXARCHIVO_BUDGET_DB || secrets.LYKEION_BUDGET_DB }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: inputs.gloss
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -82,8 +82,8 @@ jobs:
         if: inputs.gloss
         run: python pipeline/gloss.py "$SLUG" --limit "$LIMIT"
         env:
-          LYKEION_BUDGET_REQUIRED: "1"
-          LYKEION_BUDGET_DB: ${{ secrets.LYKEION_BUDGET_DB }}
+          EXARCHIVO_BUDGET_REQUIRED: "1"
+          EXARCHIVO_BUDGET_DB: ${{ secrets.EXARCHIVO_BUDGET_DB || secrets.LYKEION_BUDGET_DB }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

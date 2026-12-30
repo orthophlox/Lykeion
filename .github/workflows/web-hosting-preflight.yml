@@ -30,7 +30,7 @@ jobs:
       # Match the Pages build's complete lexicon generation (not the single-work CI sample).
       - name: Generate the complete lexicon
         env:
-          LYKEION_LEX_SLUGS: ""
+          EXARCHIVO_LEX_SLUGS: ""
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y flex libfl-dev
           pipeline/setup_lexicon.sh
@@ -46,6 +46,6 @@ jobs:
         working-directory: web
       - name: Verify all public data and generated lexicon files survived the build
         run: |
-          node scripts/r2-manifest.mjs write public/data "$RUNNER_TEMP/lykeion-data-manifest.json"
-          node scripts/r2-manifest.mjs verify dist/data "$RUNNER_TEMP/lykeion-data-manifest.json"
+          node scripts/r2-manifest.mjs write public/data "$RUNNER_TEMP/exarchivo-data-manifest.json"
+          node scripts/r2-manifest.mjs verify dist/data "$RUNNER_TEMP/exarchivo-data-manifest.json"
         working-directory: web

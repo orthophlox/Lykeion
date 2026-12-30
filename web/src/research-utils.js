@@ -36,7 +36,7 @@ export function quality(rows, terms) {
 }
 
 export function parallel(slug, rows, file) {
-  if (file.format !== "lykeion-passage-export" || file.work?.slug !== slug || !Array.isArray(file.passages)) throw new Error();
+  if (!["exarchivo-passage-export", "lykeion-passage-export"].includes(file.format) || file.work?.slug !== slug || !Array.isArray(file.passages)) throw new Error();
   const byRef = new Map(file.passages.map(p => {
     if (![p.ref, p.original, p.translation].every(s => typeof s === "string")) throw new Error();
     return [p.ref, p];

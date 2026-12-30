@@ -116,5 +116,5 @@ if __name__ == "__main__":
     elif args.action == "restore":
         restore(args.dry_run)
     else:
-        os.environ["LYKEION_BUDGET_REQUIRED"] = "1"
-        draft(args.slug, os.environ.get("LYKEION_MODEL", "gpt-6-luna"))
+        os.environ["EXARCHIVO_BUDGET_REQUIRED"] = "1"
+        draft(args.slug, os.getenv("EXARCHIVO_MODEL", os.getenv("LYKEION_MODEL", "gpt-6-luna")))

@@ -36,8 +36,8 @@ jobs:
           CLAUDE_MODEL: ${{ inputs.claude_model }}
           OPENAI_MODEL: ${{ inputs.openai_model }}
           GEMINI_MODEL: ${{ inputs.gemini_model }}
-          LYKEION_BUDGET_REQUIRED: "1"
-          LYKEION_BUDGET_DB: ${{ secrets.LYKEION_BUDGET_DB }}
+          EXARCHIVO_BUDGET_REQUIRED: "1"
+          EXARCHIVO_BUDGET_DB: ${{ secrets.EXARCHIVO_BUDGET_DB || secrets.LYKEION_BUDGET_DB }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

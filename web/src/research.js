@@ -26,7 +26,7 @@ export function research(work, rows, list) {
       output.replaceChildren(h("p", {}, "결과 " + results.length + "건"), items, more);
       more.click();
     } catch {
-      if (id === ticket) output.textContent = "자료를 읽지 못했습니다. 분석 자료 또는 같은 작품의 Lykeion JSON인지 확인하세요.";
+      if (id === ticket) output.textContent = "자료를 읽지 못했습니다. 분석 자료 또는 같은 작품의 Ex ArchivO JSON인지 확인하세요.";
     }
   }
   const parse = h("input", { placeholder: "예: genitive 또는 속격", "aria-label": "형태 분석 조건", required: true });
@@ -134,7 +134,7 @@ function notebook(work, list) {
     const lines = read().filter(e => e.word).map(e => [cell(e.word), cell(e.note)].join("\t"));
     if (!lines.length) return toast("저장한 단어가 없습니다.");
     const href = URL.createObjectURL(new Blob(["#separator:tab\n#html:false\n" + lines.join("\n")], { type: "text/plain" }));
-    h("a", { href, download: "lykeion-anki.txt" }).click();
+    h("a", { href, download: "exarchivo-anki.txt" }).click();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   });
   return h("details", {}, h("summary", {}, "연구 노트·단어장"),

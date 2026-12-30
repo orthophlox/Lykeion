@@ -14,17 +14,17 @@
 @font-face { font-family:"KoPubWorld Dotum"; font-weight:700; font-display:swap;
   src:local("KoPubWorld Dotum Bold"), local("KoPubWorldDotumBold"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Dotum-Bold.woff2") format("woff2"); }
 /* KoPub 돋움에는 숨표·억양이 붙은 고대 그리스어 글자가 없다. 섞이지 않게 그리스어(와 ʼ)만 Noto Sans로 쓴다. */
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+0370-03FF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+0370-03FF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-400-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+1F00-1FFF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+1F00-1FFF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-400-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+02BC;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+0370-03FF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+0370-03FF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-700-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+1F00-1FFF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+1F00-1FFF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
 :root { --bg:#f7f7f5; --fg:#1c1c1c; --muted:#5e5e5e; --line:#c4c4c0; --accent:#2f2f2f; --danger:#8c2f25; --mark:#2e6b30; --card:#efefec; --serif:"EB Garamond","KoPubWorld Batang",serif; }
 /* 위 기본값이 라이트(그레이). 고르는 곳은 "읽기 설정"(theme.js). 스크립트 전에는 기기 설정을 따른다. */
@@ -36,7 +36,7 @@
 :root[data-theme="dark"] { --bg:#1b1b1b; --fg:#dcdcd8; --muted:#9a9a96; --line:#4a4a48; --accent:#cfcfca; --danger:#e39a8d; --mark:#8fce8f; --card:#262626; color-scheme:dark; }
 * { box-sizing: border-box; }
 /* 보기 설정(prefs.js). 세리프가 기본값이다. */
-:root[data-font="sans"] { --serif:"Lykeion Greek Sans","KoPubWorld Dotum",sans-serif; }
+:root[data-font="sans"] { --serif:"Ex ArchivO Greek Sans","KoPubWorld Dotum",sans-serif; }
 :root[data-size="small"] { --size:.9; }
 :root[data-size="large"] { --size:1.17; }
 :root[data-size="xlarge"] { --size:1.35; }
@@ -50,7 +50,8 @@ body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(-
 a { color:var(--accent); }
 /* 상단: 학술지 표지처럼 가운데 제호, 이중선 아래 차례, 그 아래 설정과 계정. */
 header { max-width:62rem; margin:0 auto; padding:1.2rem 1.2rem 0; text-align:center; }
-.brand { display:block; font-size:2rem; font-weight:400; text-decoration:none; font-variant:small-caps; letter-spacing:.22em; }
+.brand { display:block; font-size:2rem; font-weight:400; text-decoration:none; white-space:nowrap; letter-spacing:.14em; }
+.brand span { font-size:1.18em; }
 .sub { margin:0 0 .6rem; color:var(--muted); font-size:.92rem; }
 header nav { display:flex; flex-wrap:wrap; justify-content:center; border-top:3px double var(--line); border-bottom:1px solid var(--line); padding:.2rem 0; }
 header nav a { white-space:nowrap; padding:0 .7rem; text-decoration:none; }
