@@ -4,11 +4,46 @@ import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
 import { loadMarkList } from "./marks-list.js";
-import { readingReference } from "./reading-position.js";
+import { paragraphLink, readingReference } from "./reading-position.js";
 
 const PLACE = "lyceum.place";
 const currentReader = () => db ? state.user?.id ?? null : null;
 const placeKey = (user) => user ? `${PLACE}.${user}` : PLACE;
+
+// 탭 안에서만 작품별 위치를 보관한다. 서버의 마지막 읽기 위치와 별개다.
+const recentKey = user => "exarchivo.recent.v1." + (user ?? "guest");
+function recentPlaces(user) {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(recentKey(user)));
+    return Array.isArray(list) ? list.filter(p => typeof p?.slug === "string" &&
+      typeof p.ref === "string" && p.ref.length).slice(0, 8) : [];
+  } catch { return []; }
+}
+
+function rememberWork(user, slug, ref, flow) {
+  const recent = recentPlaces(user);
+  if (recent[0]?.slug === slug && recent[0].ref === ref && recent[0].flow === flow) return;
+  const updated = [{ slug, ref, flow }, ...recent.filter(p => p.slug !== slug)].slice(0, 8);
+  try { sessionStorage.setItem(recentKey(user), JSON.stringify(updated)); } catch { /* 읽기 유지 */ }
+}
+
+export function recentReading(works) {
+  const user = currentReader();
+  const items = recentPlaces(user).flatMap(({ slug, ref, flow }) => {
+    const work = works.find(w => w.slug === slug);
+    if (!work) return [];
+    const href = flow ? paragraphLink(slug, ref) : rowLink(slug, ref);
+    return [h("li", {}, h("a", { href }, work.title_ko + " " + refLabel(ref)),
+      " · " + (flow ? "문단 보기" : "행 보기"))];
+  });
+  if (!items.length) return null;
+  const panel = h("details", {}, h("summary", {}, "이 탭에서 읽은 작품 · " + items.length + "편"),
+    h("ol", {}, items), h("button", { type: "button", onclick: () => {
+      try { sessionStorage.removeItem(recentKey(user)); panel.remove(); }
+      catch { alert("탭 기록을 지우지 못했습니다."); }
+    } }, "이 탭의 읽기 목록 지우기"));
+  return panel;
+}
 
 function localPlace(user) {
   try {
@@ -47,7 +82,9 @@ window.addEventListener("scroll", () => {
     const ref = readingReference(list.querySelectorAll("article[data-ref], section[data-ref]"), window.innerHeight);
     const slug = list.dataset.slug;
     const previous = localPlace(user);
-    if (!ref || (previous?.slug === slug && previous.ref === ref)) return;
+    if (!ref) return;
+    rememberWork(user, slug, ref, list.classList.contains("flow"));
+    if (previous?.slug === slug && previous.ref === ref) return;
     if (user && Date.parse(previous?.at) >= observedAt) return;
     const place = { slug, ref };
     if (user) place.at = new Date(observedAt).toISOString();

@@ -118,9 +118,19 @@ export async function searchView(query, scope = "", target = "") {
   const translationList = h("ul", { class: "recent" });
   const more = h("button", { type: "button", hidden: true }, "더 보기");
   const retry = h("button", { type: "button", hidden: true }, "다시 검색");
-  let limit = STEP;
+  // 뒤로 가기에서만 현재 검색 기록의 결과 위치를 되살린다.
+  const saved = history.state?.searchReturn;
+  let resume = saved?.hash === location.hash ? saved : null;
+  let limit = Number.isSafeInteger(resume?.limit) && resume.limit >= STEP ? resume.limit : STEP;
+  function remember(event, kind) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const href = event.currentTarget.getAttribute("href");
+    try {
+      history.replaceState({ ...history.state, searchReturn: { hash: location.hash, href, kind, limit } }, "");
+    } catch { /* 기록이 차단되어도 링크는 열린다. */ }
+  }
   const renderRows = (list, rows, className) => list.replaceChildren(...rows.slice(0, limit).map((r) => h("li", {},
-    h("a", { href: rowLink(r.slug, r.ref) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
+    h("a", { href: rowLink(r.slug, r.ref), onclick: event => remember(event, className) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
     h("p", { class: className }, r.text))));
   const run = async () => {
     more.hidden = retry.hidden = true;
@@ -144,6 +154,18 @@ export async function searchView(query, scope = "", target = "") {
       const translations = results[1].status === "fulfilled" ? results[1].value : [];
       if (includeOriginal) renderRows(originalList, original, "original");
       if (includeTranslation) renderRows(translationList, translations, "body");
+      if (resume) {
+        const list = resume.kind === "original" ? originalList : translationList;
+        const link = [...list.querySelectorAll("a")].find(a => a.getAttribute("href") === resume.href);
+        if (link) {
+          resume = null;
+          requestAnimationFrame(() => {
+            if (!here() || !link.isConnected || document.activeElement !== document.body) return;
+            link.focus({ preventScroll: true });
+            link.scrollIntoView({ block: "center" });
+          });
+        }
+      }
       const originalRest = original.length > limit;
       const translationRest = translations.length > limit;
       const failures = [

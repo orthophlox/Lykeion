@@ -198,6 +198,28 @@ async function staticWorkPages(browser, base) {
   await page.close();
 }
 
+async function searchReturn(browser, base) {
+  const page = await open(browser);
+  const work = { slug: "test-return", title_ko: "돌아가기", author: "Test", author_ko: "시험 저자", lang: "grc" };
+  const passages = Array.from({ length: 130 }, (_, i) => ({ seq: i + 1, ref: String(i + 1), text: "σοφος λογος" }));
+  const json = (route, value) => route.fulfill({ contentType: "application/json", body: JSON.stringify(value) });
+  await page.route("**/data/index.json", route => json(route, [work]));
+  await page.route("**/data/test-return.json", route => json(route, { ...work, passages }));
+  await page.route("**/data/drafts/test-return.json", route => json(route, {}));
+  await page.goto(base + "#/search/" + encodeURIComponent("σοφος λογος") + "/test-return/original");
+  await page.getByRole("button", { name: "더 보기", exact: true }).click();
+  const link = page.getByRole("link", { name: "돌아가기 125", exact: true });
+  await link.click();
+  await page.waitForURL("**/#/w/test-return/at/125");
+  await page.locator("article.target").waitFor();
+  await page.goBack();
+  await link.waitFor();
+  await page.waitForFunction(() => document.activeElement.textContent === "돌아가기 125");
+  assert.equal(await page.locator("#app .recent li").count(), 130);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 일부 원문 파일이 실패해도 다른 결과와 번역을 보이고, 재검색 시 실패한 파일을 다시 받는다.
 async function partialSearch(browser, base) {
   const page = await open(browser);
@@ -499,6 +521,7 @@ try {
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);
   await partialSearch(browser, plain.base);
+  await searchReturn(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
   await bibliographyRecoverySmoke(browser, mocked.base, reviewer);
   await catalogHome(browser, mocked.base);

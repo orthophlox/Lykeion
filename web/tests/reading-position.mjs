@@ -80,6 +80,14 @@ export async function readingPositionSmoke(browser, base) {
     }, later);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
+    await page.goto(base + "#/");
+    await page.getByText("이 탭에서 읽은 작품 · 1편").click();
+    const recent = page.locator("details").filter({ hasText: "이 탭의 읽기 목록 지우기" });
+    assert.equal(await recent.locator("ol a").getAttribute("href"), paragraphLink(slug, later));
+    await recent.locator("ol a").click();
+    await page.locator(".flow > section.target").waitFor();
+    assert.equal(await page.evaluate(() => location.hash), paragraphLink(slug, later));
+
     // 존재하지 않는 정확한 문장 식별자로는 다른 문단을 선택하지 않는다.
     await page.goto(base + paragraphLink(slug, "21b#99999"));
     await page.getByText("21b#99999 줄을 찾지 못했습니다.").waitFor();
