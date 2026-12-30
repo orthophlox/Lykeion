@@ -1,0 +1,290 @@
+import { graph, compareSources, checkText } from "./wiki-research.js";
+import { h, toast } from "./dom.js";
+import { state, can, canEdit, canReview, when } from "./state.js";
+import { diffWords } from "./diff.js";
+import { explain } from "./messages.js";
+import { fold } from "./original-index.js";
+import { address, terms, renderBody, currentSlug, sections, replaceSection, contributors, threads } from "./wiki-format.js";
+import { dictionary, wikiRows, wikiCall } from "./wiki-data.js";
+
+const button = (text, onclick) => h("button", { type: "button", onclick }, text);
+const status = page => page.protected ? "보호됨" : page.latest === page.approved ? "검토 완료"
+  : page.approved ? "새 판 검토 대기" : "미검토 초안";
+
+function editor(host, pages, page, initial = page, section = null) {
+  if (host.childElementCount) return host.scrollIntoView();
+  const owner = state.user.id;
+  const base = page?.latest ?? 0;
+  const key = "wiki.draft." + owner + "." + (page?.slug ?? "_new") + (section ? "." + section.start : "");
+  const slug = h("input", { required: true, maxlength: 80, pattern: "[a-z0-9][a-z0-9\\-]{0,79}", readOnly: !!page });
+  const name = h("input", { required: true, maxlength: 100 });
+  const words = h("input", { maxlength: 500 });
+  const body = h("textarea", { required: true, rows: 12, maxlength: 30000, "aria-label": "본문" });
+  if (section) {
+    name.readOnly = words.readOnly = true;
+    body.maxLength = 30000 - initial.body.length + section.value.length;
+  }
+  const complete = () => replaceSection(initial?.body ?? "", section, body.value);
+  const summary = h("input", { maxlength: 300 });
+  const preview = h("div");
+  const message = h("p", { role: "status" });
+  const submit = h("button", { type: "submit" }, "새 판 저장");
+  const fields = { slug, name, terms: words, body, summary };
+  const snapshot = () => Object.fromEntries(Object.entries(fields).map(([field, el]) => [field, el.value]));
+  function populate(values) {
+    for (const [field, el] of Object.entries(fields)) el.value = values?.[field] ?? "";
+    preview.replaceChildren(renderBody(complete(), pages));
+  }
+  populate({ ...initial, body: section?.value ?? initial?.body, summary: section ? "문단 편집" : initial && initial.version !== base ? initial.version + "판으로 복원" : "" });
+  body.defaultValue = body.value;
+  let draft;
+  try { draft = JSON.parse(localStorage.getItem(key)); } catch { /* 저장을 막은 브라우저 */ }
+  const restore = draft && button("임시 글 불러오기", () => {
+    if (draft.base !== base) {
+      message.textContent = "이후 새 판이 등록됐습니다. 임시 글을 비교해 필요한 내용을 복사하세요.";
+      preview.replaceChildren(h("pre", {}, draft.body));
+      return;
+    }
+    populate(draft);
+    restore.remove();
+  });
+  function keep() {
+    if (owner !== state.user?.id) return;
+    try { localStorage.setItem(key, JSON.stringify({ base, ...snapshot() })); }
+    catch { message.textContent = "이 기기에는 임시 저장할 수 없습니다."; }
+  }
+  function close() {
+    state.dirty = Math.max(0, state.dirty - 1);
+    host.replaceChildren();
+  }
+  const erase = button("임시 글 삭제", () => {
+    try { localStorage.removeItem(key); restore?.remove(); toast("기기의 임시 글을 삭제했습니다."); }
+    catch { toast("임시 글을 삭제하지 못했습니다."); }
+  });
+  const importAI = !section && page?.approved && h("details", {}, h("summary", {}, "AI 제안 문단 가져오기"),
+    h("p", {}, "Wiki paragraph draft에서 받은 wiki-draft.json을 선택하세요. 추가한 문단은 출처 대조 후 저장하세요."),
+    h("input", { type: "file", accept: ".json", "aria-label": "AI 제안 파일", onchange: async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        if (file.size > 50000) throw new Error();
+        const data = JSON.parse(await file.text());
+        if (data.slug !== page.slug || data.version !== page.approved || typeof data.paragraph !== "string" ||
+            data.paragraph.length > 3000 || !data.paragraph.trim() || /[\r\n]|\[\[/.test(data.paragraph) ||
+            !/^[a-z0-9.-]{1,80}$/i.test(data.model)) throw new Error();
+        if (submit.disabled || !form.isConnected || owner !== state.user?.id) return;
+        const next = body.value + "\n\n**AI 제안 · " + data.model + "** " + data.paragraph;
+        if (next.length > body.maxLength) throw new Error();
+        body.value = next;
+        body.dispatchEvent(new Event("input", { bubbles: true }));
+        message.textContent = "AI 문단을 편집기에 추가했습니다. 검토 후 저장하세요.";
+      } catch { message.textContent = "현재 승인판에 맞는 제안 파일인지 확인하세요."; }
+    } }));
+  const form = h("form", { class: "wiki-form", oninput: () => {
+    keep();
+    preview.replaceChildren(renderBody(complete(), pages));
+  }, onsubmit: async event => {
+    event.preventDefault();
+    if (submit.disabled || owner !== state.user?.id) return;
+    const values = snapshot();
+    if (!values.name.trim() || !values.body.trim()) {
+      message.textContent = "개념 이름과 본문을 입력하세요.";
+      return;
+    }
+    keep();
+    for (const el of form.elements) el.disabled = true;
+    try {
+      await wikiCall("save", { p_slug: page?.slug ?? values.slug, p_base: base, p_name: section ? initial.name : values.name,
+        p_terms: section ? initial.terms : values.terms, p_body: complete(), p_summary: values.summary });
+    } catch (e) {
+      for (const el of form.elements) el.disabled = false;
+      message.textContent = explain(e, "저장 실패");
+      return;
+    }
+    try { localStorage.removeItem(key); } catch { /* 저장소 사용 불가 */ }
+    close();
+    toast("새 판을 저장했습니다. 검토 전에는 기존 승인판이 기본으로 보입니다.");
+    if (page) await state.render(); else location.hash = address(values);
+  } }, h("h2", {}, section ? "문단 편집" : page ? "문서 편집" : "새 개념 문서"), restore,
+    h("label", {}, "고정 주소 (예: logos)", slug), h("label", {}, "개념 이름", name),
+    h("label", {}, "표제어 (· 또는 쉼표로 구분)", words),
+    h("p", { class: "notes" }, "제목은 ##, 강조는 **굵게**, 목록은 - 로 씁니다. [[soul|영혼]] · [[원전:plato-meno:70a#1|메논 70a]] · 각주 [^1]과 별도 줄의 [^1]: 출처"),
+    h("label", {}, "본문", body), h("label", {}, "수정 요약", summary),
+    h("p", {}, "저장하면 이름과 수정 이력이 공개되고 CC BY-SA 4.0이 적용됩니다. 임시 글은 이 브라우저에 저장됩니다."),
+    importAI, submit, erase, button("취소", () => { if (!submit.disabled) close(); }), message,
+    compareSources(complete, pages), h("h3", {}, "미리보기"), preview);
+  host.replaceChildren(form);
+  state.dirty++;
+  (page ? body : slug).focus();
+}
+
+function historyPanel(versions, edit) {
+  const listing = h("div");
+  const compare = (a, b) => {
+    const text = v => [v.name, v.terms, v.body].join("\n");
+    listing.replaceChildren(h("p", {}, a.version + "판 → " + b.version + "판"),
+      h("pre", {}, diffWords(text(a), text(b)).map(part =>
+        h(part.type === "add" ? "ins" : part.type === "del" ? "del" : "span", {}, part.text))));
+  };
+  return h("details", {}, h("summary", {}, "수정 이력 · " + versions.length + "판"), listing,
+    versions.map(v => h("details", {}, h("summary", {}, v.version + "판 · " + (v.writer?.display_name ?? v.restored_name ?? "초기 수록") + " · " + when(v.created_at) + " " + v.summary),
+      h("pre", {}, v.body), v.version !== versions[0].version && [
+        button("최신 판과 비교", () => compare(v, versions[0])),
+        edit && button("이 판으로 되돌리기", () => edit(v))])));
+}
+
+export async function conceptView(id) {
+  const { pages, online } = await dictionary();
+  const page = pages.find(p => p.slug === id || p.aliases?.includes(id));
+  const follows = online && state.user ? await wikiRows("wiki_following").catch(() => null) : null;
+  const watched = new Set(follows?.map(r => r.slug));
+  const host = h("div");
+  const root = h("section", { class: "wiki" }, h("h1", {}, "철학 개념 사전"),
+    !online && h("p", { class: "notes" }, "초기 수록본을 읽고 있습니다. DB 연결 후 공동 편집할 수 있습니다."),
+    h("p", {}, "주제 비교와 직접 인용을 구분합니다. 검토를 마친 판을 먼저 표시합니다."));
+  if (!id) {
+    const input = h("input", { type: "search", placeholder: "예: 지혜, σοφία, memoria", "aria-label": "철학 개념 검색" });
+    const results = h("div"), count = h("p", { role: "status" });
+    const onlyFollowing = h("input", { type: "checkbox" });
+    onlyFollowing.addEventListener("change", draw);
+    function draw() {
+      const query = fold(input.value);
+      const matches = pages.filter(c => (!onlyFollowing.checked || watched.has(c.slug)) && fold([c.name, c.terms, c.slug, ...(c.aliases ?? []), c.body].join(" ")).includes(query));
+      count.textContent = matches.length + "개 개념";
+      results.replaceChildren(...matches.map(c => h("section", { class: "dash-section" },
+        h("h2", {}, h("a", { href: address(c) }, c.name)), h("span", { class: "badge" }, status(c)),
+        h("p", {}, c.terms), h("p", {}, c.body.split("\n")[0].slice(0, 200)))));
+    }
+    input.addEventListener("input", draw);
+    draw();
+    root.append(input);
+    if (follows) root.append(h("label", {}, onlyFollowing, " 구독 중인 문서만"));
+    if (online && state.user && canEdit()) root.append(button("새 문서", () => editor(host, pages)));
+    if (online && state.admin) {
+      const reports = await wikiRows("wiki_notes");
+      root.append(h("details", {}, h("summary", {}, "관리자 신고함 · " + reports.length),
+        reports.map(n => h("p", {}, h("a", { href: address(n) }, n.slug + " · " + n.version + "판"),
+          " ", n.body, button("처리 완료", () => act("close", { p_id: n.id }))))));
+    }
+    root.append(host, count, results);
+    return [root];
+  }
+  root.append(h("a", { href: "#/concepts" }, "전체 개념"));
+  if (!page) return [root, h("p", {}, "문서를 찾을 수 없습니다.")];
+  if (id !== currentSlug(page)) {
+    root.append(h("p", { class: "notes" }, "이전 주소로 열었습니다. ", h("a", { href: address(page) }, "현재 주소 열기")));
+  }
+  if (follows) {
+    const toggle = button(watched.has(page.slug) ? "구독 해제" : "문서 구독", async () => {
+      toggle.disabled = true;
+      const on = !watched.has(page.slug);
+      try {
+        await wikiCall("follow", { p_slug: page.slug, p_on: on });
+        if (on) watched.add(page.slug); else watched.delete(page.slug);
+        toggle.textContent = on ? "구독 해제" : "문서 구독";
+        toast(on ? "편집·승인·토론 소식을 알림함에서 확인하세요." : "구독을 해제했습니다.");
+      } catch (e) { alert(explain(e)); }
+      finally { toggle.disabled = false; }
+    });
+    root.append(toggle);
+  }
+  if (online && state.admin) root.append(button("주소 이동", async () => {
+    if (state.dirty) return toast("먼저 편집을 마치세요.");
+    const next = prompt("새 주소를 입력하세요. 이전 주소도 유지됩니다.", currentSlug(page))?.trim();
+    if (!next || next === currentSlug(page)) return;
+    try {
+      await wikiCall("move", { p_slug: page.slug, p_from: currentSlug(page), p_to: next });
+      location.hash = "#/concepts/" + next;
+    } catch (e) { alert(explain(e)); }
+  }));
+  const versions = online ? await wikiRows("wiki_versions", page.slug) : [page];
+  const latest = versions[0];
+  if (!latest || latest.version !== page.latest) return [root, h("p", {}, "문서가 변경됐습니다. 새로고침해 주세요.")];
+  const edit = online && state.user && canEdit() && (!page.protected || state.admin)
+    ? v => editor(host, pages, page, v) : null;
+  const display = h("div");
+  let current;
+  function show(v) {
+    current = v.version;
+    const parts = edit && current === page.latest && sections(v.body);
+    display.replaceChildren(h("div", {}, h("h2", {}, v.name), h("p", {}, v.version + "판 · " + (v.version === page.approved ? "검토 완료" : "검토 대기")),
+      h("div", { class: "links" }, terms(v).map(t => h("a", { href: "#/terms/" + encodeURIComponent(t) }, t + " 용례"))),
+      renderBody(v.body, pages),
+      parts && parts.length > 1 && h("details", {}, h("summary", {}, "문단별 편집"),
+        h("ol", {}, parts.map(part => h("li", {}, button("이 문단 편집", () =>
+          editor(host, pages, page, v, part)), part.value.slice(0, 100))))),
+      checkText(v.body, pages).map(w => h("p", { class: "notes" }, w)),
+      compareSources(() => v.body, pages), graph(v, pages),
+      online && canReview() && current === page.latest && current !== page.approved &&
+        latest.author_id !== state.user?.id && (!page.protected || state.admin) &&
+        button("이 판 승인", () => {
+          if (confirm(current + "판을 기본으로 공개할까요?")) moderate(page, "approve");
+        })));
+  }
+  show(page);
+  if (latest.version !== page.version) root.append(button("최신 편집판", () => show(latest)), button("승인판", () => show(page)));
+  if (edit) root.append(button("최신 판 편집", () => edit(latest)));
+  if (online && state.admin) root.append(button(page.protected ? "보호 해제" : "편집 보호", () =>
+    moderate(page, page.protected ? "unlock" : "lock")));
+  root.append(host, display);
+  if (online) {
+    const people = contributors(versions);
+    root.append(historyPanel(versions, edit),
+      h("details", {}, h("summary", {}, "편집 기여자 · " + people.length + "명"),
+        h("p", { class: "notes" }, "이 문서에서 계정이 연결된 판만 집계합니다. 초기 수록판과 계정 없이 복원한 판은 제외합니다."),
+        h("ol", {}, people.map(p => h("li", {}, p.name + " · 편집 " + p.edits + "회 · 승인된 판 " +
+          p.reviewed + "개 · 마지막 편집 " + p.latest + "판")))),
+      discussion(page, await wikiRows("wiki_notes", page.slug), () => current));
+  }
+  return [root];
+}
+
+async function act(name, args) {
+  if (state.dirty) return toast("먼저 편집을 저장하거나 취소하세요.");
+  try {
+    await wikiCall(name, args);
+    await state.render();
+  } catch (e) { alert(explain(e, "처리 실패")); }
+}
+
+function moderate(page, action) {
+  return act("moderate", { p_slug: page.slug, p_version: page.latest, p_action: action });
+}
+
+function discussion(page, notes, current) {
+  const panel = h("section", {}, h("h3", {}, "문서 토론"));
+  const writable = state.user && can("comment");
+  function message(n) {
+    return h("p", {}, h("strong", {}, n.writer?.display_name ?? n.restored_name ?? "기여자"),
+      " · " + n.version + "판 · " + when(n.created_at), h("br"), n.body, " ",
+      (state.admin || (state.user && state.user.id === n.author_id)) && button("숨기기", () => {
+        if (confirm("이 글을 숨길까요? 공개 답글은 유지됩니다.")) act("close", { p_id: n.id });
+      }));
+  }
+  function composer(parent = null) {
+    const input = h("textarea", { required: true, maxlength: 2000, "aria-label": parent ? "답글 내용" : "공개 토론 내용" });
+    return h("form", { class: "wiki-form", onsubmit: async e => {
+      e.preventDefault();
+      const send = e.currentTarget.querySelector("button");
+      send.disabled = true;
+      await act("post", { p_slug: page.slug, p_version: current(), p_body: input.value, p_report: false,
+        ...(parent ? { p_parent: parent } : {}) });
+      send.disabled = false;
+    } }, input, h("button", {}, parent ? "현재 판에 답글 저장" : "현재 표시된 판에 공개 댓글 남기기"));
+  }
+  for (const { root, replies } of threads(notes)) {
+    panel.append(h("article", { class: "dash-section" }, message(root),
+      replies.length > 0 && h("ol", {}, replies.map(n => h("li", {}, message(n)))),
+      writable && !root.parent_id && h("details", {}, h("summary", {}, "답글 쓰기"), composer(root.id))));
+  }
+  if (writable) panel.append(composer());
+  if (state.user && can("report")) panel.append(button("현재 판 신고", async () => {
+    const reason = prompt("관리자만 볼 수 있는 신고 사유를 적어 주세요.")?.trim();
+    if (!reason) return;
+    try {
+      await wikiCall("post", { p_slug: page.slug, p_version: current(), p_body: reason, p_report: true });
+      toast("신고를 접수했습니다.");
+    } catch (e) { alert(explain(e)); }
+  }));
+  return panel;
+}

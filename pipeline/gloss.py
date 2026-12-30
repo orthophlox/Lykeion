@@ -4,6 +4,7 @@
     python pipeline/lexicon.py                       # 결과를 화면 데이터에 반영
 결과: web/public/data/gloss/<작품>.json (커밋한다). 인증은 translate.py와 같다.
 """
+from budget import Reservation
 import argparse
 import json
 import sys
@@ -42,11 +43,11 @@ def gloss_passage(client, work, passage, forms, context):
             candidates[i] = forms.get(word, [])
             item["candidates"] = [f"{c['lemma']}: {c['pos']} {c['parse']}" for c in candidates[i]]
         request.append(item)
+    charge = Reservation("claude:" + MODEL)
     with client.beta.messages.stream(
         model=MODEL,
-        max_tokens=64000,
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
+        max_tokens=charge.maximum,
+        **({} if charge.ticket else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}),
         system=SYSTEM,
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
         messages=[{"role": "user", "content": json.dumps(
@@ -54,6 +55,8 @@ def gloss_passage(client, work, passage, forms, context):
             ensure_ascii=False)}],
     ) as stream:
         message = stream.get_final_message()
+    if charge.ticket and message.model == charge.model.split(":", 1)[1]:
+        charge.finish(message.usage.input_tokens, message.usage.output_tokens)
     if message.stop_reason != "end_turn":
         raise RuntimeError(f"중단: stop_reason={message.stop_reason}")
     text = next(b.text for b in reversed(message.content) if b.type == "text")
@@ -86,7 +89,7 @@ def main():
     path = DATA / "gloss" / f"{args.slug}.json"
     glosses = read_json(path, {})
     todo = [p for p in work["passages"] if p["ref"] not in glosses][: args.limit]
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(max_retries=0)
     for number, passage in enumerate(todo, 1):
         try:
             glosses[passage["ref"]] = gloss_passage(client, work, passage, forms, context.get(passage["ref"], []))

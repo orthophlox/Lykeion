@@ -4,7 +4,7 @@ import { h, refLabel, rowLink } from "./dom.js";
 import { KINDS } from "./comments.js";
 import { state, when } from "./state.js";
 
-const LABELS = { revision: "수정", ...KINDS, adopted: "번역안 채택", resource: "읽을거리 댓글" };
+const LABELS = { wiki_edit: "사전 편집", wiki_approval: "사전 승인", wiki_talk: "사전 토론", revision: "수정", ...KINDS, adopted: "번역안 채택", resource: "읽을거리 댓글" };
 const key = (id) => `lyceum.seen.${id}`;
 const seen = (id) => Date.parse(localStorage.getItem(key(id)) ?? "") || 0;
 const newer = (event, since) => Date.parse(event.at) > since;
@@ -36,7 +36,7 @@ export async function inboxView() {
   if (events.length > 0 && newer(events[0], since)) localStorage.setItem(key(id), events[0].at);
   setCount(0);
   const title = new Map(works.map((w) => [w.slug, w.title_ko]));
-  const workName = (event) => title.get(event.work_slug) || event.work_slug;
+  const workName = (event) => event.kind.startsWith("wiki_") ? event.ref : title.get(event.work_slug) || event.work_slug;
   const query = h("input", { type: "search", "aria-label": "알림 검색", placeholder: "작품명·줄 번호·작성자·내용 검색" });
   const kind = h("select", { "aria-label": "알림 유형" },
     h("option", { value: "" }, "모든 유형"),
@@ -46,11 +46,12 @@ export async function inboxView() {
   const reset = h("button", { type: "button" }, "필터 초기화");
   const items = events.map((event) => {
     const resource = event.kind === "resource";
-    const ref = resource ? "읽을거리" : refLabel(event.ref);
+    const wiki = event.kind.startsWith("wiki_");
+    const ref = wiki ? "철학 사전" : resource ? "읽을거리" : refLabel(event.ref);
     const text = event.kind === "adopted" ? "내 번역안이 채택됐습니다" : `${event.actor}님의 ${labelOf(event)}`;
     const row = h("li", {},
       h("div", { class: "meta" }, fresh.has(event) && h("strong", {}, "새 알림"),
-        h("a", { href: resource ? `#/reading/${encodeURIComponent(event.work_slug)}` : rowLink(event.work_slug, event.ref) },
+        h("a", { href: wiki ? "#/concepts/" + encodeURIComponent(event.work_slug) : resource ? `#/reading/${encodeURIComponent(event.work_slug)}` : rowLink(event.work_slug, event.ref) },
           `${workName(event)} · ${ref}`),
         h("span", {}, text), h("time", { datetime: event.at }, when(event.at))),
       h("p", { class: "body" }, event.body));

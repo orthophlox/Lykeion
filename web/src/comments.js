@@ -1,5 +1,5 @@
 // 줄별 주석·번역안·토론. 모두 comments 테이블의 kind로 구분한다.
-import { addComment, adoptProposal, db, hideComment, listComments } from "./data.js";
+import { addComment, adoptProposal, db, hideComment, listComments, resolveTalk } from "./data.js";
 import { diffWords } from "./diff.js";
 import { createCommentLoader } from "./comment-loader.js";
 import { h } from "./dom.js";
@@ -33,6 +33,9 @@ export function talkButton(passage, article) {
         h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
         c.kind === "proposal" && state.user && canReview() && canEdit()
           && h("button", { type: "button", onclick: () => { if (confirm("이 번역안을 현재 번역으로 채택할까요?")) act(() => adoptProposal(c.id, passage.current_revision_id), state.render); } }, "채택"),
+        c.resolved_at && h("span", { class: "badge done" }, "해결됨"),
+        mine && c.kind === "talk" && h("button", { type: "button", onclick: () => act(() => resolveTalk(c.id, !c.resolved_at)) },
+          c.resolved_at ? "토론 다시 열기" : "해결 처리"),
         mine && h("button", { type: "button", onclick: () => { if (confirm("이 글을 지울까요?")) act(() => hideComment(c.id)); } }, "삭제")),
       h("p", { class: "body" }, c.body),
       c.source && h("p", { class: "notes" }, `출처: ${c.source}`));
@@ -78,7 +81,8 @@ export function talkButton(passage, article) {
     button.textContent = label();
     button.classList.toggle("has", count > 0);
     const proposals = comments.filter((c) => c.kind === "proposal");
-    const discussion = comments.filter((c) => c.kind !== "proposal");
+    const discussion = comments.filter(c => c.kind !== "proposal" && !c.resolved_at);
+    const resolved = comments.filter(c => c.resolved_at);
     const comparison = proposals.length ? h("section", { class: "proposal-comparison", "aria-label": "번역안 비교" },
       h("h3", {}, `번역안 비교 (${proposals.length})`),
       h("p", { class: "notes" }, "현재 번역을 기준으로 각 번역안의 차이를 표시합니다. 추가된 부분은 밑줄, 삭제된 부분은 취소선으로 나타냅니다."),
@@ -90,7 +94,9 @@ export function talkButton(passage, article) {
     box.replaceChildren(...[
       comparison,
       discussion.length ? h("ul", { class: "recent" }, discussion.map(item)) : "",
-      !comparison && discussion.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
+      resolved.length ? h("details", {}, h("summary", {}, "해결된 토론 " + resolved.length + "건"),
+        h("ul", { class: "recent" }, resolved.map(item))) : null,
+      comments.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
       state.user && can("comment") ? form() : h("p", { class: "notes" }, "댓글 권한이 있는 사용자만 쓸 수 있습니다.")].filter(Boolean));
     box.setAttribute("aria-busy", "false");
   }

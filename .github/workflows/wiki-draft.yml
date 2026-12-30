@@ -1,0 +1,35 @@
+name: Wiki paragraph draft
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 승인된 위키 문서 주소 (예시 soul)
+        required: true
+        type: string
+      model:
+        description: 예산에 등록된 OpenAI 모델
+        default: gpt-6-luna
+        type: string
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python pipeline/wiki.py draft --slug "$SLUG"
+        env:
+          SLUG: ${{ inputs.slug }}
+          EXARCHIVO_MODEL: ${{ inputs.model }}
+          EXARCHIVO_BUDGET_DB: ${{ secrets.EXARCHIVO_BUDGET_DB || secrets.LYKEION_BUDGET_DB }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wiki-draft
+          path: wiki-draft.json
+          retention-days: 7

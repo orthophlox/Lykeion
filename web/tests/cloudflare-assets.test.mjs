@@ -7,7 +7,7 @@ import test from "node:test";
 import { FREE_LIMITS, inspectAssets } from "../scripts/check-static-assets.mjs";
 
 async function fixture(t) {
-  const root = await mkdtemp(join(tmpdir(), "lykeion-assets-"));
+  const root = await mkdtemp(join(tmpdir(), "exarchivo-assets-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "data"), { recursive: true });
   await mkdir(join(root, "assets"));

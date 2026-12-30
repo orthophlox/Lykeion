@@ -6,7 +6,7 @@ import { statusOf, when, who } from "./state.js";
 const percent = (n, total) => (total ? Math.floor((n / total) * 100) : 0);
 
 export async function reviewView() {
-  const fetchQueue = (slug = "") => reviewQueue(slug).then((rows) => ({ rows })).catch(() => ({ failed: true }));
+  const fetchQueue = (slug = "", page = 0) => reviewQueue(slug, page).then((rows) => ({ rows })).catch(() => ({ failed: true }));
   const [works, stats, queue] = await Promise.all([listWorks(), progress(), db ? fetchQueue() : { rows: [] }]);
   const by = new Map(stats.map((s) => [s.slug, s]));
   const title = new Map(works.map((w) => [w.slug, w.title_ko]));
@@ -33,6 +33,10 @@ export async function reviewView() {
   const status = h("p", { role: "status", class: "notes" });
   const queuePanel = h("div", { class: "review-queue" });
   let current = queue;
+  let page = 0;
+  const prev = h("button", { type: "button", onclick: () => reload(page - 1) }, "이전 100건");
+  const more = h("button", { type: "button", onclick: () => reload(page + 1) }, "다음 100건");
+  const position = h("span", { "aria-live": "polite" });
   let ticket = 0;
   let loading = false;
 
@@ -48,14 +52,17 @@ export async function reviewView() {
       queuePanel.replaceChildren(h("p", {}, "검토 대기열은 데이터베이스 연결 후 확인할 수 있습니다."));
       return;
     }
+    prev.disabled = page === 0;
+    more.disabled = !(current.rows?.length > REVIEW_QUEUE_LIMIT);
+    position.textContent = (page + 1) + "쪽";
     if (current.failed) {
       status.textContent = "검토 대기열을 불러오지 못했습니다. 새로고침해 주세요.";
       queuePanel.replaceChildren();
       return;
     }
     const rows = current.rows.slice(0, REVIEW_QUEUE_LIMIT);
-    status.textContent = rows.length === 0 ? "현재 검토 대기 중인 수정이 없습니다."
-      : current.rows.length > REVIEW_QUEUE_LIMIT ? "가장 오래된 100건 표시 · 추가 대기 있음" : `검토 대기 ${rows.length}건 표시`;
+    status.textContent = rows.length === 0 && page ? "이 쪽에 남은 수정이 없습니다." : rows.length === 0 ? "현재 검토 대기 중인 수정이 없습니다."
+      : current.rows.length > REVIEW_QUEUE_LIMIT ? (page ? "100건 표시 · 추가 대기 있음" : "가장 오래된 100건 표시 · 추가 대기 있음") : `검토 대기 ${rows.length}건 표시`;
     if (rows.length === 0) {
       queuePanel.replaceChildren();
       return;
@@ -73,31 +80,33 @@ export async function reviewView() {
       h("section", { class: "review-queue-work" }, h("h3", {}, `${title.get(slug) ?? slug} · ${items.length}건`), list(items, true))));
   }
 
-  async function reload() {
+  async function reload(target) {
+    prev.disabled = more.disabled = true;
     const mine = ++ticket;
     loading = true;
     refresh.disabled = true;
     status.textContent = "검토 대기열을 불러오는 중입니다.";
     queuePanel.replaceChildren();
-    const next = await fetchQueue(work.value);
+    const next = await fetchQueue(work.value, target);
     if (mine !== ticket) return;
     current = next;
+    page = target;
     loading = false;
     refresh.disabled = false;
     paint();
   }
 
-  work.addEventListener("change", reload);
+  work.addEventListener("change", () => reload(0));
   mode.addEventListener("change", paint);
-  refresh.addEventListener("click", reload);
+  refresh.addEventListener("click", () => reload(page));
   paint();
 
   return [h("h1", {}, "검토 현황"),
     h("p", { class: "lead" }, "작품별 진행률과 사람이 수정한 번역의 검토 상태를 구분해 확인합니다."),
     h("section", { class: "dash-section" },
       h("div", { class: "dash-section-head" }, h("h2", {}, "검토 대기열"),
-        h("p", {}, "오래 기다린 수정을 최대 100건 표시합니다. 작품별로도 조회할 수 있습니다.")),
-      db && h("div", { class: "jump search" }, work, mode, refresh), status, queuePanel),
+        h("p", {}, "오래 기다린 수정을 한 쪽에 100건씩 표시합니다. 작품별로도 조회할 수 있습니다.")),
+      db && h("div", { class: "jump search" }, work, mode, refresh, prev, position, more), status, queuePanel),
     h("h2", {}, "작품별 진행률"),
     started.length === 0 ? h("p", {}, "번역이 있는 작품이 아직 없습니다.") : h("ul", { class: "recent" }, started.map(item)),
     empty.length > 0 && h("details", {}, h("summary", {}, `아직 번역이 없는 작품 ${empty.length}편`),

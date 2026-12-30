@@ -17,6 +17,6 @@ export function citation(work, passage, base = location.href) {
   const place = ref.split("#")[0];
   const url = new URL(revisionLink(work.slug, ref, rev) ?? rowLink(work.slug, ref), base).href;
   return [`${work.author_ko}, 『${work.title_ko}』 ${place}`, text,
-    rev && !rev.hidden_at && `${rev.body} (번역: ${who(rev)}, Lykeion, CC BY-SA 4.0)`,
+    rev && !rev.hidden_at && `${rev.body} (번역: ${who(rev)}, Ex ArchivO, CC BY-SA 4.0)`,
     url].filter(Boolean).join("\n");
 }

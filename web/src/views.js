@@ -1,3 +1,6 @@
+import { crossReferences, referenceIndex } from "./wiki-format.js";
+import { dictionary } from "./wiki-data.js";
+import { research } from "./research.js";
 // 화면: 작품 목록, 작품 본문, 최근 수정. (검색·표기집·검토·관리는 각자의 파일) 각 함수는 화면에 넣을 요소 목록을 돌려준다.
 import { citeButton, reportButton } from "./actions.js";
 import { lineButton } from "./lines.js";
@@ -38,8 +41,9 @@ export async function workView(slug, page, at) {
     target = findRow((await allRows(slug, { textOnly: true })).rows, at);
     if (target) page = Math.ceil(target.seq / PAGE_SIZE);
   }
-  const [{ work, passages, total }, { meter }, marks, { rows }] = await Promise.all(
-    [loadWork(slug, page), extras(slug), canMark() ? listMarks() : [], allRows(slug, { textOnly: true })]);
+  const [{ work, passages, total }, { meter }, marks, { rows }, { pages: wikiPages }] = await Promise.all(
+    [loadWork(slug, page), extras(slug), canMark() ? listMarks() : [], allRows(slug, { textOnly: true }), dictionary()]);
+  const refs = referenceIndex(wikiPages);
   const sections = await orderedSections(slug, rows);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (n) => `#/w/${encodeURIComponent(slug)}/${n}`;
@@ -64,7 +68,7 @@ export async function workView(slug, page, at) {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
         talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
-      original: h("div", {}, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
+      original: h("div", { class: "source-column" }, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work, wikiPages), crossReferences(refs, slug, p), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render, speakerAt(p), (rev) => citeButton(work, { ...p, rev })),
     };
     article.append(...[
@@ -79,6 +83,7 @@ export async function workView(slug, page, at) {
       /^https?:\/\//.test(work.source_url) ? [" (", h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본"), ")"] : ""),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
     toolbar({ work, passages, list, meter }),
+    research(work, rows, list),
     tocBox(slug, rows, sections),
     pager(),
     h("p", { class: "notes no-print" }, "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다."),

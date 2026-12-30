@@ -1,6 +1,6 @@
 // 한 줄(운문 한 행, 산문 한 구절)의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
 import { login } from "./auth.js";
-import { db, hideRevision, history, save, setReviewed } from "./data.js";
+import { db, editSignal, hideRevision, history, save, requestChanges, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
 import { diffWords } from "./diff.js";
 import { h } from "./dom.js";
@@ -26,7 +26,14 @@ export function translationView(passage, refresh, speaker = "", cite = () => nul
     if (!state.user || !canReview()) return null;
     if (rev.reviewed_at) return h("button", { onclick: () => review(false) }, "검토 취소");
     if (!state.admin && rev.author?.id === state.user.id) return null;
-    return h("button", { onclick: () => review(true) }, "검토 완료");
+    return [h("button", { onclick: () => review(true) }, "검토 완료"),
+      !rev.changes_requested_at && rev.author?.id !== state.user.id && h("button", { onclick: async () => {
+        const reason = prompt("수정 요청 사유를 입력하세요. 공개 토론에 남습니다.")?.trim();
+        if (!reason) return;
+        try { await requestChanges(passage.current_revision_id, reason); }
+        catch (error) { alert(explain(error, "수정 요청 실패")); return; }
+        await refresh();
+      } }, "수정 요청")];
   }
 
   function show() {
@@ -80,9 +87,22 @@ export function translationView(passage, refresh, speaker = "", cite = () => nul
     const submit = h("button", { type: "submit" }, "저장");
     const status = h("p", { class: "notes", role: "status" });
     let open = true;
+    const presence = h("p", { class: "notes", role: "status" });
+    // 신호는 참고용이다. 저장 시에는 항상 DB의 기준 판 검사를 거친다.
+    async function pulse() {
+      if (!open || !sameAccount() || !form.isConnected) return;
+      if (!document.hidden) {
+        try {
+          const busy = await editSignal(passage.id, true);
+          presence.textContent = busy ? "다른 기여자도 이 줄을 편집 중입니다." : "";
+        } catch { presence.textContent = ""; }
+      }
+      if (open && form.isConnected) setTimeout(pulse, 25000);
+    }
     const close = () => {
       if (!open) return;
       open = false;
+      if (sameAccount()) editSignal(passage.id, false).catch(() => {});
       if (form.isConnected) state.dirty = Math.max(0, state.dirty - 1);
     };
     const cancel = h("button", { type: "button", onclick: async () => {
@@ -158,10 +178,11 @@ export function translationView(passage, refresh, speaker = "", cite = () => nul
       },
     },
       draft && h("p", { class: "notes", role: "status" }, "저장하지 않았던 글을 되살렸습니다."),
-      conflict,
+      conflict, presence,
       h("label", {}, "번역", body), h("label", {}, "주석", notes), reason, status,
       h("div", { class: "meta" }, submit, cancel, reload, h("small", {}, "Ctrl+Enter로 저장")));
     box.replaceChildren(form);
+    pulse();
     if (draft) keep();
   }
 

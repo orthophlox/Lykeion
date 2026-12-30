@@ -37,7 +37,7 @@ node scripts/r2-manifest.mjs verify dist/data "$manifest_dir/data-manifest.json"
 
 이 검사가 실패하면 파일을 누락시켜 맞추거나 유료 서비스에 가입하지 않는다. 큰 파일·많은 shard를 확인하여 기존 기능을 보존하는 자산 구조를 검토하고 사용자에게 선택지를 보고한다.
 
-후보 CI(`Web hosting preflight`)는 Pages와 동일한 전체 사전 생성 절차를 사용한다. `LYKEION_LEX_SLUGS`를 비워 표본 한 작품만 생성하는 일반 CI와 구분한다. 전체 Vite 빌드에서 `--require-lexicon` 검사는 작품 목록의 각 원문, 형태 분석, 문맥 분석 경로와 언어별 용례·사전 shard의 존재 및 비어 있지 않은 파일을 확인한다. 추가로 원본 `public/data`와 `dist/data`의 모든 상대 경로·크기·SHA-256을 비교하므로 원문 및 일부 shard 누락/변경도 실패한다.
+후보 CI(`Web hosting preflight`)는 Pages와 동일한 전체 사전 생성 절차를 사용한다. `EXARCHIVO_LEX_SLUGS`를 비워 표본 한 작품만 생성하는 일반 CI와 구분한다. 전체 Vite 빌드에서 `--require-lexicon` 검사는 작품 목록의 각 원문, 형태 분석, 문맥 분석 경로와 언어별 용례·사전 shard의 존재 및 비어 있지 않은 파일을 확인한다. 추가로 원본 `public/data`와 `dist/data`의 모든 상대 경로·크기·SHA-256을 비교하므로 원문 및 일부 shard 누락/변경도 실패한다.
 
 전체 생성/빌드 결과의 CI 성공을 확인하기 전에는 한도 충족을 확정하지 않는다. 이 검사는 운영 비밀값 없이 기본 빌드로 실행하며 실제 Wrangler 라우팅, 로그인, Cloudflare 배포까지 보장하지 않는다.
 
@@ -85,8 +85,8 @@ R2 public access는 기본 비활성이다. 운영 공개와 custom domain 설�
 ```bash
 cd web
 node --test tests/r2-manifest.test.mjs
-node scripts/r2-manifest.mjs write public/data /tmp/lykeion-public-data-manifest.json
-node scripts/r2-manifest.mjs verify public/data /tmp/lykeion-public-data-manifest.json
+node scripts/r2-manifest.mjs write public/data /tmp/exarchivo-public-data-manifest.json
+node scripts/r2-manifest.mjs verify public/data /tmp/exarchivo-public-data-manifest.json
 ```
 
 압축 사전은 배포 때 생성되므로 실제 전체 후보를 측정하려면 `web/dist/data`에 포함한 빌드 산출물로 실행한다. 테스트는 fixture 파일만 사용한다. 해시 일치는 업로드 대상의 내용 동일성을 검증할 때 사용할 수 있지만 공개 접근 제어, MIME/CORS, 캐시 또는 서비스 동작을 보장하지 않는다.

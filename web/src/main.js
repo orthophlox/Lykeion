@@ -1,3 +1,4 @@
+import { conceptView } from "./wiki.js";
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
@@ -40,7 +41,7 @@ import OLD_SLUGS from "./old-slugs.json";
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
 // (GitHub Pages는 X-Frame-Options 헤더를 설정할 수 없다.)
 if (window.top !== window.self) {
-  document.body.textContent = "다른 사이트 안에서는 Lykeion을 열 수 없습니다.";
+  document.body.textContent = "다른 사이트 안에서는 Ex ArchivO를 열 수 없습니다.";
   throw new Error("framed");
 }
 
@@ -62,6 +63,7 @@ function route() {
   if (name === "work" && first) return overviewView(decode(first));
   if (name === "revision" && first) return revisionView(decode(first), decode(second), decode(third));
   if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");
+  if (name === "concepts") return conceptView(first);
   if (name === "terms") return glossaryView(decode(first));
   if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
   if (name === "catalog") return catalogView();
@@ -115,13 +117,13 @@ async function render() {
   }
 }
 
-// 브라우저 탭 제목: "소크라테스의 변명 24b — Lykeion". 여러 탭을 구별할 수 있게.
+// 브라우저 탭 제목: "소크라테스의 변명 24b — Ex ArchivO". 여러 탭을 구별할 수 있게.
 const HOME_TITLE = document.title;
 function setTitle() {
   const heading = location.hash.split("/")[1] ? app.querySelector("h1")?.textContent : "";
   const row = app.querySelector(".line.target, .flow > section.target") ?? app.querySelector(".rows[data-slug] article");
   const ref = row ? ` ${(row.dataset.anchorRef ?? row.dataset.ref).split("#")[0]}` : "";
-  document.title = heading ? `${heading}${ref} — Lykeion` : HOME_TITLE;
+  document.title = heading ? `${heading}${ref} — Ex ArchivO` : HOME_TITLE;
 }
 
 // 쓰던 글이 있는 채로 다른 화면으로 가려 하면 먼저 묻는다.

@@ -290,7 +290,11 @@ class TranslateTest(unittest.TestCase):
             self.assertEqual(post.call_count, 2)
             self.assertEqual(drafts["2"]["text"], expected)
             self.assertIn("자동 검사", drafts["2"]["notes"])
-            self.assertEqual(drafts["1"], {"text": "좋다.", "notes": "", "model": "gpt-x"})
+            self.assertEqual({k: drafts["1"][k] for k in ("text", "notes", "model")},
+                             {"text": "좋다.", "notes": "", "model": "gpt-x"})
+            self.assertEqual(len(drafts["1"]["prompt_sha256"]), 64)
+            self.assertEqual(drafts["1"]["glossary_sha256"], drafts["2"]["glossary_sha256"])
+            self.assertIn("generated_at", drafts["1"])
 
     def test_sends_speaker_for_every_line_of_a_turn(self):
         import translate

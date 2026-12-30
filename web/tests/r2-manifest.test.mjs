@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildManifest, verifyManifest } from "../scripts/r2-manifest.mjs";
 
 test("manifest is deterministic and verifies the exact files", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "lykeion-r2-"));
+  const root = await mkdtemp(join(tmpdir(), "exarchivo-r2-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "lex"));
   await writeFile(join(root, "z.json"), "z");
@@ -19,7 +19,7 @@ test("manifest is deterministic and verifies the exact files", async (t) => {
   await assert.rejects(verifyManifest(root, one), /Size mismatch|SHA-256 mismatch/);
 });
 test("manifest rejects duplicate keys, missing/extra files, env files and symlinks", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "lykeion-r2-"));
+  const root = await mkdtemp(join(tmpdir(), "exarchivo-r2-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, "a.json"), "alpha");
   const manifest = await buildManifest(root);
@@ -29,7 +29,7 @@ test("manifest rejects duplicate keys, missing/extra files, env files and symlin
   await assert.rejects(buildManifest(root), /environment file/);
 });
 test("manifest file writer refuses overwrite and public-tree destination", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "lykeion-r2-"));
+  const root = await mkdtemp(join(tmpdir(), "exarchivo-r2-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, "a"), "x");
   await symlink(join(root, "a"), join(root, "b"));

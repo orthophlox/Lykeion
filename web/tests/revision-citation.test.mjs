@@ -12,7 +12,7 @@ test("번역판 인용은 정확한 문장과 판 번호를 공유 주소에 보
   assert.equal(citation(work, passage, base), [
     "플라톤, 『소크라테스의 변론』 17a",
     "Ἀθηναῖοι",
-    "아테네인 여러분 (번역: 홍길동, Lykeion, CC BY-SA 4.0)",
+    "아테네인 여러분 (번역: 홍길동, Ex ArchivO, CC BY-SA 4.0)",
     `https://exarchivo.com/${link}`,
   ].join("\n"));
 });

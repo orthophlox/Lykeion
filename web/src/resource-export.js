@@ -50,7 +50,7 @@ export function resourceBibtex(resources) {
     for (const character of fields.join("\n")) {
       hash = Math.imul(hash ^ character.codePointAt(0), 16777619);
     }
-    const key = `lykeion-ref-${(hash >>> 0).toString(16)}`;
+    const key = `exarchivo-ref-${(hash >>> 0).toString(16)}`;
     const count = (keys.get(key) ?? 0) + 1;
     keys.set(key, count);
     return `@${translation ? "book" : "misc"}{${count === 1 ? key : `${key}-${count}`},\n${fields.join(",\n")}\n}`;

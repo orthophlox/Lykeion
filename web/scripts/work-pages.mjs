@@ -14,7 +14,7 @@ function pageHtml({ path, title, summary, parent, content }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escape(title)} | Lykeion</title>
+  <title>${escape(title)} | Ex ArchivO</title>
   <meta name="description" content="${escape(summary)}">
   <link rel="canonical" href="${escape(canonical)}">
   <meta property="og:url" content="${escape(canonical)}">
@@ -23,7 +23,7 @@ function pageHtml({ path, title, summary, parent, content }) {
   <link rel="stylesheet" href="${parent}work.css">
 </head>
 <body>
-  <header><a href="${parent}../">Lykeion</a></header>
+  <header><a href="${parent}../" aria-label="Ex ArchivO"><span>E</span>X <span>A</span>RCHIV<span>O</span></a></header>
   <main>${content}</main>
 </body>
 </html>
@@ -42,7 +42,7 @@ function workHtml(work) {
   ].filter(([, value]) => value).map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
   return pageHtml({
     path: pathFor(work.slug), title, parent: "../",
-    summary: `${title}의 ${language} 원문과 한국어 번역을 Lykeion에서 읽을 수 있습니다.`,
+    summary: `${title}의 ${language} 원문과 한국어 번역을 Ex ArchivO에서 읽을 수 있습니다.`,
     content: `
     <h1>${escape(work.title_ko || work.title)}</h1>
     <p>${escape(work.author_ko || work.author)} · <cite lang="${escape(work.lang)}">${escape(work.title)}</cite></p>
@@ -55,6 +55,8 @@ function workHtml(work) {
 const style = `
 :root { color-scheme: light dark; font-family: Georgia, "Nanum Myeongjo", serif; }
 body { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem; line-height: 1.6; }
+header a { font-size:1.45rem; letter-spacing:.14em; text-decoration:none; white-space:nowrap; }
+header a span { font-size:1.18em; }
 header { border-bottom: 1px solid GrayText; padding-bottom: .75rem; }
 main { padding-block: 1.25rem; }
 h1 { line-height: 1.25; }
@@ -66,7 +68,7 @@ dd { margin: 0 0 .75rem; }
 
 export function workPages() {
   return {
-    name: "lykeion-work-pages",
+    name: "exarchivo-work-pages",
     apply: "build",
     buildStart() {
       this.addWatchFile(fileURLToPath(catalog));
@@ -87,7 +89,7 @@ export function workPages() {
       const entries = works.map((work) => `<li><a href="./${encodeURIComponent(work.slug)}/">${escape(work.title_ko || work.title)}</a> · ${escape(work.author_ko || work.author)}</li>`).join("\n");
       emit("works/index.html", pageHtml({
         path: "/works/", title: "작품별 서지", parent: "./",
-        summary: "Lykeion에 수록된 고전 원전의 작품, 저자와 판본 정보입니다.",
+        summary: "Ex ArchivO에 수록된 고전 원전의 작품, 저자와 판본 정보입니다.",
         content: `<h1>작품별 서지</h1><ul>${entries}</ul>`,
       }));
       emit("works/work.css", style);

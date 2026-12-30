@@ -85,7 +85,7 @@ test("reference export preserves translators and handles unstructured or multili
   const bib = resourceBibtex([other, translation]);
   assert.match(bib, /title = \{니코마코스 윤리학 \\& \\\{Notes\\\}\}/);
   assert.match(bib, /translator = \{홍길동\}/);
-  assert.match(bib, /@misc\{lykeion-ref-[a-f0-9]+,\n  title = \{Étude sur le λόγος\}/);
+  assert.match(bib, /@misc\{exarchivo-ref-[a-f0-9]+,\n  title = \{Étude sur le λόγος\}/);
   const singleKey = resourceBibtex([translation]).match(/^@book\{([^,]+),/)[1];
   assert.ok(bib.includes(`@book{${singleKey},`));
   assert.ok(resourceBibtex([translation, translation]).includes(`@book{${singleKey}-2,`));

@@ -15,7 +15,7 @@ function citation(work, rows) {
       .filter(Boolean).join("\n")),
     work.source_url && `원전 출처 ${work.source_url}`,
     work.license && `원문 라이선스 ${work.license}`,
-    "Lykeion 번역 · CC BY-SA 4.0",
+    "Ex ArchivO 번역 · CC BY-SA 4.0",
     address,
   ].filter(Boolean).join("\n\n");
 }
@@ -31,6 +31,7 @@ export function passageRangeButton(work, passages) {
       h("button", { type: "submit", value: "citation" }, "인용 복사"),
       h("button", { type: "submit", value: "csv" }, "CSV"),
       h("button", { type: "submit", value: "json" }, "JSON"),
+      h("button", { type: "submit", value: "xml" }, "TEI XML"),
     ];
     const dialog = h("dialog", { "aria-label": "구간 인용·내보내기" });
     const form = h("form", {

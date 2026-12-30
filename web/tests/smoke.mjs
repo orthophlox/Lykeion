@@ -1,3 +1,4 @@
+import { wikiSmoke } from "./wiki.mjs";
 // 화면 점검: 빌드한 사이트를 브라우저로 눌러 본다. `npm run smoke`
 // 두 번 빌드한다: DB 없는 읽기 전용, 그리고 가짜 Supabase 응답을 붙인 검토자 화면.
 import assert from "node:assert/strict";
@@ -24,7 +25,7 @@ assert.deepEqual(tagCounts(listed), [["윤리", 1]]);
 assert.deepEqual(parseTags(" 윤리, ,논리,윤리 "), ["윤리", "논리"]);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const out = await mkdtemp(join(tmpdir(), "lykeion-smoke-"));
+const out = await mkdtemp(join(tmpdir(), "exarchivo-smoke-"));
 
 async function serve(name, env) {
   process.env.VITE_SUPABASE_URL = env.url ?? "";
@@ -387,7 +388,7 @@ async function mobileTranslationEditor(browser, base) {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`${base}#/w/plato-crito`);
   const first = page.locator("article.line").first();
-  await first.getByRole("button", { name: "수정" }).click();
+  await first.getByRole("button", { name: "수정", exact: true }).click();
   const fields = await first.locator(".translation form textarea").evaluateAll((nodes) =>
     nodes.map((node) => ({ width: node.getBoundingClientRect().width,
       parentWidth: node.parentElement.getBoundingClientRect().width,
@@ -469,6 +470,31 @@ try {
   const mocked = await serve("mocked", { url: "http://sb.test", key: "test-key" });
   servers.push(plain.server, mocked.server);
   browser = await chromium.launch();
+  const researchPage = await open(browser);
+  await researchPage.goto(plain.base + "#/w/plato-apologia-socratis");
+  const tools = researchPage.locator(".research");
+  await tools.getByText("읽기·연구 도구").click();
+  await tools.getByText("어형 빈도").click();
+  await tools.locator("ol li").first().waitFor();
+  await tools.getByText("연구 노트·단어장").click();
+  await tools.getByLabel("연구 메모").fill("저장 시험");
+  await tools.getByText("강조·메모 저장").click();
+  await researchPage.locator('article[data-mark="노랑"]').first().waitFor();
+  await researchPage.reload();
+  await researchPage.locator('article[data-mark="노랑"]').first().waitFor();
+  assert.deepEqual(researchPage.errors, []);
+  await researchPage.close();
+  const conceptsPage = await open(browser);
+  await conceptsPage.goto(plain.base + "#/concepts");
+  await conceptsPage.getByLabel("철학 개념 검색").fill("σοφια");
+  await conceptsPage.getByRole("link", { name: "지혜", exact: true }).click();
+  await conceptsPage.getByRole("link", { name: "소크라테스의 변명 20d·5" }).click();
+  await conceptsPage.locator("article.target summary").filter({hasText:"관련 원전"}).click();
+  await conceptsPage.locator("article.target").getByRole("link", { name: "고백록 1.1·1" }).click();
+  await conceptsPage.locator('article.target[data-ref="1.1#1"]').waitFor();
+  assert.deepEqual(conceptsPage.errors, []);
+  await conceptsPage.close();
+  await wikiSmoke(browser, mocked.base, reviewer);
   await readOnly(browser, plain.base);
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);

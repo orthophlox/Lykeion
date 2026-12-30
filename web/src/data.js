@@ -13,6 +13,13 @@ export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at,hidden_at,author_name,reviewer_name," +
   "author:profiles!revisions_author_id_fkey(id,display_name),reviewer:profiles!revisions_reviewed_by_fkey(id,display_name)";
 
+// 웹과 DB 배포 순서가 달라도 읽기를 유지한다. 열 누락 오류에만 이전 목록으로 재시도한다.
+async function optionalColumn(column, query) {
+  const result = await query(column + ",");
+  if (result.error?.code === "42703" && result.error.message.includes(column)) return query("");
+  return result;
+}
+
 function check({ data, error, count }) {
   if (error) throw new Error(error.message);
   return { data, count };
@@ -65,10 +72,10 @@ export async function loadWork(slug, page) {
     return { work: await named(work), passages, total: work.passages.length };
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
-  const { data, count } = check(await db.from("passages")
-    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
+  const { data, count } = check(await optionalColumn("changes_requested_at", extra => db.from("passages")
+    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${extra}${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
-    .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
+    .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1)));
   return { work: await named(work), passages: data, total: count };
 }
 
@@ -103,6 +110,7 @@ export async function allRows(slug, { textOnly = false, attribution = false } = 
 
 // 사이트에서 줄을 나누거나 합친 작품. 그런 작품은 저장소의 원문 파일이 낡았으므로 DB에서 읽는다.
 let edited = null;
+export const editedForSearch = () => db ? editedWorks() : new Set();
 function editedWorks() {
   edited ??= db.from("works").select("slug").eq("lines_edited", true)
     .then(({ data }) => new Set((data ?? []).map((w) => w.slug)));  // 열이 없는 옛 DB면 빈 목록
@@ -167,21 +175,23 @@ export async function progress() {
 
 // 사람이 고쳤지만 아직 검토하지 않은 줄. DB에서 시간순으로 제한한 뒤 화면에 보인다.
 export const REVIEW_QUEUE_LIMIT = 100;
-export async function reviewQueue(slug = "") {
-  let query = db.from("passages")
-    .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${REV})`)
-    .eq("rev.is_ai", false).is("rev.reviewed_at", null);
-  if (slug) query = query.eq("work_slug", slug);
-  // current_revision_id는 to-one 외래키다. 시간순 정렬을 최상위 행에 적용한다.
-  // 101번째 행은 추가 대기가 있는지 확인하는 데만 사용한다.
-  return check(await query.order("rev(created_at)", { ascending: true })
-    .order("work_slug").order("seq").limit(REVIEW_QUEUE_LIMIT + 1)).data;
+export async function reviewQueue(slug = "", page = 0) {
+  return check(await optionalColumn("changes_requested_at", extra => {
+    let query = db.from("passages")
+      .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${extra}${REV})`)
+      .eq("rev.is_ai", false).is("rev.reviewed_at", null);
+    if (slug) query = query.eq("work_slug", slug);
+    // current_revision_id는 to-one 외래키다. 시간순 정렬을 최상위 행에 적용한다.
+    // 101번째 행은 추가 대기가 있는지 확인하는 데만 사용한다.
+    return query.order("rev(created_at)", { ascending: true })
+      .order("work_slug").order("seq").range(page * REVIEW_QUEUE_LIMIT, (page + 1) * REVIEW_QUEUE_LIMIT);
+  })).data;
 }
 
 export async function listComments(passageId) {
-  return check(await db.from("comments")
-    .select("id,author_id,author_name,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
-    .eq("passage_id", passageId).order("id")).data;
+  return check(await optionalColumn("resolved_at", extra => db.from("comments")
+    .select(extra + "id,author_id,author_name,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
+    .eq("passage_id", passageId).order("id"))).data;
 }
 
 export async function listGlossary() {
@@ -287,13 +297,20 @@ export async function contributors(slug) {
 }
 export const listMembers = () => rpc("list_members");
 export const setRole = (id, role) => rpc("set_role", { p_user: id, p_role: role });
+export const activityWarnings = () => rpc("activity_warnings");
+export const editingPause = (value = null) => rpc("editing_pause", { p_value: value });
+export const requestChanges = (id, reason) => rpc("request_changes", { p_revision: id, p_reason: reason });
 export const setReviewed = (revisionId, reviewed) => rpc("set_reviewed", { p_revision: revisionId, p_reviewed: reviewed });
+export const resolveTalk = (id, resolved) => rpc("resolve_talk", { p_id: id, p_resolved: resolved });
 export const addComment = (passage, body, kind, source) => rpc("add_comment", { p_passage: passage, p_body: body, p_kind: kind, p_source: source });
 export const adoptProposal = (id, base) => rpc("adopt_proposal", { p_id: id, p_base: base });
 export const reportLine = (passage, reason) => rpc("report_line", { p_passage: passage, p_reason: reason });
 export const listReports = () => rpc("list_reports");
 export const resolveReport = (id) => rpc("resolve_report", { p_id: id });
-export const myActivity = () => rpc("my_activity");
+export async function myActivity() {
+  const [base, wiki] = await Promise.all([rpc("my_activity"), rpc("wiki_feed").catch(() => [])]);
+  return [...base, ...(wiki ?? [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100);
+}
 export const hideComment = (id) => rpc("hide_comment", { p_id: id });
 export const saveGlossary = (lang, term, korean, note, avoid) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note, p_avoid: avoid });
 export const deleteGlossary = (id) => rpc("delete_glossary", { p_id: id });
@@ -357,3 +374,8 @@ export const linkRestored = (oldId, user) => rpc("link_restored", { p_old: oldId
 export const addWorkRequest = (args) => rpc("add_work_request", args);
 export const listWorkRequests = () => rpc("list_work_requests");
 export const deleteWorkRequest = (id) => rpc("delete_work_request", { p_id: id });
+
+export const assignRange = args => rpc("assign_range", args);
+export const listAssignments = () => rpc("list_assignments");
+export const closeAssignment = id => rpc("close_assignment", { p_id: id });
+export const editSignal = (id, active) => rpc("edit_signal", { p_passage: id, p_active: active });

@@ -1,10 +1,11 @@
-"""같은 원문 몇 줄을 Claude, ChatGPT, Gemini에 번역시켜 나란히 놓는다. DB와 초벌 파일은 건드리지 않는다.
+"""같은 원문 몇 줄을 Claude, ChatGPT, Gemini에 번역시켜 나란히 놓는다. 예산 사용량만 기록하고 초벌 파일은 건드리지 않는다.
 
     python pipeline/compare.py plato-apologia-socratis --limit 50 --out compare.md
 키: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY (없는 회사는 건너뛴다)
 모델: CLAUDE_MODEL, OPENAI_MODEL, GEMINI_MODEL 로 바꿀 수 있다.
 결과와 로그는 공개될 수 있으므로 API 오류는 상태 코드만 적는다 (본문에는 키 조각이 섞일 수 있다).
 """
+from budget import Reservation
 import argparse
 import json
 import os
@@ -25,8 +26,9 @@ def ask_claude(model, content):
     import anthropic
 
     try:
-        with anthropic.Anthropic().messages.stream(
-            model=model, max_tokens=64000, system=SYSTEM,
+        charge = Reservation("claude:" + model)
+        with anthropic.Anthropic(max_retries=0).messages.stream(
+            model=model, max_tokens=charge.maximum, system=SYSTEM,
             output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user", "content": content}],
         ) as stream:
@@ -35,6 +37,8 @@ def ask_claude(model, content):
         raise RuntimeError(f"HTTP {error.status_code}") from None
     except anthropic.APIConnectionError:
         raise RuntimeError("연결 실패") from None
+    if charge.ticket and message.model == charge.model.split(":", 1)[1]:
+        charge.finish(message.usage.input_tokens, message.usage.output_tokens)
     if message.stop_reason != "end_turn":
         raise RuntimeError(f"중단: {message.stop_reason}")
     text = next(b.text for b in reversed(message.content) if b.type == "text")
@@ -52,7 +56,7 @@ def ask_gemini(model, content):
         "systemInstruction": {"parts": [{"text": SYSTEM + SHAPE}]},
         "contents": [{"role": "user", "parts": [{"text": content}]}],
         "generationConfig": {"responseMimeType": "application/json"},
-    })
+    }, gemini_model=model)
     candidate = (data.get("candidates") or [{}])[0]
     if candidate.get("finishReason") != "STOP":
         raise RuntimeError(f"중단: {candidate.get('finishReason', '답 없음')}")

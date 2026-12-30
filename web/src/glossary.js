@@ -52,5 +52,5 @@ export async function glossaryView(lemma = "") {
     filter,
     h("table", { class: "list" }, h("tbody", {}, items))];
   // 표제어를 골라 들어왔으면 그 결과를 먼저 보여 준다.
-  return [h("h1", {}, "표기·핵심어"), ...(lemma ? [...found, ...table] : [...table, ...found])];
+  return [h("h1", {}, "표기·핵심어"), h("a", { href: "#/concepts" }, "철학 개념 사전 및 관련 원전 →"), ...(lemma ? [...found, ...table] : [...table, ...found])];
 }

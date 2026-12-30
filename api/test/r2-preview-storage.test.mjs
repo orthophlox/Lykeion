@@ -58,7 +58,7 @@ test("default and invalid opt-in remain disconnected; explicit enable needs bind
 });
 
 test("manifest fixture JSON and gzip round-trip without content encoding, overwrite or extra operations", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "lykeion-preview-"));
+  const root = await mkdtemp(join(tmpdir(), "exarchivo-preview-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const gzip = Uint8Array.from(gzipSync(fixture));
   await mkdir(join(root, "lex"));
