@@ -5,6 +5,7 @@
 모델은 LYKEION_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
 아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """
+from budget import Reservation
 import argparse
 import hashlib
 from datetime import datetime, timezone
@@ -167,16 +168,18 @@ def ask_openai(system, content):
 
 
 def ask_claude(client, system, content):
+    charge = Reservation("claude:" + MODEL)
     with client.beta.messages.stream(
         model=MODEL,
-        max_tokens=64000,
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
+        max_tokens=charge.maximum,
+        **({} if charge.ticket else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}),
         system=system,
         output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
         messages=[{"role": "user", "content": content}],
     ) as stream:
         message = stream.get_final_message()
+    if charge.ticket and message.model == charge.model.split(":", 1)[1]:
+        charge.finish(message.usage.input_tokens, message.usage.output_tokens)
     if message.stop_reason != "end_turn":
         raise RuntimeError(f"번역 중단: stop_reason={message.stop_reason}")
     return next(b.text for b in reversed(message.content) if b.type == "text"), message.model
@@ -209,7 +212,7 @@ def main():
         return
     if MODEL.startswith("gpt-") and not os.environ.get("OPENAI_API_KEY"):
         sys.exit("OPENAI_API_KEY를 설정하세요.")
-    client = None if MODEL.startswith("gpt-") else anthropic.Anthropic()
+    client = None if MODEL.startswith("gpt-") else anthropic.Anthropic(max_retries=0)
     for i in range(0, len(todo), BATCH):
         batch = todo[i : i + BATCH]
         before = [p for p in work["passages"] if p["seq"] < batch[0]["seq"]]

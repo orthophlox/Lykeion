@@ -1,3 +1,4 @@
+import { conceptView } from "./concepts.js";
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
@@ -62,6 +63,7 @@ function route() {
   if (name === "work" && first) return overviewView(decode(first));
   if (name === "revision" && first) return revisionView(decode(first), decode(second), decode(third));
   if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");
+  if (name === "concepts") return conceptView(first);
   if (name === "terms") return glossaryView(decode(first));
   if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
   if (name === "catalog") return catalogView();

@@ -60,7 +60,7 @@ export function research(work, rows, list) {
     focus.textContent = active ? "편집 도구 표시" : "집중 읽기";
     focus.setAttribute("aria-pressed", String(active));
   });
-  return h("details", { class: "no-print research" }, h("summary", {}, "읽기·연구 도구"),
+  return h("details", { class: "no-print research" }, h("summary", {}, "읽기·연구 도구"), h("a", { href: "#/concepts" }, "철학 개념 사전"),
     h("p", {}, "낱말을 누르면 사전이 열립니다. 줄 번호로 공유하고, 수정할 때 Ctrl+Enter로 저장하세요."),
     h("div", { class: "inline" }, mode, focus,
       button("어형 빈도", () => run(() => frequencies(rows).map(([word, count]) =>

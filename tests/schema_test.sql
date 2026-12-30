@@ -859,3 +859,26 @@ set local role anon;
 select pg_temp.must_fail('select it_storage_report()', 'permission denied');
 reset role;
 rollback;
+
+reset role;
+begin;
+grant usage on schema ai_meter to service_role;
+grant execute on function ai_meter.ai_budget(text,uuid,bigint,bigint) to service_role;
+insert into ai_meter.ai_limits(daily_usd,monthly_usd) values(1,1.2);
+insert into ai_meter.ai_rates values('test',1,10,500000,50000);
+set local role anon;
+select pg_temp.must_fail('select * from ai_meter.ai_charges','permission denied');
+select pg_temp.must_fail('select ai_meter.ai_budget(''test'')','permission denied');
+set local role service_role;
+select pg_temp.must_fail('select ai_meter.ai_budget(''unknown'')','unpriced_model');
+do $$ declare t uuid; begin
+  t := (ai_meter.ai_budget('test')->>'id')::uuid;
+  perform pg_temp.must_fail('select ai_meter.ai_budget(''test'')','daily_budget_exceeded');
+  assert (ai_meter.ai_budget('test',t,100000,20000)->>'usd')::numeric = 0.3;
+  perform pg_temp.must_fail(format('select ai_meter.ai_budget(''test'',%L,1,1)',t),'invalid_ticket');
+end $$;
+reset role;
+update ai_meter.ai_limits set daily_usd = 2;
+set local role service_role;
+select pg_temp.must_fail('select ai_meter.ai_budget(''test'')','monthly_budget_exceeded');
+rollback;

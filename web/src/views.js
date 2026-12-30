@@ -1,3 +1,4 @@
+import { crossReferences } from "./concepts.js";
 import { research } from "./research.js";
 // 화면: 작품 목록, 작품 본문, 최근 수정. (검색·표기집·검토·관리는 각자의 파일) 각 함수는 화면에 넣을 요소 목록을 돌려준다.
 import { citeButton, reportButton } from "./actions.js";
@@ -65,7 +66,7 @@ export async function workView(slug, page, at) {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
         talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
-      original: h("div", { class: "source-column" }, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
+      original: h("div", { class: "source-column" }, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), crossReferences(slug, p), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render, speakerAt(p), (rev) => citeButton(work, { ...p, rev })),
     };
     article.append(...[

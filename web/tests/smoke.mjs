@@ -483,6 +483,16 @@ try {
   await researchPage.locator('article[data-mark="노랑"]').first().waitFor();
   assert.deepEqual(researchPage.errors, []);
   await researchPage.close();
+  const conceptsPage = await open(browser);
+  await conceptsPage.goto(plain.base + "#/concepts");
+  await conceptsPage.getByLabel("철학 개념 검색").fill("σοφια");
+  await conceptsPage.getByRole("link", { name: "지혜", exact: true }).click();
+  await conceptsPage.getByRole("link", { name: "소크라테스의 변명 20d·5" }).click();
+  await conceptsPage.locator("article.target summary").filter({hasText:"관련 원전"}).click();
+  await conceptsPage.locator("article.target").getByRole("link", { name: "고백록 1.1·1" }).click();
+  await conceptsPage.locator('article.target[data-ref="1.1#1"]').waitFor();
+  assert.deepEqual(conceptsPage.errors, []);
+  await conceptsPage.close();
   await readOnly(browser, plain.base);
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);

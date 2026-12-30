@@ -2104,3 +2104,68 @@ begin
 end $$;
 revoke execute on function public.edit_signal(bigint,boolean) from public, anon;
 grant execute on function public.edit_signal(bigint,boolean) to authenticated;
+
+-- AI 예산. UTC 날짜별로 예약하며, AI 작업에는 DB 관리 키를 주지 않는다.
+create schema if not exists ai_meter;
+revoke all on schema ai_meter from public, anon, authenticated;
+create table if not exists ai_meter.ai_limits (
+  singleton boolean primary key default true check (singleton),
+  daily_usd numeric(16,6) not null check (daily_usd > 0 and daily_usd < 'Infinity'),
+  monthly_usd numeric(16,6) not null check (monthly_usd > 0 and monthly_usd < 'Infinity')
+);
+create table if not exists ai_meter.ai_rates (
+  model text primary key,
+  input_usd numeric(16,6) not null check (input_usd > 0 and input_usd < 'Infinity'),
+  output_usd numeric(16,6) not null check (output_usd > 0 and output_usd < 'Infinity'),
+  input_ceiling integer not null check(input_ceiling > 0),
+  output_ceiling integer not null check(output_ceiling between 1 and 64000)
+);
+create table if not exists ai_meter.ai_charges (
+  id uuid primary key default gen_random_uuid(),
+  day date not null, model text not null, amount numeric not null,
+  input_rate numeric not null, output_rate numeric not null,
+  settled boolean not null default false
+);
+create index if not exists ai_charges_day on ai_meter.ai_charges(day);
+alter table ai_meter.ai_limits enable row level security;
+alter table ai_meter.ai_rates enable row level security;
+alter table ai_meter.ai_charges enable row level security;
+revoke all on ai_meter.ai_limits, ai_meter.ai_rates, ai_meter.ai_charges from public, anon, authenticated;
+
+create or replace function ai_meter.ai_budget(p_model text, p_id uuid default null,
+    p_input bigint default null, p_output bigint default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  limits ai_meter.ai_limits%rowtype;
+  rate ai_meter.ai_rates%rowtype;
+  today date;
+  daily numeric;
+  monthly numeric;
+  cost numeric;
+  ticket uuid;
+begin
+  select * into limits from ai_meter.ai_limits
+    where singleton for update;
+  if not found then raise exception 'budget_not_configured'; end if;
+  if p_id is not null then
+    if p_input is null or p_input <= 0 or p_output is null or p_output < 0 then raise exception 'invalid_usage'; end if;
+    update ai_meter.ai_charges set settled = true,
+      amount = (p_input * input_rate + p_output * output_rate) / 1000000
+      where id = p_id and model = p_model and not settled returning amount into cost;
+    if not found then raise exception 'invalid_ticket'; end if;
+    return jsonb_build_object('usd', cost);
+  end if;
+  today := (clock_timestamp() at time zone 'UTC')::date;
+  select * into rate from ai_meter.ai_rates where model = p_model;
+  if not found then raise exception 'unpriced_model'; end if;
+  cost := (rate.input_ceiling * rate.input_usd + rate.output_ceiling * rate.output_usd) / 1000000;
+  select coalesce(sum(amount) filter(where day = today),0), coalesce(sum(amount),0)
+    into daily, monthly from ai_meter.ai_charges
+    where day between date_trunc('month',today)::date and today;
+  if daily + cost > limits.daily_usd then raise exception 'daily_budget_exceeded'; end if;
+  if monthly + cost > limits.monthly_usd then raise exception 'monthly_budget_exceeded'; end if;
+  insert into ai_meter.ai_charges(day, model, amount, input_rate, output_rate)
+    values(today,p_model,cost,rate.input_usd,rate.output_usd) returning id into ticket;
+  return jsonb_build_object('id', ticket, 'max_output', rate.output_ceiling);
+end $$;
+revoke execute on function ai_meter.ai_budget(text,uuid,bigint,bigint) from public;

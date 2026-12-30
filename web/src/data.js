@@ -110,6 +110,7 @@ export async function allRows(slug, { textOnly = false, attribution = false } = 
 
 // 사이트에서 줄을 나누거나 합친 작품. 그런 작품은 저장소의 원문 파일이 낡았으므로 DB에서 읽는다.
 let edited = null;
+export const editedForSearch = () => db ? editedWorks() : new Set();
 function editedWorks() {
   edited ??= db.from("works").select("slug").eq("lines_edited", true)
     .then(({ data }) => new Set((data ?? []).map((w) => w.slug)));  // 열이 없는 옛 DB면 빈 목록

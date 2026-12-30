@@ -1,7 +1,8 @@
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
 // 낱말 하나를 찾으면 사전 항목(dictionary.js)을 본문 결과 위에 함께 보인다.
 // 주소: #/search/<말>[/<범위>[/<대상>]]. 범위는 작품 slug 또는 "@저자".
-import { allRows, listWorks, searchTranslations } from "./data.js";
+import { candidates, fold, loadOriginalIndex } from "./original-index.js";
+import { editedForSearch, allRows, listWorks, searchTranslations } from "./data.js";
 import { lookup } from "./dictionary.js";
 import { h, refLabel, rowLink } from "./dom.js";
 
@@ -15,8 +16,7 @@ function searchable(row) {
 const STEP = 100;   // 한 번에 보이는 결과 수
 const PARALLEL = 8; // 한꺼번에 받는 원문 파일 수
 
-export const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
-  .replace(/ς/g, "σ").replace(/[^\p{L}\p{N}\s]|ʼ/gu, "").replace(/\s+/g, " ").trim();
+export { fold };
 
 // 작품 순서를 지키며 몇 개씩 나눠 받는다. limit을 채우거나 화면을 떠나면 그만둔다.
 async function searchOriginal(query, works, limit, progress) {
@@ -24,8 +24,14 @@ async function searchOriginal(query, works, limit, progress) {
   const found = [];
   let failed = 0;
   if (!needle) return { rows: found, failed };
+  if (needle.length >= 3 && works.length > 3) {
+    try {
+      const [index, edited] = await Promise.all([loadOriginalIndex(), editedForSearch()]);
+      works = candidates(works, needle, index, edited);
+    } catch { /* 색인 생성 전 배포본과 네트워크 오류는 기존 전수 검색으로 처리 */ }
+  }
   for (let i = 0; i < works.length && found.length < limit; i += PARALLEL) {
-    if (!progress(i)) break;
+    if (!progress(i, works.length)) break;
     // 한 작품의 오류가 이미 찾은 결과나 같은 묶음의 다른 작품을 가리지 않게 한다.
     const batch = await Promise.allSettled(works.slice(i, i + PARALLEL).map(async ({ slug }) => {
       const { rows } = await allRows(slug, { textOnly: true });
@@ -124,8 +130,8 @@ export async function searchView(query, scope = "", target = "") {
     try {
       // 선택한 대상만 검색한다. 한쪽 실패가 다른 쪽 결과를 가리지 않게 한다.
       const results = await Promise.allSettled([
-        includeOriginal ? searchOriginal(query, within, limit + 1, (done) => {
-          if (here()) status.textContent = `원문 검색 중… ${done}/${within.length}개 작품`;
+        includeOriginal ? searchOriginal(query, within, limit + 1, (done, total) => {
+          if (here()) status.textContent = `원문 검색 중… ${done}/${total}개 작품`;
           return here();
         }) : null,
         includeTranslation && (!scope || within.length)
