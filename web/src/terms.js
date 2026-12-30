@@ -1,7 +1,7 @@
 // 핵심어 색인: 한 표제어가 나오는 모든 줄과 그 번역을 나란히 보아 번역어가 흔들리는 곳을 찾는다.
 import { allRows, concordance, listWorks } from "./data.js";
 import { h, rowLink } from "./dom.js";
-import { fold } from "./search.js";
+import { fold } from "./original-index.js";
 import { indexedWorks, loadIndexedWorks } from "./term-results.js";
 
 // 먼저 보여 줄 낱말. 다른 표제어는 검색창에 적는다.
