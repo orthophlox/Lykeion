@@ -201,6 +201,10 @@ do $$ begin assert (select count(*) from wiki_notes)=1; end $$;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$ begin assert (select count(*) from wiki_notes where report)=1; end $$;
+select pg_temp.must_fail(format('select wiki_post(''test'',2,''x'',false,%s)',id),'invalid_thread') from wiki_notes where report;
+select pg_temp.must_fail(format('select wiki_post(''soul'',1,''x'',false,%s)',id),'invalid_thread') from wiki_notes where not report;
+select wiki_post('test',2,'답글',false,id) from wiki_notes where not report;
+select pg_temp.must_fail(format('select wiki_post(''test'',2,''x'',false,%s)',id),'invalid_thread') from wiki_notes where body='답글';
 select wiki_close(id) from wiki_notes where report;
 select pg_temp.must_fail('select wiki_moderate(''test'',1,''approve'')','conflict');
 select wiki_moderate('test',2,'approve');
@@ -946,7 +950,8 @@ create temp table snapshot as select jsonb_build_object(
   'pages',(select jsonb_agg(to_jsonb(p)) from wiki_pages p),
   'versions',(select jsonb_agg(to_jsonb(v)) from wiki_versions v),
   'discussion',jsonb_build_array(jsonb_build_object('slug','soul','version',1,'report',false,
-    'closed',false,'body','공개 댓글','created_at',now(),'writer',jsonb_build_object('display_name','작성자')))
+    'closed',false,'id',42,'body','공개 댓글','created_at',now(),'writer',jsonb_build_object('display_name','작성자')),
+    jsonb_build_object('id',43,'parent_id',42,'slug','soul','version',1,'body','답글','report',false,'closed',false,'created_at',now()))
 ) as payload;
 grant select on snapshot to service_role;
 set local role authenticated;
@@ -955,6 +960,7 @@ set local role service_role;
 select pg_temp.must_fail($q$select wiki_restore(jsonb_set(payload,'{discussion,0,report}','true')) from snapshot$q$,'invalid_backup');
 select pg_temp.must_fail($q$select wiki_restore(jsonb_set(payload,'{pages,0,latest}','2')) from snapshot$q$,'invalid_history');
 select wiki_restore(payload) from snapshot;
-do $$ begin assert exists(select from wiki_notes where restored_name='작성자' and author_id is null); end $$;
+do $$ begin assert exists(select from wiki_notes where restored_name='작성자' and author_id is null);
+  assert exists(select from wiki_notes n join wiki_notes r on r.id=n.parent_id where r.body='공개 댓글' and n.body='답글'); end $$;
 select pg_temp.must_fail('select wiki_restore(null)','wiki_not_empty');
 rollback;

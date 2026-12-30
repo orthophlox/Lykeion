@@ -4,7 +4,7 @@ import { state, can, canEdit, canReview, when } from "./state.js";
 import { diffWords } from "./diff.js";
 import { explain } from "./messages.js";
 import { fold } from "./original-index.js";
-import { address, terms, renderBody, currentSlug, sections, replaceSection } from "./wiki-format.js";
+import { address, terms, renderBody, currentSlug, sections, replaceSection, contributors, threads } from "./wiki-format.js";
 import { dictionary, wikiRows, wikiCall } from "./wiki-data.js";
 
 const button = (text, onclick) => h("button", { type: "button", onclick }, text);
@@ -227,7 +227,15 @@ export async function conceptView(id) {
   if (online && state.admin) root.append(button(page.protected ? "보호 해제" : "편집 보호", () =>
     moderate(page, page.protected ? "unlock" : "lock")));
   root.append(host, display);
-  if (online) root.append(historyPanel(versions, edit), discussion(page, await wikiRows("wiki_notes", page.slug), () => current));
+  if (online) {
+    const people = contributors(versions);
+    root.append(historyPanel(versions, edit),
+      h("details", {}, h("summary", {}, "편집 기여자 · " + people.length + "명"),
+        h("p", { class: "notes" }, "이 문서에서 계정이 연결된 판만 집계합니다. 초기 수록판과 계정 없이 복원한 판은 제외합니다."),
+        h("ol", {}, people.map(p => h("li", {}, p.name + " · 편집 " + p.edits + "회 · 승인된 판 " +
+          p.reviewed + "개 · 마지막 편집 " + p.latest + "판")))),
+      discussion(page, await wikiRows("wiki_notes", page.slug), () => current));
+  }
   return [root];
 }
 
@@ -244,22 +252,32 @@ function moderate(page, action) {
 }
 
 function discussion(page, notes, current) {
-  const panel = h("section", {}, h("h3", {}, "문서 토론"),
-    notes.filter(n => !n.report).map(n => h("p", {}, h("strong", {}, n.writer?.display_name ?? n.restored_name ?? "기여자"),
+  const panel = h("section", {}, h("h3", {}, "문서 토론"));
+  const writable = state.user && can("comment");
+  function message(n) {
+    return h("p", {}, h("strong", {}, n.writer?.display_name ?? n.restored_name ?? "기여자"),
       " · " + n.version + "판 · " + when(n.created_at), h("br"), n.body, " ",
-      (state.admin || state.user?.id === n.author_id) && button("숨기기", () => {
-        if (confirm("이 토론 글을 숨길까요?")) act("close", { p_id: n.id });
-      }))));
-  if (state.user && can("comment")) {
-    const input = h("textarea", { required: true, maxlength: 2000, "aria-label": "공개 토론 내용" });
-    panel.append(h("form", { class: "wiki-form", onsubmit: async e => {
+      (state.admin || (state.user && state.user.id === n.author_id)) && button("숨기기", () => {
+        if (confirm("이 글을 숨길까요? 공개 답글은 유지됩니다.")) act("close", { p_id: n.id });
+      }));
+  }
+  function composer(parent = null) {
+    const input = h("textarea", { required: true, maxlength: 2000, "aria-label": parent ? "답글 내용" : "공개 토론 내용" });
+    return h("form", { class: "wiki-form", onsubmit: async e => {
       e.preventDefault();
       const send = e.currentTarget.querySelector("button");
       send.disabled = true;
-      await act("post", { p_slug: page.slug, p_version: current(), p_body: input.value, p_report: false });
+      await act("post", { p_slug: page.slug, p_version: current(), p_body: input.value, p_report: false,
+        ...(parent ? { p_parent: parent } : {}) });
       send.disabled = false;
-    } }, input, h("button", {}, "현재 표시된 판에 공개 댓글 남기기")));
+    } }, input, h("button", {}, parent ? "현재 판에 답글 저장" : "현재 표시된 판에 공개 댓글 남기기"));
   }
+  for (const { root, replies } of threads(notes)) {
+    panel.append(h("article", { class: "dash-section" }, message(root),
+      replies.length > 0 && h("ol", {}, replies.map(n => h("li", {}, message(n)))),
+      writable && !root.parent_id && h("details", {}, h("summary", {}, "답글 쓰기"), composer(root.id))));
+  }
+  if (writable) panel.append(composer());
   if (state.user && can("report")) panel.append(button("현재 판 신고", async () => {
     const reason = prompt("관리자만 볼 수 있는 신고 사유를 적어 주세요.")?.trim();
     if (!reason) return;

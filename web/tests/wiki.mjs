@@ -5,12 +5,21 @@ export async function wikiSmoke(browser, base, reviewer) {
   const first = { slug: "soul", name: "영혼", terms: "ψυχή", latest: 1, version: 1, approved: 1, body: "첫판" };
   const versions = [first];
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const notes = [{ id: 1, version: 1, body: "첫 토론", created_at: new Date().toISOString() }];
   let conflict = true;
   await page.route("http://sb.test/**/wiki_*", async route => {
     const name = new URL(route.request().url()).pathname.split("/").pop();
     const send = (data, status = 200) => route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(data) });
     if (route.request().method() === "OPTIONS") return send({});
-    if (name === "wiki_dictionary") return send([{ ...first, latest: versions.length }]);
+    if (name === "wiki_dictionary") return send([{ ...first, latest: versions.length },
+      { ...first, slug: "mind", name: "정신", terms: "mind", body: "[[soul]]" }]);
+    if (name === "wiki_notes") return send(notes);
+    if (name === "wiki_post") {
+      const data = route.request().postDataJSON();
+      assert.equal(data.p_parent, 1);
+      notes.unshift({ ...notes[0], id: 2, parent_id: 1, body: data.p_body });
+      return send(null);
+    }
     if (name === "wiki_versions") return send(versions);
     if (name === "wiki_save") {
       const data = route.request().postDataJSON();
@@ -46,6 +55,18 @@ export async function wikiSmoke(browser, base, reviewer) {
     await save.click();
     await body.waitFor({ state: "detached" });
     assert.equal(versions[0].body, "## 개념\n바뀐 본문\n[^1]: 출처");
+    await page.getByText("편집 기여자 · 1명").click();
+    await page.getByText(/편집 2회 · 승인된 판 0개/).waitFor();
+    await page.getByText(/개념 관계도 및 역링크/).click();
+    const filter = page.getByLabel("관계 유형");
+    await filter.selectOption("outgoing");
+    await page.getByText("이 유형의 연결이 없습니다.").waitFor();
+    await filter.selectOption("incoming");
+    await page.getByRole("link", { name: "정신" }).waitFor();
+    await page.getByText("답글 쓰기").click();
+    await page.getByLabel("답글 내용").fill("새 답글");
+    await page.getByRole("button", { name: "현재 판에 답글 저장" }).click();
+    await page.locator("article li").filter({ hasText: "새 답글" }).waitFor();
     assert.deepEqual(page.errors, []);
   } finally { await page.close(); }
 }

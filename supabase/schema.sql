@@ -2354,7 +2354,9 @@ drop policy if exists wiki_discussants on public.profiles;
 create policy wiki_discussants on public.profiles for select using(exists(
   select 1 from public.wiki_notes n where n.author_id=profiles.id and not n.report and not n.closed));
 
-create or replace function public.wiki_post(p_slug text,p_version integer,p_body text,p_report boolean)
+alter table public.wiki_notes add column if not exists parent_id bigint references public.wiki_notes(id);
+drop function if exists public.wiki_post(text,integer,text,boolean);
+create or replace function public.wiki_post(p_slug text,p_version integer,p_body text,p_report boolean,p_parent bigint default null)
 returns void language plpgsql security definer set search_path='' as $$
 declare uid uuid := auth.uid();
 begin
@@ -2364,7 +2366,13 @@ begin
   if (select count(*) from public.wiki_notes where author_id=uid and report=p_report
       and created_at>now()-interval '10 minutes') >= (case when p_report then 5 else 20 end)
     then raise exception 'rate_limited'; end if;
-  insert into public.wiki_notes(slug,version,author_id,body,report) values(p_slug,p_version,uid,btrim(p_body),p_report);
+  if p_parent is not null then
+    perform 1 from public.wiki_notes where id=p_parent and slug=p_slug and parent_id is null
+      and not closed and not report for share;
+    if not found or p_report then raise exception 'invalid_thread'; end if;
+  end if;
+  insert into public.wiki_notes(slug,version,author_id,body,report,parent_id)
+    values(p_slug,p_version,uid,btrim(p_body),p_report,p_parent);
 end $$;
 
 create or replace function public.wiki_close(p_id bigint) returns void
@@ -2374,9 +2382,9 @@ begin
     and (public.is_admin() or (not report and author_id=auth.uid() and public.can('comment')));
   if not found then raise exception 'not_yours'; end if;
 end $$;
-revoke execute on function public.wiki_post(text,integer,text,boolean),public.wiki_close(bigint),
+revoke execute on function public.wiki_post(text,integer,text,boolean,bigint),public.wiki_close(bigint),
   public.wiki_moderate(text,integer,text) from public,anon;
-grant execute on function public.wiki_post(text,integer,text,boolean),public.wiki_close(bigint),
+grant execute on function public.wiki_post(text,integer,text,boolean,bigint),public.wiki_close(bigint),
   public.wiki_moderate(text,integer,text) to authenticated;
 
 create or replace function public.wiki_move(p_slug text,p_from text,p_to text)
@@ -2482,10 +2490,19 @@ begin
         or (p.approved is not null and count(*) filter(where v.version=p.approved and v.reviewed_at is not null)=0))
     then raise exception 'invalid_history'; end if;
 
-  insert into public.wiki_notes(slug,version,body,created_at,restored_name)
-    select slug,version,body,created_at,coalesce(writer->>'display_name',restored_name)
-    from jsonb_to_recordset(p_data->'discussion') b(slug text,version int,body text,
-      created_at timestamptz,writer jsonb,restored_name text);
+  -- 새 댓글 번호로 부모 관계를 재구성한다. 백업 순서에 의존하지 않는다.
+  with notes as materialized (
+    select b.*,nextval(pg_get_serial_sequence('public.wiki_notes','id')) as new_id
+    from jsonb_to_recordset(p_data->'discussion') b(id bigint,parent_id bigint,slug text,version int,body text,
+      created_at timestamptz,writer jsonb,restored_name text)
+  )
+  insert into public.wiki_notes(id,parent_id,slug,version,body,created_at,restored_name) overriding system value
+    select n.new_id,r.new_id,n.slug,n.version,n.body,n.created_at,coalesce(n.writer->>'display_name',n.restored_name)
+    from notes n left join notes r on r.id=n.parent_id and r.slug=n.slug and r.parent_id is null
+    where n.parent_id is null or r.new_id is not null;
+  if (select count(*) from public.wiki_notes)<>jsonb_array_length(p_data->'discussion')
+    or exists(select from jsonb_array_elements(p_data->'discussion') n group by n->>'id' having count(*)>1)
+    then raise exception 'invalid_thread'; end if;
 end $$;
 revoke execute on function public.wiki_restore(jsonb) from public,anon,authenticated;
 grant execute on function public.wiki_restore(jsonb) to service_role;

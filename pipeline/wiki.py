@@ -16,7 +16,11 @@ def backup():
                           select="slug,version,name,terms,body,summary,created_at,reviewed_at,restored_name,"
                                  "writer:profiles!wiki_versions_author_id_fkey(display_name)")
     notes = select_all("wiki_notes", order="id", report="eq.false", closed="eq.false",
-                       select="id,slug,version,body,created_at,report,closed,restored_name,writer:profiles!wiki_notes_author_id_fkey(display_name)")
+                       select="id,parent_id,slug,version,body,created_at,report,closed,restored_name,writer:profiles!wiki_notes_author_id_fkey(display_name)")
+    public_ids = {n["id"] for n in notes if "id" in n}
+    for n in notes:
+        if n.get("parent_id") not in public_ids:
+            n["parent_id"] = None
     data = {"pages": pages, "versions": versions, "discussion": notes}
     validate_backup(data)
     write_json(BACKUP, data)
@@ -29,6 +33,10 @@ def validate_backup(data):
     pages, versions, notes = data["pages"], data["versions"], data["discussion"]
     if not pages or any(n.get("report") is not False or n.get("closed") is not False for n in notes):
         raise ValueError("공개 위키 백업 대상 확인 실패")
+    roots = {(n["id"], n["slug"]) for n in notes if n.get("parent_id") is None}
+    if len({n["id"] for n in notes}) != len(notes) or any(
+            n.get("parent_id") is not None and (n["parent_id"], n["slug"]) not in roots for n in notes):
+        raise ValueError("토론 연결 오류")
     addresses = {}
     for p in pages:
         slug, latest, approved = p["slug"], p["latest"], p["approved"]

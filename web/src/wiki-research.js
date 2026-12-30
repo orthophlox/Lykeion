@@ -17,6 +17,21 @@ export function related(page, pages) {
 export function graph(page, pages) {
   const edges = related(page, pages);
   if (!edges.length) return null;
+  const filter = h("select", { "aria-label": "관계 유형" },
+    [["all", "전체"], ["outgoing", "본문 링크"], ["incoming", "역링크"], ["common", "공통 구절"],
+      ["both", "서로 연결된 문서"]].map(([value, label]) => h("option", { value }, label)));
+  const output = h("div");
+  function draw() {
+    const selected = edges.filter(e => filter.value === "both" ? e.incoming && e.outgoing :
+      filter.value === "all" || e[filter.value]);
+    output.replaceChildren(selected.length ? diagram(page, selected) : h("p", {}, "이 유형의 연결이 없습니다."));
+  }
+  filter.addEventListener("change", draw);
+  draw();
+  return h("details", {}, h("summary", {}, "개념 관계도 및 역링크 · " + edges.length), filter, output);
+}
+
+function diagram(page, edges) {
   const svg = (tag, attrs, text) => {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
@@ -27,8 +42,10 @@ export function graph(page, pages) {
   const height = Math.max(100, shown.length * 43);
   const pic = svg("svg", { viewBox: "0 0 490 " + height, width: "100%", "aria-hidden": "true" });
   const short = s => s.length > 10 ? s.slice(0, 9) + "…" : s;
-  const node = (x, y, text) => {
-    pic.append(svg("rect", { x, y: y - 16, width: 164, height: 32, rx: 8, fill: "currentColor", opacity: ".09" }),
+  const node = (x, y, text, target) => {
+    const group = target ? svg("a", { href: address(target), tabindex: -1 }) : svg("g", {});
+    pic.append(group);
+    group.append(svg("title", {}, text), svg("rect", { x, y: y - 16, width: 164, height: 32, rx: 8, fill: "currentColor", opacity: ".09" }),
       svg("text", { x: x + 82, y: y + 5, "text-anchor": "middle", fill: "currentColor", "font-size": 15 }, short(text)));
   };
   node(0, height / 2, page.name);
@@ -36,10 +53,12 @@ export function graph(page, pages) {
     const y = (i + .5) * height / shown.length;
     pic.append(svg("line", { x1: 164, y1: height / 2, x2: 326, y2: y, stroke: "currentColor",
       "stroke-dasharray": edge.outgoing || edge.incoming ? "none" : "5 5" }));
-    node(326, y, edge.page.name);
+    const direction = edge.incoming && edge.outgoing ? "↔" : edge.incoming ? "←" : edge.outgoing ? "→" : "≈";
+    pic.append(svg("text", { x: 298, y: y - 5, fill: "currentColor", "font-size": 16 }, direction));
+    node(326, y, edge.page.name, edge.page);
   });
-  return h("details", {}, h("summary", {}, "개념 관계도 및 역링크 · " + edges.length), pic,
-    h("p", { class: "notes" }, "실선은 문서 링크, 점선은 같은 구절을 참조하는 관계입니다. 그림에는 최대 10개를 표시합니다."),
+  return h("div", {}, pic,
+    h("p", { class: "notes" }, "화살표는 링크 방향, 점선은 공통 구절입니다. 그림에는 최대 10개, 목록에는 전체 " + edges.length + "개를 표시합니다."),
     h("ul", {}, edges.map(e => h("li", {}, h("a", { href: address(e.page) }, e.page.name), " · ",
       [e.incoming && "역링크", e.outgoing && "본문 링크", e.common && "공통 구절"].filter(Boolean).join(" · ")))));
 }

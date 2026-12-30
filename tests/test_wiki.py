@@ -45,3 +45,14 @@ class WikiTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "주소 충돌"):
                 wiki.restore(False)
             self.assertEqual(api.call_count, 1)
+
+    @patch("wiki.write_json")
+    def test_backup_detaches_hidden_parent(self, write):
+        note = {"id": 3, "parent_id": 2, "report": False, "closed": False, "slug": "soul", "version": 1}
+        with patch("wiki.select_all", side_effect=[self.pages, self.versions, [note]]):
+            wiki.backup()
+        data = write.call_args.args[1]
+        self.assertIsNone(data["discussion"][0]["parent_id"])
+        data["discussion"][0]["parent_id"] = 2
+        with self.assertRaisesRegex(ValueError, "토론 연결"):
+            wiki.validate_backup(data)

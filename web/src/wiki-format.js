@@ -89,3 +89,30 @@ export function replaceSection(body, section, value) {
   if (body.slice(section.start, section.end) !== section.value) throw new Error("conflict");
   return body.slice(0, section.start) + value + body.slice(section.end);
 }
+
+export function threads(notes) {
+  const visible = notes.filter(n => !n.report && !n.closed);
+  const roots = new Map(visible.filter(n => !n.parent_id).map(n => [n.id, { root: n, replies: [] }]));
+  for (const note of visible) {
+    if (!note.parent_id) continue;
+    const thread = roots.get(note.parent_id);
+    if (thread) thread.replies.push(note);
+    else roots.set(note.id, { root: note, replies: [] });
+  }
+  return [...roots.values()].map(t => ({ ...t, replies: t.replies.reverse() }));
+}
+
+export function contributors(versions) {
+  const people = new Map();
+  for (const v of versions) {
+    if (!v.author_id) continue;
+    const person = people.get(v.author_id) ?? {
+      name: v.writer?.display_name ?? "기여자", edits: 0, reviewed: 0, latest: 0,
+    };
+    person.edits++;
+    if (v.reviewed_at) person.reviewed++;
+    person.latest = Math.max(person.latest, v.version);
+    people.set(v.author_id, person);
+  }
+  return [...people.values()].sort((a, b) => b.edits - a.edits || b.latest - a.latest);
+}
