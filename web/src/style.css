@@ -554,3 +554,8 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 }
 .search-hits a { display: inline-flex; align-items: center; min-height: 44px; }
 .search-hits span { color: var(--muted); }
+.research :is(.comparison p, .comparison li) { white-space: pre-wrap; }
+.research ins { background: #41aa6733; }
+.research del { background: #ce654333; }
+.compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: .4rem 1rem; }
+.compare-pair p { margin-block: .4rem; padding: .6rem; background: var(--card); }

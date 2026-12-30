@@ -1,9 +1,60 @@
+import { diffWords } from "./diff.js";
 import { h, rowLink, toast } from "./dom.js";
 import { allRows, listGlossary, wordForms } from "./data.js";
 import { state } from "./state.js";
-import { frequencies, quality, morphology, parallel } from "./research-utils.js";
+import { frequencies, quality, morphology, comparePassages, statusLabels } from "./research-utils.js";
 
 const button = (text, onclick) => h("button", { type: "button", onclick }, text);
+
+function comparison(slug, { matched, changes, currentOnly, fileOnly }) {
+  const labels = { original: "원문", translation: "번역", translation_status: "검토 상태" };
+  const diff = (before, after) => before.length + after.length > 12000
+    ? [{ type: "del", text: before }, { type: "add", text: after }] : diffWords(before, after);
+  const filters = [
+    ["변경 전체", changes],
+    ...Object.entries(labels).map(([key, label]) => [label + " 변경", changes.filter(c => c.fields.includes(key)), key]),
+    ["현재에만 있음", currentOnly], ["파일에만 있음", fileOnly],
+  ];
+  const select = h("select", { "aria-label": "대조 결과 필터" },
+    filters.map(([label, rows], i) => h("option", { value: i }, label + " · " + rows.length + "줄")));
+  const list = h("ol", { class: "comparison" });
+  const more = button("대조 결과 더 보기", append);
+  let offset = 0;
+  function render(entry, field) {
+    const { current, previous, fields } = entry;
+    const ref = current?.ref ?? entry.ref;
+    const heading = filters[select.selectedIndex][1] === fileOnly ? ref : h("a", { href: rowLink(slug, ref) }, ref);
+    if (!current) return h("li", {}, heading, h("p", {}, entry.original), h("p", {}, entry.translation));
+    return h("li", {}, heading, fields.filter(key => !field || field === key).map(key => {
+      if (key === "translation_status") return h("p", {}, "검토 상태 · ",
+        statusLabels[previous[key]], " → ", statusLabels[current[key]]);
+      const parts = diff(previous[key], current[key]);
+      const side = (type, label, tag) => h("p", {}, h("strong", {}, label + " · "),
+        parts.map(part => part.type === "same" ? part.text : part.type === type && h(tag, {}, part.text)));
+      return h("div", { class: "compare-pair" }, side("del", "파일 " + labels[key], "del"),
+        side("add", "현재 " + labels[key], "ins"));
+    }));
+  }
+  function append() {
+    const [, entries, field] = filters[select.selectedIndex];
+    list.append(...entries.slice(offset, offset + 30).map(entry => render(entry, field)));
+    offset += 30;
+    more.hidden = offset >= entries.length;
+  }
+  select.addEventListener("change", () => { offset = 0; list.replaceChildren(); append(); });
+  if (!changes.length && (fileOnly.length || currentOnly.length)) {
+    select.selectedIndex = filters.findIndex(([, rows]) => rows === (fileOnly.length ? fileOnly : currentOnly));
+  }
+  append();
+  return h("section", { "aria-label": "이전 판 대조" },
+    h("p", {}, "일치하는 번호 " + matched + "줄 · 변경 " + changes.length + "줄 · 현재에만 " +
+      currentOnly.length + "줄 · 파일에만 " + fileOnly.length + "줄"),
+    !matched && h("p", { role: "alert" }, "공통 줄 번호가 없어 내용을 비교할 수 없습니다."),
+    (currentOnly.length || fileOnly.length) > 0 && h("p", { class: "notes" },
+      "구간 내보내기나 줄 분할·병합으로 번호가 다를 수 있습니다. 한쪽에만 있는 줄은 별도로 확인하세요."),
+    changes.length > 0 && h("p", {}, "파일 → 현재 · ", h("del", {}, "삭제"), " / ", h("ins", {}, "추가")),
+    select, list, more);
+}
 
 export function research(work, rows, list) {
   const { slug } = work;
@@ -36,16 +87,28 @@ export function research(work, rows, list) {
     if (term) run(async () => morphology(await wordForms(slug), term).map(([word, info]) =>
       () => h("li", {}, h("a", { href: "#/search/" + encodeURIComponent(word) + "/" + encodeURIComponent(slug) }, word), " · ", info)));
   } }, parse, h("button", { type: "submit" }, "형태 검색"));
-  const compare = h("input", { type: "file", accept: ".json", onchange: event => {
+  const compare = h("input", { type: "file", accept: ".json", onchange: async event => {
     const file = event.target.files[0];
     if (!file) return;
-    run(async () => {
-      if (file.size > 20000000) throw new Error();
+    event.target.value = "";
+    const id = ++ticket;
+    if (file.size > 20000000) {
+      output.textContent = "20MB 이하의 JSON 파일을 선택하세요.";
+      return;
+    }
+    output.textContent = "이전 판을 대조하고 있습니다.";
+    try {
       const other = JSON.parse(await file.text());
-      return parallel(slug, (await allRows(slug)).rows, other).map(({ row, previous }) =>
-        () => line(row.ref, h("p", {}, "현재 · ", row.text, " / ", row.rev?.body ?? ""),
-          h("p", {}, "파일 · ", previous.original, " / ", previous.translation)));
-    });
+      if (id !== ticket) return;
+      const full = await allRows(slug);
+      if (id !== ticket) return;
+      output.replaceChildren(comparison(slug, comparePassages(slug, full.rows, other)));
+    } catch (error) {
+      if (id !== ticket) return;
+      output.textContent = error.message === "duplicate_ref" ? "중복된 줄 번호가 있어 비교할 수 없습니다." :
+        error instanceof SyntaxError || error.message === "invalid_export" ? "같은 작품에서 내보낸 Ex ArchivO JSON을 선택하세요." :
+        "현재 작품을 읽지 못했습니다. 연결을 확인하고 파일을 다시 선택하세요.";
+    }
   } });
   const mode = h("select", { "aria-label": "본문 표시 방식", onchange: e => {
     if (e.target.value === "source" && list.querySelector(".translation form")) {
@@ -71,7 +134,7 @@ export function research(work, rows, list) {
           () => line(row.ref, warnings.join(" · "), h("p", {}, row.text), h("p", {}, row.rev?.body)));
       }))),
     h("p", { class: "notes" }, "번역 점검은 누락·중복·숫자·표기 후보를 찾습니다. 문맥을 직접 확인하세요. 형태 검색은 가능한 분석을 모두 포함합니다."),
-    search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON에서 번호가 일치하고 내용이 다른 줄만 표시 (20MB 이하)", compare),
+    search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
     output, notebook(work, list));
 }
 

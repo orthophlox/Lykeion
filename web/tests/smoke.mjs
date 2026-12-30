@@ -513,6 +513,27 @@ try {
   await tools.getByText("읽기·연구 도구").click();
   await tools.getByText("어형 빈도").click();
   await tools.locator("ol li").first().waitFor();
+  const old = { ref: "17a#1", original: "이전 원문", translation: "이전 번역", translation_status: "reviewed" };
+  const compare = passages => tools.getByLabel(/이전 판과 대조/).setInputFiles({
+    name: "old.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ format: "exarchivo-passage-export", version: 1,
+      work: { slug: "plato-apologia-socratis" }, passages })),
+  });
+  await compare([old, old]);
+  await tools.getByText(/중복된 줄 번호/).waitFor();
+  await compare([old, { ...old, ref: "missing", original: "<img src=x>" }]);
+  await tools.getByText(/일치하는 번호 1줄 · 변경 1줄/).waitFor();
+  const result = tools.locator(".comparison");
+  assert.equal(await result.locator("a").getAttribute("href"), "#/w/plato-apologia-socratis/at/17a%231");
+  const filter = tools.getByLabel("대조 결과 필터");
+  await filter.selectOption({ label: "원문 변경 · 1줄" });
+  assert.match(await result.innerText(), /이전 원문/);
+  assert.doesNotMatch(await result.innerText(), /이전 번역/);
+  await filter.selectOption({ label: "파일에만 있음 · 1줄" });
+  assert.equal(await result.locator("img, a").count(), 0);
+  assert.match(await result.innerText(), /<img src=x>/);
+  await compare([{ ...old, ref: "unknown" }]);
+  await tools.getByText(/공통 줄 번호가 없어/).waitFor();
   await tools.getByText("연구 노트·단어장").click();
   await tools.getByLabel("연구 메모").fill("저장 시험");
   await tools.getByText("강조·메모 저장").click();

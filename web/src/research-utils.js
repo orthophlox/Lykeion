@@ -1,3 +1,5 @@
+import { structuredPassages } from "./structured-export.js";
+
 const words = text => text.normalize("NFC").toLowerCase().match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
 
 export function frequencies(rows) {
@@ -35,14 +37,35 @@ export function quality(rows, terms) {
   });
 }
 
-export function parallel(slug, rows, file) {
-  if (!["exarchivo-passage-export", "lykeion-passage-export"].includes(file.format) || file.work?.slug !== slug || !Array.isArray(file.passages)) throw new Error();
-  const byRef = new Map(file.passages.map(p => {
-    if (![p.ref, p.original, p.translation].every(s => typeof s === "string")) throw new Error();
-    return [p.ref, p];
-  }));
-  return rows.flatMap(row => {
-    const previous = byRef.get(row.ref);
-    return previous && (previous.original !== row.text || previous.translation !== (row.rev?.body ?? "")) ? [{ row, previous }] : [];
-  });
+export const statusLabels = {
+  untranslated: "미번역", ai_draft: "AI 초안", unreviewed: "미검토", reviewed: "검토 완료",
+};
+
+export function comparePassages(slug, rows, file) {
+  if (!["exarchivo-passage-export", "lykeion-passage-export"].includes(file?.format) ||
+      file.work?.slug !== slug || !Array.isArray(file.passages) || !file.passages.length ||
+      (file.version != null && file.version !== 1)) throw new Error("invalid_export");
+  const byRef = new Map();
+  for (const p of file.passages) {
+    if (![p?.ref, p?.original, p?.translation].every(s => typeof s === "string") || !p.ref.trim() ||
+        (p.translation_status != null && (typeof p.translation_status !== "string" || !Object.hasOwn(statusLabels, p.translation_status)))) throw new Error("invalid_export");
+    if (byRef.has(p.ref)) throw new Error("duplicate_ref");
+    byRef.set(p.ref, p);
+  }
+  const changes = [], currentOnly = [];
+  const seen = new Set();
+  for (const current of structuredPassages(rows)) {
+    if (seen.has(current.ref)) throw new Error("duplicate_ref");
+    seen.add(current.ref);
+    const previous = byRef.get(current.ref);
+    if (!previous) {
+      currentOnly.push(current);
+      continue;
+    }
+    byRef.delete(current.ref);
+    const fields = ["original", "translation", "translation_status"].filter(key =>
+      previous[key] != null && previous[key] !== current[key]);
+    if (fields.length) changes.push({ current, previous, fields });
+  }
+  return { matched: rows.length - currentOnly.length, changes, currentOnly, fileOnly: [...byRef.values()] };
 }
