@@ -3,6 +3,7 @@
 // 주소: #/search/<말>[/<범위>[/<대상>]]. 범위는 작품 slug 또는 "@저자".
 import { candidates, fold, loadOriginalIndex, matchRanges } from "./original-index.js";
 import { editedForSearch, allRows, listWorks, searchTranslations } from "./data.js";
+import { state } from "./state.js";
 import { lookup } from "./dictionary.js";
 import { h, refLabel, rowLink } from "./dom.js";
 
@@ -48,6 +49,36 @@ async function searchOriginal(query, works, limit, progress) {
     }
   }
   return { rows: found.slice(0, limit), failed };
+}
+
+// 결과 본문은 보관하지 않는다. 현재 탭에서 마지막으로 연 결과 묶음의 주소만 사용한다.
+let trail, pending;
+const normalClick = event => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+
+export function enterSearchLink() {
+  const next = pending;
+  pending = null;
+  if (next?.href !== location.hash) return;
+  try { history.replaceState({ ...history.state, ...next.data }, ""); }
+  catch { /* 브라우저 기록을 쓸 수 없어도 본문은 연다. */ }
+}
+
+export function resultNavigation() {
+  const position = history.state?.searchHit;
+  if (!trail || trail.owner !== state.user?.id || position?.id !== trail.id ||
+      trail.links[position.index] !== location.hash) return null;
+  const { index } = position;
+  const { links, hash, id, kind, limit } = trail;
+  function link(href, label, data) {
+    return href && h("a", { href, onclick: event => {
+      if (normalClick(event)) pending = { href, data };
+    } }, label);
+  }
+  return h("nav", { class: "search-hits no-print", "aria-label": "검색 결과 이동" },
+    link(links[index - 1], "← 이전 결과", { searchHit: { id, index: index - 1 } }),
+    link(hash, "검색 목록", { searchReturn: { hash, href: links[index], kind, limit } }),
+    h("span", {}, (kind === "original" ? "원문 " : "번역 ") + (index + 1) + " / " + links.length),
+    link(links[index + 1], "다음 결과 →", { searchHit: { id, index: index + 1 } }));
 }
 
 export async function searchView(query, scope = "", target = "") {
@@ -123,8 +154,14 @@ export async function searchView(query, scope = "", target = "") {
   let resume = saved?.hash === location.hash ? saved : null;
   let limit = Number.isSafeInteger(resume?.limit) && resume.limit >= STEP ? resume.limit : STEP;
   function remember(event, kind) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (!normalClick(event)) return;
+    const list = kind === "original" ? originalList : translationList;
+    const anchors = [...list.querySelectorAll("a")];
+    const id = (trail?.id ?? 0) + 1;
+    trail = { id, owner: state.user?.id, hash: location.hash, kind, limit,
+      links: anchors.map(a => a.getAttribute("href")) };
     const href = event.currentTarget.getAttribute("href");
+    pending = { href, data: { searchHit: { id, index: anchors.indexOf(event.currentTarget) } } };
     try {
       history.replaceState({ ...history.state, searchReturn: { hash: location.hash, href, kind, limit } }, "");
     } catch { /* 기록이 차단되어도 링크는 열린다. */ }

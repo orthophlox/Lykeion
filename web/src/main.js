@@ -30,7 +30,7 @@ import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
 import { reviewView } from "./review.js";
 import { revisionView } from "./revision-view.js";
-import { searchView } from "./search.js";
+import { searchView, enterSearchLink } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
 import { accountStatusNotice, defaultPerms, state } from "./state.js";
@@ -137,6 +137,7 @@ function navigate() {
     history.replaceState(null, "", shown || location.pathname); // hashchange를 다시 일으키지 않는다
     return;
   }
+  enterSearchLink();
   closeLexicon();
   render();
   refreshBadges();

@@ -216,6 +216,18 @@ async function searchReturn(browser, base) {
   await link.waitFor();
   await page.waitForFunction(() => document.activeElement.textContent === "돌아가기 125");
   assert.equal(await page.locator("#app .recent li").count(), 130);
+  await link.click();
+  const nav = page.getByRole("navigation", { name: "검색 결과 이동" });
+  await nav.getByText("원문 125 / 130").waitFor();
+  await nav.getByText("다음 결과 →").click();
+  await page.locator('article.target[data-ref="126"]').waitFor();
+  await nav.getByText("← 이전 결과").click();
+  await page.locator('article.target[data-ref="125"]').waitFor();
+  await nav.getByText("검색 목록").click();
+  await page.waitForFunction(() => document.activeElement.textContent === "돌아가기 125");
+  await page.goto(base + "#/w/test-return/at/124");
+  await page.locator('article.target[data-ref="124"]').waitFor();
+  assert.equal(await nav.count(), 0);
   assert.deepEqual(page.errors, []);
   await page.close();
 }
