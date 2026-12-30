@@ -374,3 +374,4 @@ export const deleteWorkRequest = (id) => rpc("delete_work_request", { p_id: id }
 export const assignRange = args => rpc("assign_range", args);
 export const listAssignments = () => rpc("list_assignments");
 export const closeAssignment = id => rpc("close_assignment", { p_id: id });
+export const editSignal = (id, active) => rpc("edit_signal", { p_passage: id, p_active: active });

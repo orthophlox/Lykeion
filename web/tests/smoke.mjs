@@ -387,7 +387,7 @@ async function mobileTranslationEditor(browser, base) {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`${base}#/w/plato-crito`);
   const first = page.locator("article.line").first();
-  await first.getByRole("button", { name: "수정" }).click();
+  await first.getByRole("button", { name: "수정", exact: true }).click();
   const fields = await first.locator(".translation form textarea").evaluateAll((nodes) =>
     nodes.map((node) => ({ width: node.getBoundingClientRect().width,
       parentWidth: node.parentElement.getBoundingClientRect().width,

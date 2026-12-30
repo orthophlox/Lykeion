@@ -2071,3 +2071,36 @@ begin
 end $$;
 revoke execute on function public.activity_warnings() from public, anon;
 grant execute on function public.activity_warnings() to authenticated;
+
+-- 최근 편집 신호만 사용한다. 다른 사람의 ID나 작성 내용은 반환하지 않는다.
+create table if not exists public.edit_presence (
+  member uuid not null references auth.users(id) on delete cascade,
+  passage bigint not null references public.passages(id) on delete cascade,
+  touched_at timestamptz not null default now(),
+  primary key (member, passage)
+);
+alter table public.edit_presence enable row level security;
+revoke all on public.edit_presence from public, anon, authenticated;
+create index if not exists edit_presence_time on public.edit_presence(touched_at);
+
+create or replace function public.edit_signal(p_passage bigint, p_active boolean)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if not public.can('edit') then raise exception 'not_approved'; end if;
+  if not p_active then
+    delete from public.edit_presence where member = uid and passage = p_passage;
+    return false;
+  end if;
+  if not exists(select 1 from public.passages where id = p_passage and not retired) then raise exception 'no_passage'; end if;
+  perform 1 from public.profiles where id = uid for update;
+  delete from public.edit_presence where touched_at < now() - interval '1 minute';
+  insert into public.edit_presence(member,passage) values(uid,p_passage)
+    on conflict(member,passage) do update set touched_at = now();
+  if (select count(*) from public.edit_presence where member = uid) > 20 then raise exception 'rate_limited'; end if;
+  return exists(select 1 from public.edit_presence where passage = p_passage and member <> uid
+    and touched_at >= now() - interval '1 minute');
+end $$;
+revoke execute on function public.edit_signal(bigint,boolean) from public, anon;
+grant execute on function public.edit_signal(bigint,boolean) to authenticated;

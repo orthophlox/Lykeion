@@ -14,6 +14,7 @@ modules["data.js"] = `
   export const save = (...args) => new Promise((resolve, reject) => window.saves.push({ args, resolve, reject }));
   export const history = async () => [];
   export const hideRevision = async () => {};
+  export const editSignal = async () => false;
   export const requestChanges = async () => {};
   export const setReviewed = async () => {};
 `;

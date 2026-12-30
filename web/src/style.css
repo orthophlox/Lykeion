@@ -509,3 +509,7 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 .line[data-mark="파랑"] { background-color: #3296f526; }
 .line[data-mark="초록"] { background-color: #34b67326; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.rows[data-mode="translation"] .source-column,
+.rows[data-mode="source"] .translation:not(:has(form)) { display:none; }
+.rows:is([data-mode="source"],[data-mode="translation"]) .line { grid-template-columns:1fr; }
+.rows:is([data-mode="source"],[data-mode="translation"]) .side { flex-direction:row; flex-wrap:wrap; gap:.5rem; }
