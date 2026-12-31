@@ -1,3 +1,4 @@
+import { librarySearch } from "./library-search.js";
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
 // 낱말 하나를 찾으면 사전 항목(dictionary.js)을 본문 결과 위에 함께 보인다.
 // 주소: #/search/<말>[/<범위>[/<대상>]]. 범위는 작품 slug 또는 "@저자".
@@ -82,8 +83,8 @@ export function resultNavigation() {
 }
 
 export async function searchView(query, scope = "", target = "") {
-  const includeOriginal = target !== "translation";
-  const includeTranslation = target !== "original";
+  const includeOriginal = !target || target === "original";
+  const includeTranslation = !target || target === "translation";
   const works = await listWorks();
   const title = new Map(works.map((w) => [w.slug, w.title_ko]));
   const authors = [...new Set(works.map((w) => w.author_ko))];
@@ -97,7 +98,9 @@ export async function searchView(query, scope = "", target = "") {
       works.filter((w) => w.author_ko === author).map((w) => h("option", { value: w.slug }, w.title_ko)))));
   where.value = scope;
   const what = h("select", { "aria-label": "검색 대상" },
-    h("option", { value: "" }, "원문과 번역"),
+    h("option", { value: "" }, "통합 검색"),
+    h("option", { value: "concepts" }, "철학 사전만"),
+    h("option", { value: "resources" }, "참고문헌만"),
     h("option", { value: "original" }, "원문만"),
     h("option", { value: "translation" }, "번역만"));
   what.value = includeOriginal && includeTranslation ? "" : target;
@@ -131,9 +134,11 @@ export async function searchView(query, scope = "", target = "") {
   } catch { /* 저장소를 막은 브라우저에서도 검색은 계속한다. */ }
   if (!query) {
     return [...head, h("p", { class: "notes" },
-      "본문의 원문과 번역을 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];
+      "원문, 번역, 철학 사전, 참고문헌을 함께 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];
   }
 
+  const library = librarySearch(query, scope, within, target);
+  if (!includeOriginal && !includeTranslation) return [...head, ...library];
   // 사전은 기다리지 않고 따로 채운다. 실패해도 본문 검색은 된다.
   const word = query.trim();
   const dictionary = includeOriginal && !/\s/.test(word)
@@ -233,7 +238,7 @@ export async function searchView(query, scope = "", target = "") {
   more.addEventListener("click", () => { limit += STEP; status.textContent = "찾는 중…"; run(); });
   retry.addEventListener("click", () => { status.textContent = "찾는 중…"; run(); });
   run();
-  return [...head, dictionary,
+  return [...head, ...library, dictionary,
     ...(includeOriginal ? [h("h2", {}, "원문"), originalList] : []),
     ...(includeTranslation ? [h("h2", {}, "번역"), translationList] : []),
     status, more, retry];

@@ -147,10 +147,11 @@ function addForm(slug, kind, reload) {
   return h("details", {}, h("summary", {}, book ? "번역본 추가" : "읽을거리 추가"), form);
 }
 
-export async function readingView(slug) {
+export async function readingView(slug, initialQuery = "") {
   const heading = h("h1", {}, "읽을거리");
   const body = h("div", {});
   const query = h("input", { type: "search", "aria-label": "참고문헌 검색", placeholder: "제목·저자·출판사·ISBN·메모 검색" });
+  query.value = initialQuery;
   const status = h("p", { class: "notes", role: "status" });
   const sourceStatus = h("p", { class: "notes", role: "status", hidden: true });
   const empty = h("p", { class: "notes" });

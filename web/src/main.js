@@ -75,7 +75,7 @@ function route() {
   if (name === "catalog") return catalogView();
   if (name === "dashboard") return dashboardView();
   if (name === "inbox") return inboxView();
-  if (name === "reading" && first) return readingView(decode(first));
+  if (name === "reading" && first) return readingView(decode(first), decode(second));
   if (name === "print" && first) return printView(decode(first));
   if (name === "search") return searchView(decode(first), decode(second), decode(third));
   if (name === "glossary") return glossaryView();

@@ -385,6 +385,25 @@ async function accountRolesSmoke(browser, base) {
   }
 }
 
+async function librarySmoke(browser, base) {
+  const page = await open(browser);
+  const send = (route, data) => route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  await page.route("**/search/reading.json", route => send(route, [
+    { work_slug: "plato-apologia-socratis", kind: "further", title: "지혜 연구" },
+  ]));
+  await page.route("**/data/reading/plato-apologia-socratis.json", route => send(route, {
+    translations: [], further: [{ cite: "지혜 연구", group: "기타" }],
+  }));
+  await page.goto(base + "#/search/" + encodeURIComponent("지혜"));
+  await page.getByRole("region", { name: "철학 사전" }).getByRole("link", { name: /지혜/ }).first().waitFor();
+  await page.getByRole("region", { name: "참고문헌" }).getByRole("link", { name: /지혜 연구/ }).click();
+  const input = page.getByLabel("참고문헌 검색");
+  await input.waitFor();
+  assert.equal(await input.inputValue(), "지혜");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 async function communitySmoke(browser, base) {
   const { page, calls } = await reviewer(browser, base, "light");
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
@@ -602,6 +621,7 @@ try {
   await conceptsPage.close();
   await wikiSmoke(browser, mocked.base, reviewer);
   await communitySmoke(browser, mocked.base);
+  await librarySmoke(browser, plain.base);
   await readOnly(browser, plain.base);
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);
