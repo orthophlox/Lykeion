@@ -1,3 +1,4 @@
+import { setupAnalytics, trackView } from "./analytics.js";
 import { contributorView } from "./community.js";
 import { authorView } from "./authors.js";
 import { parallelView } from "./parallel.js";
@@ -49,6 +50,7 @@ if (window.top !== window.self) {
 }
 
 const app = document.querySelector("#app");
+setupAnalytics();
 document.querySelector(".skip-main").addEventListener("click", () => { app.focus(); app.scrollIntoView(); });
 const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
@@ -102,6 +104,7 @@ async function render() {
     state.dirty = 0;
     app.replaceChildren(...view.flat().filter(Boolean));
     setTitle();
+    trackView();
     // 주소가 바뀌었을 때만 화면을 옮긴다. 저장 뒤 다시 그릴 때는 읽던 자리를 지킨다.
     if (shown !== location.hash) {
       shown = location.hash;
