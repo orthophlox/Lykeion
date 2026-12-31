@@ -19,7 +19,7 @@ function reader(work, rows) {
         row.rev && [h("small", {}, row.rev.reviewed_at ? "검토 완료" : row.rev.is_ai ? "AI 초벌" : "검토 전",
           " · ", row.rev.author?.display_name || row.rev.author_name || ""),
           h("p", {}, row.rev.body)])))));
-  return "<!doctype html>\n" + root.outerHTML;
+  return "<!doctype html>\n" + new XMLSerializer().serializeToString(root);
 }
 
 export function downloads(slug) {
