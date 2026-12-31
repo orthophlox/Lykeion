@@ -3,58 +3,87 @@ import { h, rowLink } from "./dom.js";
 import { state } from "./state.js";
 import { recentReading, readPlace } from "./marks.js";
 
-export function syncPanel(owner, read, change) {
-  if (!db || owner === "guest") return null;
+import { fingerprints, reconcile, restore, validate } from "./research-store.js";
+
+export function syncPanel(owner, read, change, kind = "notes") {
+  const notes = kind === "notes";
+  const label = notes ? "연구 노트·단어장" : "구절 연결";
   const status = h("p", { role: "status" });
-  const key = "exarchivo.snapshot." + owner;
-  const panel = h("fieldset", {}, h("legend", {}, "계정 동기화 · 수동"),
-    "올리면 메모·단어장·인용문 전체가 계정에 비공개로 저장됩니다. 기기에서 지워도 계정에는 남습니다.",
-    action("계정에 올리기", "push"), action("계정에서 합치기", "merge"), action("계정 사본 비우기", "clear"), status);
-  function action(label, mode) {
+  const key = "exarchivo.base.v2." + kind + "." + owner;
+  const panel = h("fieldset", {}, h("legend", {}, label + " 백업·복원"),
+    h("p", {}, "백업 파일은 암호화되지 않습니다. 복원은 현재 기록에 추가하며 다른 내용은 사본으로 보존합니다."),
+    h("button", { type: "button", onclick: () => {
+      try {
+        const entries = validate(read(),kind);
+        const file = new Blob([JSON.stringify({ format: "exarchivo-research", version: 1, kind, entries })], {type:"application/json"});
+        if (file.size > 10000000) throw Error();
+        const href = URL.createObjectURL(file);
+        h("a", { href, download: "exarchivo-" + kind + ".json" }).click();
+        setTimeout(() => URL.revokeObjectURL(href), 30000);
+      } catch { status.textContent = "백업 실패 · 기록 형식과 크기(10MB)를 확인하세요."; }
+    } }, label + " JSON 백업"),
+    h("label", {}, label + " JSON 복원", h("input", { type: "file", accept: ".json", onchange: async e => {
+      const input = e.target, file = input.files[0];
+      if (!file) return;
+      try {
+        if (file.size > 10000000) throw Error();
+        const text = await file.text();
+        const local = read(), next = restore(local,text,kind);
+        const count = next.length - local.length;
+        if (count && !confirm(label + " " + count + "개를 이 기기에 추가할까요?")) return;
+        if (count && !change(() => next)) throw Error();
+        status.textContent = "복원 완료 · " + count + "개 추가";
+      } catch { status.textContent = "복원 실패 · 파일 형식, 크기(10MB), 저장 공간을 확인하세요."; }
+      finally { input.value = ""; }
+    } })), status);
+  if (!db || owner === "guest") return panel;
+  const table = notes ? "research_notes" : "research_connections";
+  panel.append(h("p", {}, "수동 동기화 · 삭제도 반영됩니다. 다른 기기에서 수정한 기록은 보존합니다. 계정 사본을 비우면 다른 기기에서 합칠 때 삭제될 수 있습니다."),
+    action("계정에 올리기", "push"), action("계정에서 합치기", "merge"), action("계정 사본 비우기", "clear"));
+  function action(title, mode) {
     return h("button", { type: "button", onclick: async () => {
       panel.disabled = true;
       status.textContent = "계정 확인 중…";
       try {
-        const { data, error } = await db.from("research_notes").select("version,entries").eq("member", owner).maybeSingle();
+        const before = localStorage.getItem(key);
+        const base = JSON.parse(before || '{"version":0,"items":{}}');
+        const { data, error } = await db.from(table).select("version,entries").eq("member",owner).maybeSingle();
         if (error || state.user?.id !== owner) throw Error();
         const version = data?.version ?? 0;
-        const remote = data?.entries ?? [];
-        const local = read();
-        if (mode === "merge") {
-          const merged = new Map(local.map(n => [n.id,n]));
-          for (const n of remote) {
-            if (!["id","slug","ref","title","note","group","word","color"].every(k => typeof n[k] === "string")) throw Error();
-            const old = merged.get(n.id);
-            if (!old) merged.set(n.id,n);
-            else if (Object.keys({...old,...n}).some(k => old[k] !== n[k])) {
-              const id = n.id + ":remote:" + version;
-              if (merged.has(id)) continue;
-              const copy = { ...n, id, group: n.group + " (계정 사본)" };
-              merged.set(copy.id,copy);
-            }
+        const remote = validate(data?.entries ?? [],kind);
+        const local = validate(read(),kind);
+        const entries = mode === "clear" ? [] : local;
+        const items = await fingerprints(mode === "merge" ? remote : entries);
+        const merged = mode === "merge" && await reconcile(local,remote,base.items,version);
+        if (before !== localStorage.getItem(key) || JSON.stringify(local) !== JSON.stringify(read())) {
+          status.textContent = "다른 탭에서 변경했습니다. 다시 시도하세요."; return;
+        }
+        if (merged) {
+          if (merged.removed && !confirm("계정에서 삭제된 기록 " + merged.removed + "개를 기기에서도 삭제할까요? 취소하면 합치지 않습니다.")) {
+            status.textContent = "취소했습니다."; return;
           }
-          if (!change(() => [...merged.values()])) throw Error();
-          localStorage.setItem(key,String(version));
-          status.textContent = "기기에 합쳤습니다. 같은 기록이 다르면 사본으로 보존합니다. 합친 내용을 계정에 올리려면 올리기를 누르세요.";
+          if (!change(() => validate(merged.entries,kind))) throw Error();
+          localStorage.setItem(key,JSON.stringify({ version,items }));
+          status.textContent = "기기에 합쳤습니다. 충돌 " + merged.conflicts + "건 보존 · 계정에 반영하려면 올리기를 누르세요.";
           return;
         }
-        if (mode === "push" && remote.length && version !== Number(localStorage.getItem(key))) {
+        if (mode === "push" && version !== base.version) {
           status.textContent = "다른 기기의 기록이 있습니다. 계정에서 먼저 합쳐 주세요."; return;
         }
-        const entries = mode === "clear" ? [] : local;
-        if (!confirm("계정 기록 " + remote.length + "개를 " + entries.length + "개로 교체할까요?")) {
+        if (!confirm("계정 기록 " + remote.length + "개를 " + entries.length + "개로 교체할까요? 다른 기기에도 삭제가 반영될 수 있습니다.")) {
           status.textContent = "취소했습니다."; return;
         }
-        const result = await db.rpc("sync_notes", { p_member: owner, p_version: version, p_entries: entries });
+        const result = await db.rpc(notes ? "sync_notes" : "sync_connections",
+          { p_member: owner, p_version: version, p_entries: entries });
         if (result.error?.message.includes("version_conflict")) {
           status.textContent = "다른 기기에서 변경했습니다. 다시 합쳐 주세요."; return;
         }
         if (result.error || state.user?.id !== owner || !Number.isInteger(result.data)) throw Error();
-        localStorage.setItem(key,String(result.data));
+        if (before === localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({ version:result.data,items }));
         status.textContent = "계정에 " + entries.length + "개를 저장했습니다.";
       } catch { status.textContent = "동기화 실패 · 계정, 저장 공간과 사본 크기(2MB)를 확인하세요."; }
       finally { panel.disabled = false; }
-    } }, label);
+    } }, title);
   }
   return panel;
 }

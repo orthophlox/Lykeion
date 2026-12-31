@@ -27,6 +27,8 @@ insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est')
 
 begin;
 set local role authenticated;
+select sync_connections(auth.uid(),0,'[]');
+select pg_temp.must_fail('select sync_connections(auth.uid(),0,''[]'')','version_conflict');
 select sync_notes(auth.uid(),0,'[{"note":"비공개"}]');
 select pg_temp.must_fail('select sync_notes(auth.uid(),0,''[]'')','version_conflict');
 select sync_notes(auth.uid(),1,'[]');
@@ -36,11 +38,22 @@ do $$ begin assert exists(select from work_following); end $$;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 do $$ begin
   assert not exists(select from research_notes);
+  assert not exists(select from research_connections);
   assert not exists(select from work_following);
 end $$;
 select pg_temp.must_fail('select sync_notes(''00000000-0000-0000-0000-00000000000a'',2,''[]'')','login_required');
 set local role anon;
 select pg_temp.must_fail('select * from research_notes','permission denied');
+rollback;
+
+begin;
+insert into resources(id,work_slug,kind,title,hidden_at) overriding system value values (98001,'w','further','Café 철학',null),(98002,'w','further','Café 철학 숨김',now());
+set local role anon;
+select pg_temp.must_fail('select * from research_connections','permission denied');
+do $$ begin
+  assert (select count(*) from resource_search where searchable like '%cafe%' and searchable like '%'||normalize('철학',NFKD)||'%' and work_slug='w')=1;
+  assert not exists(select from resource_search where work_slug='missing');
+end $$;
 rollback;
 
 -- 읽던 자리는 계정마다 하나이며 늦게 도착한 옛 기록을 무시한다.

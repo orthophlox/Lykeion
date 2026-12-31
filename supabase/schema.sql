@@ -2658,3 +2658,43 @@ create or replace view public.public_contributions with (security_invoker=false)
   group by a.id,e.kind,e.slug;
 revoke all on public.goal_progress,public.public_contributions from public,anon,authenticated;
 grant select on public.goal_progress,public.public_contributions to anon,authenticated,service_role;
+
+create table if not exists public.research_connections (
+  member uuid primary key references auth.users(id) on delete cascade,
+  version bigint not null default 1,
+  entries jsonb not null check (jsonb_typeof(entries)='array' and octet_length(entries::text)<=2000000)
+);
+alter table public.research_connections enable row level security;
+revoke all on public.research_connections from public,anon,authenticated;
+grant select on public.research_connections to authenticated;
+drop policy if exists private_connections on public.research_connections;
+create policy private_connections on public.research_connections for select to authenticated using(member=auth.uid());
+
+create or replace function public.sync_connections(p_member uuid,p_version bigint,p_entries jsonb)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare next_version bigint;
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_member then raise exception 'login_required'; end if;
+  if p_version=0 then
+    insert into public.research_connections(member,entries) values(p_member,p_entries)
+    on conflict do nothing returning version into next_version;
+  else
+    update public.research_connections set entries=p_entries,version=version+1
+    where member=p_member and version=p_version returning version into next_version;
+  end if;
+  if next_version is null then raise exception 'version_conflict'; end if;
+  return next_version;
+end $$;
+
+revoke execute on function public.sync_connections(uuid,bigint,jsonb) from public,anon;
+grant execute on function public.sync_connections(uuid,bigint,jsonb) to authenticated;
+
+-- The caller's resource policies still apply. No anonymous function grants.
+create or replace view public.resource_search with (security_invoker=true) as
+select r.id,r.work_slug,r.title,r.kind,r.author,r.publisher,r.year,r.isbn,r.grp,r.note,r.url,
+  lower(translate(regexp_replace(normalize(concat_ws(' ',r.title,r.author,r.publisher,r.year,r.isbn,
+    regexp_replace(r.isbn,'[-[:space:]]','','g'),r.grp,r.note,r.url),NFKD),
+    U&'[\0300-\036F\1AB0-\1AFF\1DC0-\1DFF\20D0-\20FF\FE20-\FE2F]','','g'),
+    'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ','αβγδεζηθικλμνξοπρστυφχψω')) as searchable
+from public.resources r where r.hidden_at is null;
+grant select on public.resource_search to anon,authenticated;

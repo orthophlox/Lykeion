@@ -239,6 +239,6 @@ function notebook(work, list, rows) {
     h("p", {}, "기본적으로 이 브라우저에 저장됩니다. 공용 기기에서는 민감한 정보를 적지 마세요. 탈퇴 후에도 남습니다."),
     save, syncPanel(owner, read, change), filter, anki, button("복습할 단어", () => paint(read().filter(e => e.word && e.due <= Date.now()))),
     button("전체 기록", () => { filter.value = ""; paint(read()); }), button("기기 기록 지우기", () => {
-      if (confirm("현재 계정의 이 브라우저 연구 노트와 단어장을 모두 지울까요?")) change(() => []);
+      if (confirm("기기 노트와 단어장을 모두 지울까요? 이후 올리기를 하면 계정에서도 삭제됩니다.")) change(() => []);
     }), panel);
 }

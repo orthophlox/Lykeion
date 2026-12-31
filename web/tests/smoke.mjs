@@ -434,20 +434,37 @@ async function communitySmoke(browser, base) {
   await page.getByText("번역 · 3회").waitFor();
   await page.goto(base + "#/w/plato-crito");
   await page.getByText("읽기·연구 도구").click();
-  await page.getByText("연구 노트·단어장").click();
+  await page.getByText("연구 노트·단어장", { exact: true }).click();
   await page.getByLabel("연구 메모").fill("로컬 연구");
   await page.getByText("강조·메모 저장").click();
   const notes = () => page.evaluate(() => JSON.parse(localStorage.getItem("lykeion.notes.v1.u1")));
   const snapshot = [{ version: 3, entries: [{ ...(await notes())[0], note: "계정 연구" }] }];
   await page.route("http://sb.test/**/research_notes*", route =>
     route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(snapshot) }));
-  await page.getByText("계정에 올리기", { exact: true }).click();
+  await page.getByRole("button", { name: "계정에 올리기", exact: true }).click();
   await page.getByText(/계정에서 먼저 합쳐/).waitFor();
   for (let i = 0; i < 2; i++) {
-    await page.getByText("계정에서 합치기", { exact: true }).click();
+    await page.getByRole("button", { name: "계정에서 합치기", exact: true }).click();
     await page.getByText(/기기에 합쳤습니다/).waitFor();
   }
   assert.deepEqual((await notes()).map(n => n.note), ["로컬 연구", "계정 연구"]);
+  snapshot[0] = {version:4,entries:await notes()};
+  const merge = page.getByRole("button", { name: "계정에서 합치기", exact: true });
+  await merge.click();
+  await page.getByText(/기기에 합쳤습니다/).waitFor();
+  snapshot[0] = {version:5,entries:[]};
+  await merge.click();
+  await page.waitForFunction(() => localStorage.getItem("lykeion.notes.v1.u1") === "[]");
+  let filter;
+  await page.route("http://sb.test/**/resource_search*", route => {
+    filter = new URL(route.request().url()).searchParams.get("searchable");
+    return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify([
+      { id: 4, work_slug: "plato-crito", kind: "further", title: "Café 연구" },
+    ]) });
+  });
+  await page.goto(base + "#/search/cafe/plato-crito/resources");
+  await page.getByRole("link", {name:/Café 연구/}).waitFor();
+  assert.equal(filter,"like.%cafe%");
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -591,7 +608,16 @@ try {
   await tools.getByText(/연결을 저장했습니다/).waitFor();
   await tools.getByLabel("연결할 현재 구절").selectOption({ label: "17a#2" });
   await tools.getByText(/역참조 ←/).waitFor();
+  await tools.getByText("저장한 연결 전체 검사").click();
+  await tools.getByText(/연결 1개 검사 · 확인 필요 0건/).waitFor();
+  const backup = researchPage.waitForEvent("download");
+  await tools.getByText("구절 연결 JSON 백업").click();
+  const file = await (await backup).path();
   await tools.getByText("연결 삭제").click();
+  researchPage.once("dialog", d => d.accept());
+  await tools.getByLabel("구절 연결 JSON 복원").setInputFiles(file);
+  await tools.getByText("복원 완료 · 1개 추가").waitFor();
+  await tools.getByText(/역참조 ←/).waitFor();
   await tools.getByText("오프라인 읽기·학술 자료").click();
   const offline = researchPage.waitForEvent("download");
   await tools.getByText("오프라인 HTML 저장").click();
@@ -621,7 +647,7 @@ try {
   assert.match(await result.innerText(), /<img src=x>/);
   await compare([{ ...old, ref: "unknown" }]);
   await tools.getByText(/공통 줄 번호가 없어/).waitFor();
-  await tools.getByText("연구 노트·단어장").click();
+  await tools.getByText("연구 노트·단어장", { exact: true }).click();
   await tools.getByLabel("연구 메모").fill("저장 시험");
   await tools.getByText("강조·메모 저장").click();
   await researchPage.locator('article[data-mark="노랑"]').first().waitFor();
