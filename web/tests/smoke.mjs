@@ -385,6 +385,35 @@ async function accountRolesSmoke(browser, base) {
   }
 }
 
+async function communitySmoke(browser, base) {
+  const { page, calls } = await reviewer(browser, base, "light");
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const tables = {
+    work_posts: [{ id: 1, author_id: "u2", body: "용어 토론", writer: { display_name: "기여자 갑" } }],
+    goal_progress: [{ target: 80, total: 100, reviewed: 60, recent: 30, due: "2027-02-01" }],
+    public_contributions: [{ member: "u2", display_name: "기여자 갑", slug: "plato-crito", kind: "translation", actions: 3 }],
+  };
+  for (const [table, rows] of Object.entries(tables)) {
+    await page.route("http://sb.test/**/" + table + "*", route =>
+      route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(rows) }));
+  }
+  await page.goto(base + "#/work/plato-crito");
+  await page.getByText("작품 토론", { exact: true }).click();
+  await page.getByText("답글 쓰기").click();
+  await page.getByLabel("작품 토론 내용").fill("새로운 의견");
+  await page.getByText("공개 글 등록").click();
+  await page.getByText("새 주제", { exact: true }).waitFor();
+  assert.ok(calls.some(([name, args]) => name === "post_work" && args.p_parent === 1 && args.p_slug === "plato-crito"));
+  await page.getByText("검토 마일스톤").click();
+  await page.getByText(/약 20일 예상/).waitFor();
+  assert.equal(await page.getByText("목표 저장").count(), 0);
+  await page.getByText("공개 기여자 프로필", { exact: true }).click();
+  await page.getByRole("link", { name: "기여자 갑" }).click();
+  await page.getByText("번역 · 3회").waitFor();
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 여러 번역안을 현재 번역과 대조하고, 모바일에서는 한 열로 읽는다.
 async function proposalComparison(browser, base) {
   const { page } = await reviewer(browser, base, "light", { withProposal: true });
@@ -399,6 +428,9 @@ async function proposalComparison(browser, base) {
   assert.equal(await page.locator(".proposal-diff del").count() > 0, true, "삭제된 낱말이 표시되어야 한다");
   assert.equal(await page.getByRole("button", { name: "채택" }).count(), 2, "검토자에게 두 채택 단추가 보여야 한다");
   await page.setViewportSize({ width: 390, height: 700 });
+  await page.getByText("번역안끼리 대조").click();
+  await page.locator(".proposal-pair ins").first().waitFor();
+  assert.match(await page.locator(".proposal-pair").innerText(), /새로운/);
   const columns = await page.locator(".proposal-grid").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   assert.equal(columns, 1, "모바일 번역안 비교는 한 열이어야 한다");
   assert.deepEqual(page.errors, []);
@@ -569,6 +601,7 @@ try {
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
   await wikiSmoke(browser, mocked.base, reviewer);
+  await communitySmoke(browser, mocked.base);
   await readOnly(browser, plain.base);
   await staticWorkPages(browser, plain.base);
   await readingPositionSmoke(browser, plain.base);

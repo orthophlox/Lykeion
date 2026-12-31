@@ -2506,3 +2506,103 @@ begin
 end $$;
 revoke execute on function public.wiki_restore(jsonb) from public,anon,authenticated;
 grant execute on function public.wiki_restore(jsonb) to service_role;
+
+-- 작품 단위 토론. 작품 데이터를 다시 적재해도 글과 목표는 남긴다.
+create table if not exists public.work_posts (
+  id bigint generated always as identity primary key,
+  slug text not null, parent_id bigint references public.work_posts(id),
+  author_id uuid not null references public.profiles(id),
+  body text not null check(length(body) between 1 and 2000),
+  created_at timestamptz not null default now(), hidden boolean not null default false
+);
+create index if not exists work_posts_slug on public.work_posts(slug,id);
+create index if not exists work_posts_rate on public.work_posts(author_id,created_at);
+alter table public.work_posts enable row level security;
+revoke all on public.work_posts from public,anon,authenticated;
+grant select on public.work_posts to anon,authenticated,service_role;
+drop policy if exists visible_posts on public.work_posts;
+create policy visible_posts on public.work_posts for select using(not hidden);
+drop policy if exists discussion_authors on public.profiles;
+create policy discussion_authors on public.profiles for select using(
+  exists(select from public.work_posts p where p.author_id=profiles.id and not p.hidden));
+
+create or replace function public.post_work(p_slug text,p_body text,p_parent bigint default null)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare uid uuid := auth.uid(); result bigint;
+begin
+  perform 1 from public.profiles where id=uid for update;
+  if not public.can('comment') then raise exception 'not_approved'; end if;
+  if p_body is null or p_body !~ '[^[:space:]]' then raise exception 'empty'; end if;
+  if length(p_body)>2000 then raise exception 'too_long'; end if;
+  if not exists(select from public.works where slug=p_slug) then raise exception 'no_work'; end if;
+  if (select count(*) from public.work_posts where author_id=uid and created_at>now()-interval '10 minutes')>=20
+    then raise exception 'rate_limited'; end if;
+  if p_parent is not null then
+    perform 1 from public.work_posts where id=p_parent and slug=p_slug and not hidden and parent_id is null for share;
+    if not found then raise exception 'invalid_thread'; end if;
+  end if;
+  insert into public.work_posts(slug,body,author_id,parent_id) values(p_slug,btrim(p_body),uid,p_parent) returning id into result;
+  return result;
+end $$;
+
+create or replace function public.hide_work_post(p_id bigint)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  update public.work_posts set hidden=true where id=p_id and not hidden
+    and (author_id=auth.uid() or public.is_admin());
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+
+create table if not exists public.work_goals (
+  slug text primary key, target integer not null check(target between 1 and 100), due date not null
+);
+alter table public.work_goals enable row level security;
+revoke all on public.work_goals from public,anon,authenticated;
+grant select on public.work_goals to anon,authenticated,service_role;
+drop policy if exists public_read on public.work_goals;
+create policy public_read on public.work_goals for select using(true);
+
+create or replace function public.set_work_goal(p_slug text,p_target integer,p_due date)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists(select from public.works where slug=p_slug) then raise exception 'no_work'; end if;
+  if p_target is null and p_due is null then
+    delete from public.work_goals where slug=p_slug;
+    return;
+  end if;
+  if p_target is null or p_target not between 1 and 100 or p_due is null or not isfinite(p_due)
+    then raise exception 'invalid_goal'; end if;
+  insert into public.work_goals values(p_slug,p_target,p_due)
+    on conflict(slug) do update set target=excluded.target,due=excluded.due;
+end $$;
+revoke execute on function public.post_work(text,text,bigint),public.hide_work_post(bigint),public.set_work_goal(text,integer,date) from public,anon;
+grant execute on function public.post_work(text,text,bigint),public.hide_work_post(bigint),public.set_work_goal(text,integer,date) to authenticated;
+
+create or replace view public.goal_progress with (security_invoker=true) as
+  select g.slug,g.target,g.due,count(p.id) as total,count(r.reviewed_at) as reviewed,
+    count(*) filter(where r.reviewed_at>=now()-interval '30 days') as recent
+  from public.work_goals g left join public.passages p on p.work_slug=g.slug and not p.retired
+  left join public.revisions r on r.id=p.current_revision_id and r.hidden_at is null
+  group by g.slug;
+
+-- 공개된 기여만 집계한다. 계정이 없는 복원 기록, 차단 및 탈퇴 계정은 제외한다.
+create or replace view public.public_contributions with (security_invoker=false) as
+  select a.id as member,a.display_name,e.kind,e.slug,count(*) as actions,max(e.at) as last_at
+  from (
+    select r.author_id as uid,'translation' as kind,p.work_slug as slug,r.created_at as at
+      from public.revisions r join public.passages p on p.id=r.passage_id
+      where not p.retired and not r.is_ai and r.hidden_at is null
+    union all
+    select r.reviewed_by,'review',p.work_slug,r.reviewed_at
+      from public.revisions r join public.passages p on p.id=r.passage_id
+      where not p.retired and r.reviewed_at is not null and r.hidden_at is null
+    union all
+    select author_id,'wiki',slug,created_at from public.wiki_versions
+    union all
+    select reviewer_id,'wiki_review',slug,reviewed_at from public.wiki_versions where reviewed_at is not null
+  ) e join public.profiles a on a.id=e.uid
+  where not a.is_blocked and exists(select from auth.users u where u.id=a.id)
+  group by a.id,e.kind,e.slug;
+revoke all on public.goal_progress,public.public_contributions from public,anon,authenticated;
+grant select on public.goal_progress,public.public_contributions to anon,authenticated,service_role;

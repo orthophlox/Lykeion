@@ -69,3 +69,28 @@ export function comparePassages(slug, rows, file) {
   }
   return { matched: rows.length - currentOnly.length, changes, currentOnly, fileOnly: [...byRef.values()] };
 }
+
+// 원어가 등장한 줄 안에서만 후보 표현을 센다. 긴 후보가 짧은 후보를 포함하면 긴 쪽을 우선한다.
+export function consistency(rows, source, candidates) {
+  const normalize = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
+  const key = normalize(source.trim());
+  const variants = [...new Set(candidates.split(",").map(s => s.trim().normalize("NFC")).filter(Boolean))]
+    .sort((a, b) => b.length - a.length);
+  if (!key || !variants.length) return [];
+  const groups = new Map();
+  for (const row of rows) {
+    if (!words(row.text).some(w => normalize(w) === key)) continue;
+    const text = row.rev?.body?.normalize("NFC") ?? "";
+    const hits = [];
+    let rest = text;
+    for (const v of variants) {
+      if (!rest.includes(v)) continue;
+      hits.push(v);
+      rest = rest.replaceAll(v, "\u0000");
+    }
+    const label = !text.trim() ? "미번역" : hits.length ? hits.join(" · ") : "후보 없음";
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(row);
+  }
+  return [...groups];
+}

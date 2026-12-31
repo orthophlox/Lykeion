@@ -1,3 +1,4 @@
+import { contributorView } from "./community.js";
 import { authorView } from "./authors.js";
 import { parallelView } from "./parallel.js";
 import { conceptView } from "./wiki.js";
@@ -62,6 +63,7 @@ function route() {
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
+  if (name === "contributor") return contributorView(decode(first));
   if (name === "author") return authorView(decode(first));
   if (name === "parallel") return parallelView(decode(first), decode(second));
   if (name === "work" && first) return overviewView(decode(first));

@@ -83,6 +83,7 @@ export async function meView() {
       !state.admin && state.role === "editor" && state.need > 0
         && row("검토자 승격", `검토를 통과한 줄 ${state.passed} / ${state.need}`)),
     h("h2", {}, "내 활동"),
+    h("a", { href: "#/contributor/" + state.user.id }, "내 공개 기여자 프로필"),
     h("p", {}, `고친 줄 ${lines.length}개 · 검토 대기 ${count("waiting")} · 검토 완료 ${count("done")} · 남이 다시 고침 ${count("changed")}`),
     h("p", { class: "links" }, h("a", { href: "#/mine" }, "내 기여"), h("a", { href: "#/marks" }, "책갈피"),
       h("a", { href: "#/inbox" }, "알림"), h("a", { href: "./privacy.html" }, "개인정보 안내")),

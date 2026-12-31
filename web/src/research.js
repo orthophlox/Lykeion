@@ -3,7 +3,7 @@ import { diffWords } from "./diff.js";
 import { h, rowLink, toast } from "./dom.js";
 import { allRows, listGlossary, wordForms } from "./data.js";
 import { state } from "./state.js";
-import { frequencies, quality, morphology, comparePassages, statusLabels } from "./research-utils.js";
+import { frequencies, quality, consistency, morphology, comparePassages, statusLabels } from "./research-utils.js";
 
 const button = (text, onclick) => h("button", { type: "button", onclick }, text);
 
@@ -111,6 +111,17 @@ export function research(work, rows, list) {
         "현재 작품을 읽지 못했습니다. 연결을 확인하고 파일을 다시 선택하세요.";
     }
   } });
+  const source = h("input", { "aria-label": "검사할 원어", required: true, maxlength: 80, placeholder: "예: λόγος" });
+  const variants = h("input", { "aria-label": "번역어 후보", required: true, maxlength: 300, placeholder: "말, 이성, 로고스" });
+  const inspect = h("details", {}, h("summary", {}, "번역 일관성 검사"),
+    h("p", { class: "notes" }, "원어 한 단어와 쉼표로 구분한 번역어를 입력하세요. 같은 어형이 있는 줄에서 후보 표현의 포함 여부를 봅니다. 번역 대응은 문맥에서 확인하세요."),
+    h("form", { onsubmit: e => {
+      e.preventDefault();
+      const word = source.value, choices = variants.value;
+      run(async () => consistency((await allRows(slug)).rows, word, choices).map(([label, hits]) =>
+        () => h("li", {}, h("details", {}, h("summary", {}, label + " · " + hits.length + "줄"),
+          h("ol", {}, hits.map(r => line(r.ref, r.text, h("p", {}, r.rev?.body))))))));
+    } }, source, variants, h("button", {}, "후보별 대조")));
   const mode = h("select", { "aria-label": "본문 표시 방식", onchange: e => {
     if (e.target.value === "source" && list.querySelector(".translation form")) {
       toast("편집을 마친 뒤 번역을 숨길 수 있습니다.");
@@ -137,7 +148,7 @@ export function research(work, rows, list) {
           () => line(row.ref, warnings.join(" · "), h("p", {}, row.text), h("p", {}, row.rev?.body)));
       }))),
     h("p", { class: "notes" }, "번역 점검은 누락·중복·숫자·표기 후보를 찾습니다. 문맥을 직접 확인하세요. 형태 검색은 가능한 분석을 모두 포함합니다."),
-    search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
+    inspect, search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
     output, notebook(work, list, rows), citationTool(work, list));
 }
 

@@ -85,6 +85,7 @@ export function talkButton(passage, article) {
     const resolved = comments.filter(c => c.resolved_at);
     const comparison = proposals.length ? h("section", { class: "proposal-comparison", "aria-label": "번역안 비교" },
       h("h3", {}, `번역안 비교 (${proposals.length})`),
+      proposals.length > 1 && proposalPair(proposals),
       h("p", { class: "notes" }, "현재 번역을 기준으로 각 번역안의 차이를 표시합니다. 추가된 부분은 밑줄, 삭제된 부분은 취소선으로 나타냅니다."),
       h("div", { class: "proposal-grid" },
         h("div", { class: "proposal-card current" },
@@ -128,4 +129,25 @@ export function talkButton(passage, article) {
     button.setAttribute("aria-expanded", String(box !== null));
   });
   return button;
+}
+
+function proposalPair(proposals) {
+  const picker = label => h("select", { "aria-label": label }, proposals.map((p, i) =>
+    h("option", { value: i }, (i + 1) + " · " + (p.author?.display_name ?? p.author_name ?? "기여자"))));
+  const left = picker("기준 번역안"), right = picker("대조 번역안");
+  right.selectedIndex = 1;
+  const result = h("div", { class: "proposal-pair" });
+  function draw() {
+    if (left.value === right.value) {
+      result.textContent = "서로 다른 번역안을 선택하세요.";
+      return;
+    }
+    const parts = diffWords(proposals[left.value].body, proposals[right.value].body);
+    const column = (kind, tag) => h("p", { class: "body proposal-diff" },
+      parts.map(p => p.type === "same" ? p.text : p.type === kind && h(tag, {}, p.text)));
+    result.replaceChildren(column("del", "del"), column("add", "ins"));
+  }
+  left.onchange = right.onchange = draw;
+  return h("details", { ontoggle: e => { if (e.currentTarget.open) draw(); } },
+    h("summary", {}, "번역안끼리 대조"), left, right, result);
 }

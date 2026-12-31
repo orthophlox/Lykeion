@@ -46,3 +46,7 @@ for (const style of ["APA", "Chicago", "MLA", "BibTeX"]) {
     "1a#2", style, "https://example.org/", new Date("2026-01-01"));
   assert.ok(result.includes("Plato") && result.includes("#/w/test/at/1a%232") && result.includes("2026"));
 }
+
+import { consistency } from "../src/research-utils.js";
+assert.deepEqual(consistency([...rows, { text: "ΛΟΓΟΣ" }, { text: "λόγος", rev: { body: "이성" } }],
+  "λογος", "말,성, 이성").map(([label, hits]) => [label, hits.length]), [["말", 2], ["미번역", 1], ["이성", 1]]);
