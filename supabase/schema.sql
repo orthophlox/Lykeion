@@ -1238,6 +1238,56 @@ begin
 end $$;
 
 -- 알림: 내가 고치거나 댓글 단 줄에 다른 사람이 남긴 수정과 댓글. 공개 자료만 읽으므로 부른 사람 권한으로 돈다.
+-- Private snapshots. A client must present both the account and the version it read.
+create table if not exists public.research_notes (
+  member uuid primary key references auth.users(id) on delete cascade,
+  version bigint not null default 1,
+  entries jsonb not null check (jsonb_typeof(entries)='array' and octet_length(entries::text)<=2000000)
+);
+create table if not exists public.work_following (
+  member uuid not null references auth.users(id) on delete cascade,
+  slug text not null references public.works(slug) on update cascade on delete cascade,
+  since timestamptz not null default clock_timestamp(),
+  primary key(member,slug)
+);
+alter table public.research_notes enable row level security;
+alter table public.work_following enable row level security;
+revoke all on public.research_notes,public.work_following from public,anon,authenticated;
+grant select on public.research_notes,public.work_following to authenticated;
+drop policy if exists private_notes on public.research_notes;
+create policy private_notes on public.research_notes for select to authenticated using(member=auth.uid());
+drop policy if exists private_subscriptions on public.work_following;
+create policy private_subscriptions on public.work_following for select to authenticated using(member=auth.uid());
+
+create or replace function public.sync_notes(p_member uuid,p_version bigint,p_entries jsonb)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare next_version bigint;
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_member then raise exception 'login_required'; end if;
+  if p_version=0 then
+    insert into public.research_notes(member,entries) values(p_member,p_entries)
+    on conflict do nothing returning version into next_version;
+  else
+    update public.research_notes set entries=p_entries,version=version+1
+    where member=p_member and version=p_version returning version into next_version;
+  end if;
+  if next_version is null then raise exception 'version_conflict'; end if;
+  return next_version;
+end $$;
+
+create or replace function public.follow_work(p_member uuid,p_slug text,p_on boolean)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_member then raise exception 'login_required'; end if;
+  if p_on then
+    insert into public.work_following(member,slug) values(p_member,p_slug) on conflict do nothing;
+  else
+    delete from public.work_following where member=p_member and slug=p_slug;
+  end if;
+end $$;
+revoke execute on function public.sync_notes(uuid,bigint,jsonb),public.follow_work(uuid,text,boolean) from public,anon;
+grant execute on function public.sync_notes(uuid,bigint,jsonb),public.follow_work(uuid,text,boolean) to authenticated;
+
 create or replace function public.my_activity()
 returns table (kind text, work_slug text, ref text, actor text, body text, at timestamptz)
 language sql stable security invoker set search_path = '' as $$
@@ -1248,7 +1298,9 @@ language sql stable security invoker set search_path = '' as $$
   ), events as (
     select 'revision'::text as kind, r.passage_id, r.author_id, left(r.body, 200) as body, r.created_at as at
       from public.revisions r
-     where r.passage_id in (select passage_id from mine) and r.author_id <> auth.uid()
+     where r.author_id <> auth.uid() and (r.passage_id in (select passage_id from mine)
+       or exists (select from public.work_following f join public.passages watched on watched.work_slug=f.slug
+         where f.member=auth.uid() and watched.id=r.passage_id and r.created_at>=f.since))
     union all
     select c.kind, c.passage_id, c.author_id, left(c.body, 200), c.created_at
       from public.comments c

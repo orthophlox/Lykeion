@@ -25,6 +25,24 @@ reset role;
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
+begin;
+set local role authenticated;
+select sync_notes(auth.uid(),0,'[{"note":"비공개"}]');
+select pg_temp.must_fail('select sync_notes(auth.uid(),0,''[]'')','version_conflict');
+select sync_notes(auth.uid(),1,'[]');
+select pg_temp.must_fail('select sync_notes(auth.uid(),1,''[]'')','version_conflict');
+select follow_work(auth.uid(),'w',true);
+do $$ begin assert exists(select from work_following); end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert not exists(select from research_notes);
+  assert not exists(select from work_following);
+end $$;
+select pg_temp.must_fail('select sync_notes(''00000000-0000-0000-0000-00000000000a'',2,''[]'')','login_required');
+set local role anon;
+select pg_temp.must_fail('select * from research_notes','permission denied');
+rollback;
+
 -- 읽던 자리는 계정마다 하나이며 늦게 도착한 옛 기록을 무시한다.
 begin;
 insert into passages (id, work_slug, ref, seq, text) overriding system value values (9000,'w','2',2,'Secunda linea');
@@ -98,6 +116,17 @@ select pg_temp.must_fail('select set_role(''00000000-0000-0000-0000-00000000000a
 select pg_temp.must_fail('select * from list_members()', 'admin_required');
 reset role;
 update profiles set role = 'editor';
+begin;
+set local role authenticated;
+select follow_work(auth.uid(),'w',true);
+reset role;
+insert into revisions(id,passage_id,body,author_id,created_at) overriding system value
+values (99001,1,'구독 번역','00000000-0000-0000-0000-00000000000b',clock_timestamp());
+set local role authenticated;
+do $$ begin assert exists(select from my_activity() where body='구독 번역'); end $$;
+select follow_work(auth.uid(),'w',false);
+do $$ begin assert not exists(select from my_activity() where body='구독 번역'); end $$;
+rollback;
 set role authenticated;
 select pg_temp.must_fail('select editing_pause(true)', 'admin_required');
 select pg_temp.must_fail('select * from activity_warnings()', 'admin_required');

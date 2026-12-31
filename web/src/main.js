@@ -49,6 +49,7 @@ if (window.top !== window.self) {
 }
 
 const app = document.querySelector("#app");
+document.querySelector(".skip-main").addEventListener("click", () => { app.focus(); app.scrollIntoView(); });
 const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
 // 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin

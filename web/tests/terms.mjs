@@ -93,6 +93,11 @@ export async function termsSmoke(browser) {
 
     await page.goto("http://terms.test/");
     await page.getByRole("heading", { name: "λόγος" }).waitFor();
+    await page.getByText("시대·저자별 번역어 비교").click();
+    await page.getByLabel("비교할 번역어").fill("번역, 없음");
+    await page.getByRole("button", { name: "번역어 비교" }).click();
+    await page.getByText("번역 · 1줄").waitFor();
+    await page.getByText("시대·저자별 번역어 비교").click();
     const select = page.getByRole("combobox", { name: "핵심어 작품" });
     const table = page.getByRole("table", { name: "핵심어 용례" });
     const rows = table.locator("tbody tr");

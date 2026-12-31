@@ -1,3 +1,4 @@
+import { followWork } from "./personal.js";
 import { community } from "./community.js";
 import { authorKey } from "./term-results.js";
 // 작품 개요: 표지, 설명, 전체 진행률, 기여자. 설명과 표지는 관리자가 고친다.
@@ -107,7 +108,7 @@ export async function overviewView(slug) {
           place?.slug === slug && link(rowLink(slug, place.ref), `이어서 읽기 ${refLabel(place.ref)}`),
           link(`#/read/${id}`, "문단 단위로 읽기"),
           link(`#/reading/${id}`, "국역본·읽을거리")))),
-    community(slug),
+    followWork(slug), community(slug),
     row && h("section", {}, h("h2", {}, "진행"),
       h("div", { class: "prog wide" }, progressBar(row), h("small", {}, `번역 ${percent(row.translated, row.total)}% · 검토 ${percent(row.reviewed, row.total)}%`)),
       h("dl", { class: "account" },

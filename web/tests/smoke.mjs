@@ -417,6 +417,9 @@ async function communitySmoke(browser, base) {
       route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(rows) }));
   }
   await page.goto(base + "#/work/plato-crito");
+  await page.getByRole("button", { name: "작품 구독", exact: true }).click();
+  await page.getByText("작품 구독 해제").waitFor();
+  assert.ok(calls.some(([name, args]) => name === "follow_work" && args.p_on && args.p_member === "u1"));
   await page.getByText("작품 토론", { exact: true }).click();
   await page.getByText("답글 쓰기").click();
   await page.getByLabel("작품 토론 내용").fill("새로운 의견");
@@ -429,6 +432,22 @@ async function communitySmoke(browser, base) {
   await page.getByText("공개 기여자 프로필", { exact: true }).click();
   await page.getByRole("link", { name: "기여자 갑" }).click();
   await page.getByText("번역 · 3회").waitFor();
+  await page.goto(base + "#/w/plato-crito");
+  await page.getByText("읽기·연구 도구").click();
+  await page.getByText("연구 노트·단어장").click();
+  await page.getByLabel("연구 메모").fill("로컬 연구");
+  await page.getByText("강조·메모 저장").click();
+  const notes = () => page.evaluate(() => JSON.parse(localStorage.getItem("lykeion.notes.v1.u1")));
+  const snapshot = [{ version: 3, entries: [{ ...(await notes())[0], note: "계정 연구" }] }];
+  await page.route("http://sb.test/**/research_notes*", route =>
+    route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(snapshot) }));
+  await page.getByText("계정에 올리기", { exact: true }).click();
+  await page.getByText(/계정에서 먼저 합쳐/).waitFor();
+  for (let i = 0; i < 2; i++) {
+    await page.getByText("계정에서 합치기", { exact: true }).click();
+    await page.getByText(/기기에 합쳤습니다/).waitFor();
+  }
+  assert.deepEqual((await notes()).map(n => n.note), ["로컬 연구", "계정 연구"]);
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -562,6 +581,23 @@ try {
   await researchPage.goto(plain.base + "#/w/plato-apologia-socratis");
   const tools = researchPage.locator(".research");
   await tools.getByText("읽기·연구 도구").click();
+  await researchPage.getByText("본문으로 건너뛰기").focus();
+  await researchPage.keyboard.press("Enter");
+  assert.equal(await researchPage.evaluate(() => document.activeElement.id), "app");
+  await tools.getByText("구절 상호 참조").click();
+  await tools.getByLabel("연결할 작품").selectOption("plato-apologia-socratis");
+  await tools.getByLabel("상대 구절").fill("17a#2");
+  await tools.getByText("구절 연결", { exact: true }).click();
+  await tools.getByText(/연결을 저장했습니다/).waitFor();
+  await tools.getByLabel("연결할 현재 구절").selectOption({ label: "17a#2" });
+  await tools.getByText(/역참조 ←/).waitFor();
+  await tools.getByText("연결 삭제").click();
+  await tools.getByText("오프라인 읽기·학술 자료").click();
+  const offline = researchPage.waitForEvent("download");
+  await tools.getByText("오프라인 HTML 저장").click();
+  const html = await readFile(await (await offline).path(), "utf8");
+  assert.match(html, /17a#2/);
+  assert.doesNotMatch(html, /<script|<iframe|<img/i);
   await tools.getByText("어형 빈도").click();
   await tools.locator("ol li").first().waitFor();
   const old = { ref: "17a#1", original: "이전 원문", translation: "이전 번역", translation_status: "reviewed" };

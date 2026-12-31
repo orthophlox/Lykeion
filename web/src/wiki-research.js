@@ -16,7 +16,30 @@ export function related(page, pages) {
 
 export function graph(page, pages) {
   const edges = related(page, pages);
-  if (!edges.length) return null;
+  const sources = links(page.body).filter(l => l.slug);
+  if (!edges.length && !sources.length) return null;
+  const tree = h("ul", { class: "source-tree" });
+  const panel = h("details", {}, h("summary", {}, "개념 → 저자 → 작품 → 구절"), tree);
+  panel.ontoggle = async () => {
+    if (!panel.open) return;
+    tree.replaceChildren(h("li", {}, "조회 중…"));
+    try {
+      const catalog = new Map((await listWorks()).map(w => [w.slug, w]));
+      const authors = new Map();
+      for (const {slug, ref} of sources) {
+        const id = slug.split("-")[0];
+        if (!authors.has(id)) authors.set(id, new Map());
+        const works = authors.get(id);
+        if (!works.has(slug)) works.set(slug, new Set());
+        works.get(slug).add(ref);
+      }
+      tree.replaceChildren(h("li", {}, page.name, h("ul", {}, [...authors].map(([id, works]) =>
+        h("li", {}, h("a", { href: "#/author/" + id }, catalog.get(works.keys().next().value)?.author_ko || id),
+          h("ul", {}, [...works].map(([slug, refs]) => h("li", {},
+            h("a", { href: "#/work/" + slug }, catalog.get(slug)?.title_ko || slug),
+            [...refs].map(ref => [" · ", h("a", { href: rowLink(slug, ref) }, ref)])))))))));
+    } catch { tree.replaceChildren(h("li", {}, "작품 조회 실패 · 다시 열어 주세요.")); }
+  };
   const filter = h("select", { "aria-label": "관계 유형" },
     [["all", "전체"], ["outgoing", "본문 링크"], ["incoming", "역링크"], ["common", "공통 구절"],
       ["both", "서로 연결된 문서"]].map(([value, label]) => h("option", { value }, label)));
@@ -28,7 +51,7 @@ export function graph(page, pages) {
   }
   filter.addEventListener("change", draw);
   draw();
-  return h("details", {}, h("summary", {}, "개념 관계도 및 역링크 · " + edges.length), filter, output);
+  return h("details", {}, h("summary", {}, "개념 관계도 및 역링크 · " + edges.length), edges.length > 0 && [filter, output], sources.length > 0 && panel);
 }
 
 function diagram(page, edges) {

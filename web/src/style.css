@@ -576,3 +576,13 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
 .community input, .community textarea, .proposal-comparison select { box-sizing:border-box; max-width:100%; }
 .community .body { white-space:pre-wrap; }
 .proposal-pair { overflow-wrap:anywhere; }
+
+.skip-main { position:fixed; top:.5rem; left:.5rem; z-index:1000; background:var(--bg); color:var(--fg); }
+.skip-main:not(:focus) { transform:translateY(-180%); }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.w:focus-visible { outline:2px solid var(--accent); }
+.source-tree ul { border-inline-start:2px solid var(--line); padding-inline-start:1.25rem; list-style:none; }
+.source-tree li { margin-block:.45rem; }
+.research :is(select,input,fieldset) { max-width:100%; min-width:0; box-sizing:border-box; }
+.original:is(:lang(grc),:lang(lat)) { line-height:max(1.65, var(--leading, 1.75)); }
+@media (forced-colors:active) { :focus-visible { outline:3px solid Highlight; } }

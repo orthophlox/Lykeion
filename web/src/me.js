@@ -1,3 +1,4 @@
+import { dashboard } from "./personal.js";
 import { assignments } from "./assignments.js";
 // 마이페이지: 내 계정 정보, 표시 이름 바꾸기, 내 기록으로 가는 길.
 import { renderAuth } from "./auth.js";
@@ -82,7 +83,7 @@ export async function meView() {
       row("가입", when(state.since)),
       !state.admin && state.role === "editor" && state.need > 0
         && row("검토자 승격", `검토를 통과한 줄 ${state.passed} / ${state.need}`)),
-    h("h2", {}, "내 활동"),
+    dashboard(), h("h2", {}, "내 활동"),
     h("a", { href: "#/contributor/" + state.user.id }, "내 공개 기여자 프로필"),
     h("p", {}, `고친 줄 ${lines.length}개 · 검토 대기 ${count("waiting")} · 검토 완료 ${count("done")} · 남이 다시 고침 ${count("changed")}`),
     h("p", { class: "links" }, h("a", { href: "#/mine" }, "내 기여"), h("a", { href: "#/marks" }, "책갈피"),

@@ -1,3 +1,6 @@
+import { downloads } from "./offline.js";
+import { syncPanel } from "./personal.js";
+import { connections } from "./connections.js";
 import { citationTool } from "./academic.js";
 import { diffWords } from "./diff.js";
 import { h, rowLink, toast } from "./dom.js";
@@ -149,7 +152,7 @@ export function research(work, rows, list) {
       }))),
     h("p", { class: "notes" }, "번역 점검은 누락·중복·숫자·표기 후보를 찾습니다. 문맥을 직접 확인하세요. 형태 검색은 가능한 분석을 모두 포함합니다."),
     inspect, search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
-    output, notebook(work, list, rows), citationTool(work, list));
+    output, downloads(slug), connections(work, list), notebook(work, list, rows), citationTool(work, list));
 }
 
 function notebook(work, list, rows) {
@@ -233,8 +236,8 @@ function notebook(work, list, rows) {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   });
   return h("details", {}, h("summary", {}, "연구 노트·단어장"),
-    h("p", {}, "이 브라우저에만 저장됩니다. 공용 기기에서는 민감한 정보를 적지 마세요. 탈퇴 후에도 남습니다."),
-    save, filter, anki, button("복습할 단어", () => paint(read().filter(e => e.word && e.due <= Date.now()))),
+    h("p", {}, "기본적으로 이 브라우저에 저장됩니다. 공용 기기에서는 민감한 정보를 적지 마세요. 탈퇴 후에도 남습니다."),
+    save, syncPanel(owner, read, change), filter, anki, button("복습할 단어", () => paint(read().filter(e => e.word && e.due <= Date.now()))),
     button("전체 기록", () => { filter.value = ""; paint(read()); }), button("기기 기록 지우기", () => {
       if (confirm("현재 계정의 이 브라우저 연구 노트와 단어장을 모두 지울까요?")) change(() => []);
     }), panel);
