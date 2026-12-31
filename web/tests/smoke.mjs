@@ -467,6 +467,15 @@ async function communitySmoke(browser, base) {
   await page.goto(base + "#/search/cafe/plato-crito/resources");
   await page.getByRole("link", {name:/Café 연구/}).waitFor();
   assert.equal(filter,"like.%cafe%");
+  await page.route("http://sb.test/**/revisions?*", route =>
+    route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({
+      id:17,body:"인용할 번역",source_at_save:{slug:"plato-crito",ref:"1a#1",text:"저장된 원문"},
+      passage:{work_slug:"plato-crito",ref:"1a#1",text:"달라진 본문",current_revision_id:19},
+    })}));
+  await page.goto(base+"#/revision/plato-crito/1a%231/17");
+  await page.getByText("저장된 원문", {exact:true}).waitFor();
+  await page.getByText("변경된 현재 원문").click();
+  await page.getByText("달라진 본문",{exact:true}).waitFor();
   assert.deepEqual(page.errors, []);
   await page.close();
 }

@@ -689,7 +689,21 @@ begin
   update public.comments set author_name = null where author_id = uid;
   update public.resources set added_name = null where added_by = uid;
   update public.resource_comments set author_name = null where author_id = uid;
+  update public.revisions set author_old=null where author_id=uid and author_old is not null;
+  update public.comments set author_old=null where author_id=uid and author_old is not null;
+  update public.resources set added_old=null where added_by=uid and added_old is not null;
+  update public.resource_comments set author_old=null where author_id=uid and author_old is not null;
+  update public.wiki_notes set restored_name=null where author_id=uid and restored_name is not null;
+  update public.wiki_versions set restored_name=null where author_id=uid and restored_name is not null;
   delete from auth.users where id = uid;
+  if exists(select from public.research_notes where member=uid)
+    or exists(select from public.research_connections where member=uid)
+    or exists(select from public.work_following where member=uid)
+    or exists(select from public.wiki_following where member=uid)
+    or exists(select from public.assignments where assignee=uid)
+    or exists(select from public.bookmarks where user_id=uid)
+    or exists(select from public.reading_places where user_id=uid)
+  then raise exception 'private_data_remaining'; end if;
 end $$;
 
 -- 돌려주는 열이 늘어 다시 만든다.
@@ -2109,7 +2123,12 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
   return query
-  with recent as (
+  with posts as (
+    select author_id,body from public.comments where created_at>now()-interval '10 minutes'
+    union all select author_id,body from public.resource_comments where created_at>now()-interval '10 minutes'
+    union all select author_id,body from public.wiki_notes where not report and created_at>now()-interval '10 minutes'
+    union all select author_id,body from public.work_posts where created_at>now()-interval '10 minutes'
+  ), recent as (
     select author_id as uid, '수정' as kind, count(*) as n from public.revisions
       where created_at > now() - interval '10 minutes' and author_id is not null
       group by author_id having count(*) >= 120
@@ -2119,6 +2138,16 @@ begin
     union all
     select reporter_id, '신고', count(*) from public.reports
       where created_at > now() - interval '10 minutes' group by reporter_id having count(*) >= 4
+    union all
+    select author_id,'여러 게시판 합산',count(*) from posts group by author_id having count(*)>=16
+    union all
+    select author_id,'동일 내용 반복',max(n) from (
+      select author_id,count(*) n from posts where length(trim(body))>=8
+      group by author_id,lower(regexp_replace(normalize(body,NFKC),'[[:space:]]','','g')) having count(*)>=4
+    ) repeated group by author_id
+    union all
+    select author_id,'1분간 집중 수정',count(*) from public.revisions
+      where not is_ai and created_at>now()-interval '1 minute' group by author_id having count(*)>=30
   )
   select p.display_name, r.kind, r.n from recent r join public.profiles p on p.id = r.uid;
 end $$;
@@ -2726,3 +2755,72 @@ end $$;
 revoke execute on function public.capture_source() from public,anon,authenticated;
 drop trigger if exists capture_source on public.revisions;
 create trigger capture_source before insert on public.revisions for each row execute function public.capture_source();
+
+-- Only operational metadata; never copy free text, email, draft content or private notes.
+create table if not exists public.admin_events (
+  id bigint generated always as identity primary key,
+  actor uuid not null,
+  action text not null,
+  target text not null,
+  created_at timestamptz not null default clock_timestamp()
+);
+alter table public.admin_events enable row level security;
+revoke all on public.admin_events from public,anon,authenticated;
+grant select on public.admin_events to authenticated;
+drop policy if exists admin_only on public.admin_events;
+create policy admin_only on public.admin_events for select to authenticated using(public.is_admin());
+create or replace function public.record_admin_event() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  label text;
+  subject text;
+begin
+  if not public.is_admin() then return null; end if;
+  case tg_table_name
+    when 'profiles' then
+      subject:=new.id::text;
+      label:=concat_ws(' · ',
+        case when old.role<>new.role then old.role||' → '||new.role end,
+        case when old.is_blocked<>new.is_blocked then case when new.is_blocked then '차단' else '차단 해제' end end,
+        case when old.is_admin<>new.is_admin then '관리자 '||new.is_admin::text end,
+        case when old.is_it_admin<>new.is_it_admin then 'IT 관리자 '||new.is_it_admin::text end,
+        case when old.is_superadmin<>new.is_superadmin then '수퍼어드민 '||new.is_superadmin::text end);
+    when 'role_permissions' then
+      subject:=coalesce(new.role,old.role)||' / '||coalesce(new.perm,old.perm);
+      label:=case when tg_op='INSERT' then '권한 부여' else '권한 회수' end;
+    when 'settings' then
+      subject:='운영 설정';
+      label:='편집 중지 '||new.editing_paused::text||' · 승격 기준 '||new.promote_after;
+    when 'revisions' then
+      subject:='번역판 '||new.id;
+      label:=case when new.hidden_at is null then '숨김 취소' else '숨김' end;
+    when 'work_posts' then
+      subject:='작품 토론 '||new.id;
+      label:=case when new.hidden then '숨김' else '숨김 취소' end;
+    when 'work_info' then
+      subject:=new.slug;
+      label:='작품 정보 변경';
+    else return null;
+  end case;
+  if label<>'' then
+    insert into public.admin_events(actor,action,target) values(auth.uid(),label,subject);
+  end if;
+  return null;
+end $$;
+revoke execute on function public.record_admin_event() from public,anon,authenticated;
+drop trigger if exists audit_members on public.profiles;
+create trigger audit_members after update of role,is_blocked,is_admin,is_it_admin,is_superadmin on public.profiles
+  for each row execute function public.record_admin_event();
+drop trigger if exists audit_permissions on public.role_permissions;
+create trigger audit_permissions after insert or delete on public.role_permissions for each row execute function public.record_admin_event();
+drop trigger if exists audit_settings on public.settings;
+create trigger audit_settings after update of editing_paused,promote_after on public.settings for each row execute function public.record_admin_event();
+drop trigger if exists audit_visibility on public.revisions;
+create trigger audit_visibility after update of hidden_at on public.revisions for each row
+  when (old.hidden_at is distinct from new.hidden_at) execute function public.record_admin_event();
+drop trigger if exists audit_posts on public.work_posts;
+create trigger audit_posts after update of hidden on public.work_posts for each row
+  when (old.hidden is distinct from new.hidden) execute function public.record_admin_event();
+drop trigger if exists audit_works on public.work_info;
+create trigger audit_works after insert or update of edition,about,cover,title_ko,tags on public.work_info
+  for each row execute function public.record_admin_event();

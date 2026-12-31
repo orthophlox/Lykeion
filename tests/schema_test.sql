@@ -177,7 +177,17 @@ update passages set text='바뀐 원문' where id=1;
 do $$ begin assert (select source_at_save->>'text'='Gallia est' from revisions where id=2); end $$;
 rollback;
 select set_blocked('00000000-0000-0000-0000-00000000000b', true);
+do $$ begin assert exists(select from admin_events where action like '%차단%'); end $$;
+select pg_temp.must_fail('delete from admin_events','permission denied');
+begin;
+reset role;
+insert into work_posts(slug,author_id,body)
+  select 'w','00000000-0000-0000-0000-00000000000b','반복 게시물 테스트' from generate_series(1,4);
+set local role authenticated;
+do $$ begin assert exists(select from activity_warnings() where activity='동일 내용 반복'); end $$;
+rollback;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin assert not exists(select from admin_events); end $$;
 select pg_temp.must_fail('select save_translation(1,''x'','''','''',2)', 'blocked');
 reset role;
 
@@ -532,7 +542,15 @@ select pg_temp.must_fail('select delete_account()', 'blocked');
 reset role;
 update profiles set is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
 set local role authenticated;
+select sync_notes(auth.uid(),0,'[]');
+select sync_connections(auth.uid(),0,'[]');
+select follow_work(auth.uid(),'w',true);
 select delete_account();
+do $$ begin
+  assert not exists(select from research_notes);
+  assert not exists(select from research_connections);
+  assert not exists(select from work_following);
+end $$;
 select pg_temp.must_fail('select ensure_profile()', 'google_required');
 reset role;
 do $$ begin

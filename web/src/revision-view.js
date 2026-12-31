@@ -21,7 +21,7 @@ export async function revisionView(slug, ref, revisionId) {
       !source && h("p", { class:"notes" }, "저장 당시 원문 기록이 없어 현재 본문을 표시합니다."),
       h("p", { class: "original", lang: work.lang }, source?.text ?? passage.text),
       source && h("p", { class:"notes" }, [source.urn, source.edition?.base, source.edition?.editor, source.edition?.year].filter(Boolean).join(" · ")),
-      source && passage.text && source.text !== passage.text && h("details", {}, h("summary", {}, "변경된 현재 원문"), passage.text)) ,
+      source && passage.text && source.text !== passage.text && h("details", {}, h("summary", {}, "변경된 현재 원문"), h("p", { class:"original", lang:work.lang }, passage.text))),
     h("section", { class: "translation" },
       h("h2", {}, isCurrent ? "인용된 번역판 (현재)" : "인용된 이전 번역판"),
       h("div", { class: "meta" }, h("span", { class: badge }, status), who(revision),
