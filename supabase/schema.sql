@@ -1353,6 +1353,7 @@ begin
               item ->> 'author', (item ->> 'author_id')::uuid, item ->> 'reviewer',
               (item ->> 'reviewed_at')::timestamptz, coalesce((item ->> 'created_at')::timestamptz, now()))
       returning id into new_id;
+      update public.revisions set source_at_save=nullif(item->'source_at_save','null'::jsonb) where id=new_id;
       ids := ids || jsonb_build_object(item ->> 'id', new_id);
       done := true;
     end loop;
@@ -2698,3 +2699,30 @@ select r.id,r.work_slug,r.title,r.kind,r.author,r.publisher,r.year,r.isbn,r.grp,
     'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ','αβγδεζηθικλμνξοπρστυφχψω')) as searchable
 from public.resources r where r.hidden_at is null;
 grant select on public.resource_search to anon,authenticated;
+
+alter table public.work_info add column if not exists edition jsonb not null default '{}';
+create or replace function public.save_edition(p_slug text,p_editor text,p_year text,p_base text)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if length(p_editor)>200 or length(p_base)>500 or p_year !~ '^([0-9]{1,4})?$' then raise exception 'bad_edition'; end if;
+  insert into public.work_info(slug,edition) values(p_slug,jsonb_build_object(
+    'editor',trim(p_editor),'year',p_year,'base',trim(p_base)))
+    on conflict(slug) do update set edition=excluded.edition;
+end $$;
+revoke execute on function public.save_edition(text,text,text,text) from public,anon;
+grant execute on function public.save_edition(text,text,text,text) to authenticated;
+
+-- Never reconstruct the original of a historical translation from today's text.
+alter table public.revisions add column if not exists source_at_save jsonb;
+create or replace function public.capture_source() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  select jsonb_build_object('slug',p.work_slug,'ref',p.ref,'text',p.text,'urn',w.urn,'edition',i.edition)
+    into new.source_at_save from public.passages p join public.works w on w.slug=p.work_slug
+    left join public.work_info i on i.slug=w.slug where p.id=new.passage_id;
+  return new;
+end $$;
+revoke execute on function public.capture_source() from public,anon,authenticated;
+drop trigger if exists capture_source on public.revisions;
+create trigger capture_source before insert on public.revisions for each row execute function public.capture_source();

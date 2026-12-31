@@ -417,6 +417,8 @@ async function communitySmoke(browser, base) {
       route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(rows) }));
   }
   await page.goto(base + "#/work/plato-crito");
+  await page.getByText("원전 판본 정보").click();
+  await page.getByText("저본·판본", { exact:true }).first().waitFor();
   await page.getByRole("button", { name: "작품 구독", exact: true }).click();
   await page.getByText("작품 구독 해제").waitFor();
   assert.ok(calls.some(([name, args]) => name === "follow_work" && args.p_on && args.p_member === "u1"));
@@ -474,6 +476,10 @@ async function proposalComparison(browser, base) {
   const { page } = await reviewer(browser, base, "light", { withProposal: true });
   await page.goto(`${base}#/w/plato-crito`);
   const first = page.locator("article.line").first();
+  await first.getByText("사람 수정 · 미검토").waitFor();
+  await first.getByText("검토 체크리스트 · 0/4").click();
+  await first.getByLabel("누락·첨가").check();
+  await first.getByText("검토 체크리스트 · 1/4").click();
   await first.getByRole("button", { name: "이 줄의 도구" }).click();
   await first.getByRole("button", { name: /주석·토론/ }).click();
   await page.getByRole("heading", { name: "번역안 비교 (2)" }).waitFor();

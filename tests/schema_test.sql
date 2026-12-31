@@ -142,6 +142,7 @@ do $$ begin assert not exists(select from my_activity() where body='구독 번�
 rollback;
 set role authenticated;
 select pg_temp.must_fail('select editing_pause(true)', 'admin_required');
+select pg_temp.must_fail('select save_edition(''w'','''','''','''')','admin_required');
 select pg_temp.must_fail('select * from activity_warnings()', 'admin_required');
 select pg_temp.must_fail('select request_changes(1,''수정'')', 'reviewer_required');
 select save_translation(1, '갑의 수정', '', '어미 수정', 1);
@@ -168,6 +169,13 @@ reset role;
 
 update profiles set is_admin = true where display_name = '갑';
 set role authenticated;
+begin;
+select save_edition('w','편집자','1912','시험 판본');
+do $$ begin assert (select edition->>'year'='1912' from work_info where slug='w'); end $$;
+reset role;
+update passages set text='바뀐 원문' where id=1;
+do $$ begin assert (select source_at_save->>'text'='Gallia est' from revisions where id=2); end $$;
+rollback;
 select set_blocked('00000000-0000-0000-0000-00000000000b', true);
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.must_fail('select save_translation(1,''x'','''','''',2)', 'blocked');
@@ -757,14 +765,14 @@ insert into passages (work_slug, ref, seq, text) values ('w', 'r1', 90, 'x');
 set role service_role;
 do $$ begin
   assert restore_history('w', 'r1',
-    '[{"id":902,"parent_id":901,"body":"둘째","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111","reviewer":"옛검토","reviewed_at":"2025-01-02T00:00:00Z","created_at":"2025-01-01T00:00:00Z"},
+    '[{"id":902,"parent_id":901,"source_at_save":{"text":"원래 원문"},"body":"둘째","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111","reviewer":"옛검토","reviewed_at":"2025-01-02T00:00:00Z","created_at":"2025-01-01T00:00:00Z"},
       {"id":901,"body":"초벌","is_ai":true,"ai_model":"m"}]', 902,
     '[{"kind":"grammar","body":"옛 주석","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111"}]');
 end $$;
 reset role;
 do $$ begin
   assert (select r.body = '둘째' and r.author_name = '옛사람' and r.reviewer_name = '옛검토' and r.reviewed_at is not null
-            and q.body = '초벌' and q.is_ai and r.created_at = '2025-01-01T00:00:00Z'
+            and r.source_at_save->>'text'='원래 원문' and q.source_at_save is null and q.body = '초벌' and q.is_ai and r.created_at = '2025-01-01T00:00:00Z'
           from passages p join revisions r on r.id = p.current_revision_id join revisions q on q.id = r.parent_id
           where p.ref = 'r1'), 'history, parent links and review mark survive';
 end $$;

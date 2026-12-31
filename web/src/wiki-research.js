@@ -108,6 +108,19 @@ export function compareSources(readBody, pages) {
     const body = readBody();
     output.textContent = "인용을 대조하고 있습니다.";
     const warnings = checkText(body, pages);
+    const definitions = new Set();
+    const used = new Set([...body.matchAll(/\[\^([\w-]+)\](?!:)/g)].map(m => m[1]));
+    body.split("\n").forEach((line,index) => {
+      const def = /^\[\^([\w-]+)\]:/.exec(line.trim());
+      if (def) {
+        if (definitions.has(def[1])) warnings.push("중복 각주 · " + def[1]);
+        if (!used.has(def[1])) warnings.push("연결되지 않은 각주 · " + def[1]);
+        definitions.add(def[1]);
+      } else if (line.trim() && !/^\s*#/.test(line) && !links(line).some(l => l.slug)
+          && !/\[\^[\w-]+\]/.test(line)) {
+        warnings.push((index+1) + "행 · 출처 확인 권장 · " + line.trim().slice(0,50));
+      }
+    });
     const grouped = new Map();
     for (const ref of links(body).filter(l => l.slug)) {
       if (!grouped.has(ref.slug)) grouped.set(ref.slug, new Set());
