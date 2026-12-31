@@ -4,7 +4,7 @@ import { covers, db, listWorks, progress } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { overall } from "./overall.js";
-import { readPlace } from "./marks.js";
+import { readPlace, recentReading } from "./marks.js";
 import { fold } from "./search.js";
 import { canEdit } from "./state.js";
 import { coverControls, coverImage, percent, progressBar } from "./work.js";
@@ -152,7 +152,9 @@ export async function homeView(tag) {
   return [h("div", { class: "hero" }, h("h1", {}, layout.title), h("p", { class: "lead" }, layout.lead), finder),
     overall(done, works) ?? h("p", { class: "notes" }, "번역 진행률을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."),
     quick.length > 0 && h("div", { class: "cards" }, quick),
+    recentReading(works),
     h("h2", { class: "shelf-head" }, "작품 목록"),
+    h("a", { href: "#/author" }, "저자별 작품"),
     h("div", { class: "find" }, h("div", { class: "seg", role: "group", "aria-label": "언어" }, langs), sort),
     used.length > 0 && tags,
     h("div", { class: "count-line" }, count), list];

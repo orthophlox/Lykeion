@@ -9,6 +9,7 @@
     <grc|lat>/<번호>.json 사전 항목을 256조각으로 나눈 것 (dictionary.py)
     conc/<grc|lat>.json  표제어 -> 그 낱말이 나오는 줄 [[작품, ref]] (용례 검색)
 """
+from collections import Counter
 import gzip
 import json
 import os
@@ -250,7 +251,7 @@ def main():
             write_context(slug, lang, table, link, uses)
         # 흔한 낱말(관사 등)은 앞의 100곳만 싣고 전체 수를 적는다.
         write_lex(LEX / "conc" / f"{lang}.json",
-                   {lemma: {"total": len(rows), "rows": list(rows)[:100]} for lemma, rows in uses.items()})
+                   {lemma: {"total": len(rows), "counts": dict(Counter(slug for slug, _ in rows)), "rows": list(rows)[:100]} for lemma, rows in uses.items()})
         for number, entries in shards.items():
             write_lex(LEX / lang / f"{number}.json", entries)
         parsed = sum(1 for w in unique if results[w])

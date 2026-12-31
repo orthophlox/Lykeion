@@ -57,9 +57,10 @@ try {
     if (path.endsWith(".js")) return route.fulfill({ status: 404, contentType: "text/plain", body: `Missing fixture module: ${path}` });
     return route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
       <body><script type="module">
-      import { marksView, readPlace } from "./marks.js";
+      import { marksView, readPlace, recentReading } from "./marks.js";
       import { state } from "./state.js";
       window.readPlace = readPlace;
+      window.recentReading = recentReading;
       window.setReader = id => { state.user = id ? {id} : null; };
       window.readingWrites = [];
       if (!location.search.includes("loggedOut")) state.user = { id: "test-user" };
@@ -142,6 +143,21 @@ try {
     args.p_user === "test-user" && args.p_work === "plato-crito" && args.p_ref === "44b#2"));
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place.test-user")).ref), "44b#2");
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place")).ref), "1");
+
+  await page.evaluate(() => {
+    const works = [{ slug: "plato-crito", title_ko: "크리톤" }];
+    window.setReader("other");
+    if (window.recentReading(works)) throw Error("cross-account history");
+    window.setReader(null);
+    if (window.recentReading(works)) throw Error("guest history");
+    window.setReader("test-user");
+    document.body.prepend(window.recentReading(works));
+  });
+  await page.getByText("이 탭에서 읽은 작품 · 1편").click();
+  assert.equal(await page.locator("details ol a").first().getAttribute("href"), "#/w/plato-crito/at/44b%232");
+  await page.getByRole("button", { name: "이 탭의 읽기 목록 지우기" }).click();
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("exarchivo.recent.v1.test-user")), null);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("lyceum.place.test-user")).ref), "44b#2");
 
   // 작품 목록 서버가 실패해도 원래 책갈피와 링크를 유지하고 검색·수정·삭제가 가능하다.
   await page.goto("http://marks.test/?catalogFail");

@@ -63,20 +63,23 @@ export async function loadWork(slug, page) {
   const from = (page - 1) * PAGE_SIZE;
   if (!db) {
     const safe = encodeURIComponent(slug);
-    const work = await json(`data/${safe}.json`);
-    const drafts = await json(`data/drafts/${safe}.json`, {});
+    const [work, drafts] = await Promise.all([
+      json(`data/${safe}.json`), json(`data/drafts/${safe}.json`, {}),
+    ]);
     const passages = work.passages.slice(from, from + PAGE_SIZE).map((p) => {
       const d = drafts[p.ref];
       return { ...p, rev: d ? { body: d.text, notes: d.notes, is_ai: true, ai_model: d.model } : null };
     });
     return { work: await named(work), passages, total: work.passages.length };
   }
-  const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
-  const { data, count } = check(await optionalColumn("changes_requested_at", extra => db.from("passages")
+  const [work, passages] = await Promise.all([
+    db.from("works").select("*").eq("slug", slug).single().then(r => named(check(r).data)),
+    optionalColumn("changes_requested_at", extra => db.from("passages")
     .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${extra}${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
-    .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1)));
-  return { work: await named(work), passages: data, total: count };
+      .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1)).then(check),
+  ]);
+  return { work, passages: passages.data, total: passages.count };
 }
 
 // 작품의 모든 줄. textOnly면 번역 없이 원문만(바로가기·검색용).

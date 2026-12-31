@@ -1,3 +1,4 @@
+import { resultNavigation } from "./search.js";
 import { crossReferences, referenceIndex } from "./wiki-format.js";
 import { dictionary } from "./wiki-data.js";
 import { research } from "./research.js";
@@ -64,6 +65,10 @@ export async function workView(slug, page, at) {
   };
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
+    if (target?.ref === p.ref) {
+      const nav = resultNavigation();
+      if (nav) article.append(nav);
+    }
     const columns = {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),

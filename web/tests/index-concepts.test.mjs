@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { concepts } from "../src/concepts.js";
-import { candidates, fold, grams } from "../src/original-index.js";
+import { candidates, fold, grams, matchRanges } from "../src/original-index.js";
 
 const texts = new Map();
 for (const item of concepts) {
@@ -28,3 +28,13 @@ for (const query of ["ἀρετή", "ΑΡΕΤΗ", "ος", "φιλόσοφοι", 
 }
 assert.deepEqual(candidates([...works, { slug: "new" }], "없는단어", { slugs, postings }, new Set([slugs[0]])),
   [works[0], { slug: "new" }]);
+
+const hits = (text, query, original = true) =>
+  matchRanges(text, query, original).map(([a, b]) => text.slice(a, b));
+assert.deepEqual(hits("«Σοφὸς,  λόγος!»", "σοφος λογοσ"), ["Σοφὸς,  λόγος"]);
+assert.deepEqual(hits("Ἀρετή ἀρετή".normalize("NFD"), "αρετη"), ["Ἀρετή", "ἀρετή"].map(s => s.normalize("NFD")));
+assert.deepEqual(hits("🌿ἀλήθεια", "ἀλήθεια"), ["ἀλήθεια"]);
+assert.deepEqual(hits("ἀρετή", "…"), []);
+assert.deepEqual(hits("가치와 가치", "가치", false), ["가치", "가치"]);
+assert.deepEqual(hits("A+B [a+b]", "a+b", false), ["A+B", "a+b"]);
+assert.deepEqual(hits("<b>x</b>", "<b>", false), ["<b>"]);

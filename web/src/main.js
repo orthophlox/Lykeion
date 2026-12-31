@@ -1,3 +1,6 @@
+import { contributorView } from "./community.js";
+import { authorView } from "./authors.js";
+import { parallelView } from "./parallel.js";
 import { conceptView } from "./wiki.js";
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
@@ -30,7 +33,7 @@ import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
 import { reviewView } from "./review.js";
 import { revisionView } from "./revision-view.js";
-import { searchView } from "./search.js";
+import { searchView, enterSearchLink } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
 import { accountStatusNotice, defaultPerms, state } from "./state.js";
@@ -46,6 +49,7 @@ if (window.top !== window.self) {
 }
 
 const app = document.querySelector("#app");
+document.querySelector(".skip-main").addEventListener("click", () => { app.focus(); app.scrollIntoView(); });
 const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
 // 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
@@ -60,6 +64,9 @@ function route() {
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
+  if (name === "contributor") return contributorView(decode(first));
+  if (name === "author") return authorView(decode(first));
+  if (name === "parallel") return parallelView(decode(first), decode(second));
   if (name === "work" && first) return overviewView(decode(first));
   if (name === "revision" && first) return revisionView(decode(first), decode(second), decode(third));
   if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");
@@ -69,7 +76,7 @@ function route() {
   if (name === "catalog") return catalogView();
   if (name === "dashboard") return dashboardView();
   if (name === "inbox") return inboxView();
-  if (name === "reading" && first) return readingView(decode(first));
+  if (name === "reading" && first) return readingView(decode(first), decode(second));
   if (name === "print" && first) return printView(decode(first));
   if (name === "search") return searchView(decode(first), decode(second), decode(third));
   if (name === "glossary") return glossaryView();
@@ -113,7 +120,11 @@ async function render() {
     if (mine !== ticket) return;
     app.replaceChildren(...(missing
       ? [h("h1", {}, "없는 작품입니다"), h("p", {}, "주소가 바뀌었거나 잘못 적혔습니다. ", h("a", { href: "#/" }, "작품 목록 보기"))]
-      : [h("p", { class: "error" }, `오류: ${error.message}`)]));
+      : [h("p", { class: "error", role: "alert" }, `오류: ${error.message}`),
+        h("button", { type: "button", onclick: event => {
+          event.currentTarget.disabled = true;
+          render();
+        } }, "화면 다시 불러오기")]));
   }
 }
 
@@ -133,6 +144,7 @@ function navigate() {
     history.replaceState(null, "", shown || location.pathname); // hashchange를 다시 일으키지 않는다
     return;
   }
+  enterSearchLink();
   closeLexicon();
   render();
   refreshBadges();

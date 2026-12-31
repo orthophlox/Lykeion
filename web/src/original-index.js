@@ -36,3 +36,32 @@ export async function loadOriginalIndex() {
   })().catch(error => { pending = null; throw error; });
   return pending;
 }
+
+// 정규화로 사라진 부호와 결합 악센트까지 원래 문자열의 범위로 되돌린다.
+export function matchRanges(text, query, original) {
+  if (!query) return [];
+  if (!original) {
+    const literal = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return [...text.matchAll(new RegExp(literal, "giu"))].map(m => [m.index, m.index + m[0].length]);
+  }
+  const needle = fold(query);
+  if (!needle) return [];
+  const starts = [], ends = [];
+  let normalized = "";
+  for (const { 0: token, index } of text.matchAll(/[^\p{M}]\p{M}*/gu)) {
+    const part = /^\s/.test(token) ? " " : fold(token);
+    if (!part || (part === " " && (!normalized || normalized.endsWith(" ")))) continue;
+    normalized += part;
+    for (let i = 0; i < part.length; i++) {
+      starts.push(index);
+      ends.push(index + token.length);
+    }
+  }
+  const ranges = [];
+  for (let i = normalized.indexOf(needle); i >= 0; i = normalized.indexOf(needle, i + needle.length)) {
+    const start = starts[i], end = ends[i + needle.length - 1];
+    if (start < ranges.at(-1)?.[1]) ranges.at(-1)[1] = end;
+    else ranges.push([start, end]);
+  }
+  return ranges;
+}

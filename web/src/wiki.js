@@ -5,7 +5,7 @@ import { diffWords } from "./diff.js";
 import { explain } from "./messages.js";
 import { fold } from "./original-index.js";
 import { address, terms, renderBody, currentSlug, sections, replaceSection, contributors, threads } from "./wiki-format.js";
-import { dictionary, wikiRows, wikiCall } from "./wiki-data.js";
+import { dictionary, wikiRows, wikiCall, wikiVersion } from "./wiki-data.js";
 
 const button = (text, onclick) => h("button", { type: "button", onclick }, text);
 const status = page => page.protected ? "보호됨" : page.latest === page.approved ? "검토 완료"
@@ -37,20 +37,38 @@ function editor(host, pages, page, initial = page, section = null) {
   }
   populate({ ...initial, body: section?.value ?? initial?.body, summary: section ? "문단 편집" : initial && initial.version !== base ? initial.version + "판으로 복원" : "" });
   body.defaultValue = body.value;
-  let draft;
-  try { draft = JSON.parse(localStorage.getItem(key)); } catch { /* 저장을 막은 브라우저 */ }
+  let draft, opened, owned = null;
+  try {
+    opened = localStorage.getItem(key);
+    draft = JSON.parse(opened);
+  } catch { /* 저장소가 차단돼도 서버 편집은 허용한다. */ }
+  const changed = "다른 임시 글을 보호하기 위해 자동 저장을 멈췄습니다. 필요한 내용을 복사한 뒤 다시 열어 주세요.";
+  const initialValues = JSON.stringify(snapshot());
   const restore = draft && button("임시 글 불러오기", () => {
     if (draft.base !== base) {
       message.textContent = "이후 새 판이 등록됐습니다. 임시 글을 비교해 필요한 내용을 복사하세요.";
       preview.replaceChildren(h("pre", {}, draft.body));
       return;
     }
+    if (JSON.stringify(snapshot()) !== initialValues) {
+      if (!confirm("현재 입력한 내용을 임시 글로 바꿀까요?")) return;
+    }
     populate(draft);
+    owned = opened;
+    message.textContent = "";
     restore.remove();
   });
   function keep() {
     if (owner !== state.user?.id) return;
-    try { localStorage.setItem(key, JSON.stringify({ base, ...snapshot() })); }
+    try {
+      if (localStorage.getItem(key) !== owned) {
+        message.textContent = changed;
+        return;
+      }
+      const next = JSON.stringify({ base, ...snapshot() });
+      localStorage.setItem(key, next);
+      owned = next;
+    }
     catch { message.textContent = "이 기기에는 임시 저장할 수 없습니다."; }
   }
   function close() {
@@ -58,7 +76,17 @@ function editor(host, pages, page, initial = page, section = null) {
     host.replaceChildren();
   }
   const erase = button("임시 글 삭제", () => {
-    try { localStorage.removeItem(key); restore?.remove(); toast("기기의 임시 글을 삭제했습니다."); }
+    try {
+      if (localStorage.getItem(key) !== (owned ?? opened)) {
+        message.textContent = changed;
+        return;
+      }
+      localStorage.removeItem(key);
+      opened = owned = null;
+      restore?.remove();
+      message.textContent = "";
+      toast("기기의 임시 글을 삭제했습니다.");
+    }
     catch { toast("임시 글을 삭제하지 못했습니다."); }
   });
   const importAI = !section && page?.approved && h("details", {}, h("summary", {}, "AI 제안 문단 가져오기"),
@@ -71,7 +99,7 @@ function editor(host, pages, page, initial = page, section = null) {
         const data = JSON.parse(await file.text());
         if (data.slug !== page.slug || data.version !== page.approved || typeof data.paragraph !== "string" ||
             data.paragraph.length > 3000 || !data.paragraph.trim() || /[\r\n]|\[\[/.test(data.paragraph) ||
-            !/^[a-z0-9.-]{1,80}$/i.test(data.model)) throw new Error();
+            typeof data.model !== "string" || !/^[a-z0-9.-]{1,80}$/i.test(data.model)) throw new Error();
         if (submit.disabled || !form.isConnected || owner !== state.user?.id) return;
         const next = body.value + "\n\n**AI 제안 · " + data.model + "** " + data.paragraph;
         if (next.length > body.maxLength) throw new Error();
@@ -101,8 +129,16 @@ function editor(host, pages, page, initial = page, section = null) {
       message.textContent = explain(e, "저장 실패");
       return;
     }
-    try { localStorage.removeItem(key); } catch { /* 저장소 사용 불가 */ }
+    try {
+      if (owned !== null && localStorage.getItem(key) === owned) localStorage.removeItem(key);
+    } catch { /* 저장소 사용 불가 */ }
+    if (!form.isConnected) return;
     close();
+    if (state.dirty) {
+      host.append(h("p", { role: "status" }, "문서를 저장했습니다. 토론 작성을 마치고 새 판을 확인하세요. ",
+        button("저장한 판 불러오기", () => state.dirty ? toast("작성 중인 글이 있습니다.") : state.render())));
+      return;
+    }
     toast("새 판을 저장했습니다. 검토 전에는 기존 승인판이 기본으로 보입니다.");
     if (page) await state.render(); else location.hash = address(values);
   } }, h("h2", {}, section ? "문단 편집" : page ? "문서 편집" : "새 개념 문서"), restore,
@@ -118,38 +154,98 @@ function editor(host, pages, page, initial = page, section = null) {
   (page ? body : slug).focus();
 }
 
-function historyPanel(versions, edit) {
-  const listing = h("div");
-  const compare = (a, b) => {
-    const text = v => [v.name, v.terms, v.body].join("\n");
-    listing.replaceChildren(h("p", {}, a.version + "판 → " + b.version + "판"),
-      h("pre", {}, diffWords(text(a), text(b)).map(part =>
-        h(part.type === "add" ? "ins" : part.type === "del" ? "del" : "span", {}, part.text))));
-  };
-  return h("details", {}, h("summary", {}, "수정 이력 · " + versions.length + "판"), listing,
-    versions.map(v => h("details", {}, h("summary", {}, v.version + "판 · " + (v.writer?.display_name ?? v.restored_name ?? "초기 수록") + " · " + when(v.created_at) + " " + v.summary),
-      h("pre", {}, v.body), v.version !== versions[0].version && [
-        button("최신 판과 비교", () => compare(v, versions[0])),
-        edit && button("이 판으로 되돌리기", () => edit(v))])));
+function deferredPanel(label, read, render) {
+  const content = h("div");
+  const panel = h("details", {}, h("summary", {}, label), content);
+  let started = false;
+  async function load() {
+    if (started || !panel.open) return;
+    started = true;
+    content.replaceChildren(h("p", { role: "status" }, "불러오는 중입니다."));
+    try {
+      content.replaceChildren(render(await read()));
+    } catch {
+      started = false;
+      content.replaceChildren(h("p", { role: "alert" }, "자료를 불러오지 못했습니다. ", button("다시 시도", load)));
+    }
+  }
+  panel.addEventListener("toggle", load);
+  return panel;
+}
+
+function historyPanels(latest, edit) {
+  let pending;
+  function metadata() {
+    pending ??= wikiRows("wiki_versions", latest.slug, latest.version).then(rows => {
+      if (rows.length !== latest.version || rows.some((r, i) => r.version !== latest.version - i)) {
+        throw new Error("판 번호 불일치");
+      }
+      return rows;
+    }).catch(error => { pending = null; throw error; });
+    return pending;
+  }
+  const history = deferredPanel("수정 이력 · " + latest.version + "판", metadata, rows => {
+    const list = h("div");
+    const more = button("이전 판 더 보기", append);
+    let offset = 0;
+    function append() {
+      for (const v of rows.slice(offset, offset + 30)) {
+        const label = v.version + "판 · " + (v.writer?.display_name ?? v.restored_name ?? "초기 수록") +
+          " · " + when(v.created_at) + " " + v.summary;
+        list.append(deferredPanel(label, () => v.version === latest.version ? latest :
+          wikiVersion(latest.slug, v.version), revision => {
+          const diff = h("div");
+          const text = r => [r.name, r.terms, r.body].join("\n");
+          return h("div", {}, h("pre", {}, revision.body), v.version !== latest.version && [
+            button("최신 판과 비교", () => diff.replaceChildren(
+              h("p", {}, v.version + "판 → " + latest.version + "판"),
+              h("pre", {}, diffWords(text(revision), text(latest)).map(part =>
+                h(part.type === "add" ? "ins" : part.type === "del" ? "del" : "span", {}, part.text))))),
+            edit && button("이 판으로 되돌리기", () => edit(revision)), diff]);
+        }));
+      }
+      offset += 30;
+      more.hidden = offset >= rows.length;
+    }
+    append();
+    return h("div", {}, list, more);
+  });
+  const stats = deferredPanel("편집 기여자", metadata, rows => {
+    const people = contributors(rows);
+    return h("div", {}, h("p", { class: "notes" }, people.length + "명 · 계정이 연결된 판만 집계합니다."),
+      h("ol", {}, people.map(p => h("li", {}, p.name + " · 편집 " + p.edits + "회 · 승인된 판 " +
+        p.reviewed + "개 · 마지막 편집 " + p.latest + "판"))));
+  });
+  return [history, stats];
 }
 
 export async function conceptView(id) {
-  const { pages, online } = await dictionary();
+  const { pages, online, unavailable } = await dictionary();
   const page = pages.find(p => p.slug === id || p.aliases?.includes(id));
-  const follows = online && state.user ? await wikiRows("wiki_following").catch(() => null) : null;
+  const [follows, newest] = await Promise.all([
+    online && state.user ? wikiRows("wiki_following", page?.slug).catch(() => null) : null,
+    online && page ? wikiVersion(page.slug).catch(() => null) : null,
+  ]);
+  const retry = () => button("문서 다시 불러오기", () => {
+    if (state.dirty) return toast("먼저 편집을 마치세요.");
+    return state.render();
+  });
   const watched = new Set(follows?.map(r => r.slug));
   const host = h("div");
   const root = h("section", { class: "wiki" }, h("h1", {}, "철학 개념 사전"),
     !online && h("p", { class: "notes" }, "초기 수록본을 읽고 있습니다. DB 연결 후 공동 편집할 수 있습니다."),
+    unavailable && retry(),
+    online && state.user && !follows && h("p", { role: "alert" }, "구독 상태를 확인하지 못했습니다. ", retry()),
     h("p", {}, "주제 비교와 직접 인용을 구분합니다. 검토를 마친 판을 먼저 표시합니다."));
   if (!id) {
     const input = h("input", { type: "search", placeholder: "예: 지혜, σοφία, memoria", "aria-label": "철학 개념 검색" });
     const results = h("div"), count = h("p", { role: "status" });
+    const searchText = new Map(pages.map(c => [c, fold([c.name, c.terms, c.slug, ...(c.aliases ?? []), c.body].join(" "))]));
     const onlyFollowing = h("input", { type: "checkbox" });
     onlyFollowing.addEventListener("change", draw);
     function draw() {
       const query = fold(input.value);
-      const matches = pages.filter(c => (!onlyFollowing.checked || watched.has(c.slug)) && fold([c.name, c.terms, c.slug, ...(c.aliases ?? []), c.body].join(" ")).includes(query));
+      const matches = pages.filter(c => (!onlyFollowing.checked || watched.has(c.slug)) && searchText.get(c).includes(query));
       count.textContent = matches.length + "개 개념";
       results.replaceChildren(...matches.map(c => h("section", { class: "dash-section" },
         h("h2", {}, h("a", { href: address(c) }, c.name)), h("span", { class: "badge" }, status(c)),
@@ -161,8 +257,9 @@ export async function conceptView(id) {
     if (follows) root.append(h("label", {}, onlyFollowing, " 구독 중인 문서만"));
     if (online && state.user && canEdit()) root.append(button("새 문서", () => editor(host, pages)));
     if (online && state.admin) {
-      const reports = await wikiRows("wiki_notes");
-      root.append(h("details", {}, h("summary", {}, "관리자 신고함 · " + reports.length),
+      const reports = await wikiRows("wiki_notes").catch(() => null);
+      if (!reports) root.append(h("p", { role: "alert" }, "신고함을 불러오지 못했습니다. ", retry()));
+      else root.append(h("details", {}, h("summary", {}, "관리자 신고함 · " + reports.length),
         reports.map(n => h("p", {}, h("a", { href: address(n) }, n.slug + " · " + n.version + "판"),
           " ", n.body, button("처리 완료", () => act("close", { p_id: n.id }))))));
     }
@@ -188,7 +285,8 @@ export async function conceptView(id) {
     });
     root.append(toggle);
   }
-  if (online && state.admin) root.append(button("주소 이동", async () => {
+  const historyReady = online && newest?.version === page.latest;
+  if (historyReady && state.admin) root.append(button("주소 이동", async () => {
     if (state.dirty) return toast("먼저 편집을 마치세요.");
     const next = prompt("새 주소를 입력하세요. 이전 주소도 유지됩니다.", currentSlug(page))?.trim();
     if (!next || next === currentSlug(page)) return;
@@ -197,10 +295,10 @@ export async function conceptView(id) {
       location.hash = "#/concepts/" + next;
     } catch (e) { alert(explain(e)); }
   }));
-  const versions = online ? await wikiRows("wiki_versions", page.slug) : [page];
-  const latest = versions[0];
-  if (!latest || latest.version !== page.latest) return [root, h("p", {}, "문서가 변경됐습니다. 새로고침해 주세요.")];
-  const edit = online && state.user && canEdit() && (!page.protected || state.admin)
+  if (online && !historyReady) root.append(h("p", { role: "alert" },
+    "수정 이력을 확인하지 못해 읽기 전용으로 표시합니다. ", retry()));
+  const latest = historyReady ? newest : page;
+  const edit = historyReady && state.user && canEdit() && (!page.protected || state.admin)
     ? v => editor(host, pages, page, v) : null;
   const display = h("div");
   let current;
@@ -215,7 +313,7 @@ export async function conceptView(id) {
           editor(host, pages, page, v, part)), part.value.slice(0, 100))))),
       checkText(v.body, pages).map(w => h("p", { class: "notes" }, w)),
       compareSources(() => v.body, pages), graph(v, pages),
-      online && canReview() && current === page.latest && current !== page.approved &&
+      historyReady && canReview() && current === page.latest && current !== page.approved &&
         latest.author_id !== state.user?.id && (!page.protected || state.admin) &&
         button("이 판 승인", () => {
           if (confirm(current + "판을 기본으로 공개할까요?")) moderate(page, "approve");
@@ -224,17 +322,24 @@ export async function conceptView(id) {
   show(page);
   if (latest.version !== page.version) root.append(button("최신 편집판", () => show(latest)), button("승인판", () => show(page)));
   if (edit) root.append(button("최신 판 편집", () => edit(latest)));
-  if (online && state.admin) root.append(button(page.protected ? "보호 해제" : "편집 보호", () =>
+  if (historyReady && state.admin) root.append(button(page.protected ? "보호 해제" : "편집 보호", () =>
     moderate(page, page.protected ? "unlock" : "lock")));
   root.append(host, display);
-  if (online) {
-    const people = contributors(versions);
-    root.append(historyPanel(versions, edit),
-      h("details", {}, h("summary", {}, "편집 기여자 · " + people.length + "명"),
-        h("p", { class: "notes" }, "이 문서에서 계정이 연결된 판만 집계합니다. 초기 수록판과 계정 없이 복원한 판은 제외합니다."),
-        h("ol", {}, people.map(p => h("li", {}, p.name + " · 편집 " + p.edits + "회 · 승인된 판 " +
-          p.reviewed + "개 · 마지막 편집 " + p.latest + "판")))),
-      discussion(page, await wikiRows("wiki_notes", page.slug), () => current));
+  if (historyReady) {
+    root.append(...historyPanels(latest, edit));
+    const talk = h("div");
+    root.append(talk);
+    async function loadDiscussion() {
+      talk.replaceChildren(h("p", { role: "status" }, "토론을 불러오는 중입니다."));
+      try {
+        const notes = await wikiRows("wiki_notes", page.slug);
+        talk.replaceChildren(discussion(page, notes, () => current, loadDiscussion));
+      } catch {
+        talk.replaceChildren(h("p", { role: "alert" }, "토론을 불러오지 못했습니다. ",
+          button("토론 다시 불러오기", loadDiscussion)));
+      }
+    }
+    void loadDiscussion();
   }
   return [root];
 }
@@ -242,7 +347,10 @@ export async function conceptView(id) {
 async function act(name, args) {
   if (state.dirty) return toast("먼저 편집을 저장하거나 취소하세요.");
   try {
+    const source = location.hash;
     await wikiCall(name, args);
+    if (source !== location.hash) return;
+    if (state.dirty) return toast("처리했습니다. 작성 중인 글을 마친 후 화면을 새로고침하세요.");
     await state.render();
   } catch (e) { alert(explain(e, "처리 실패")); }
 }
@@ -251,7 +359,7 @@ function moderate(page, action) {
   return act("moderate", { p_slug: page.slug, p_version: page.latest, p_action: action });
 }
 
-function discussion(page, notes, current) {
+function discussion(page, notes, current, reload) {
   const panel = h("section", {}, h("h3", {}, "문서 토론"));
   const writable = state.user && can("comment");
   function message(n) {
@@ -263,14 +371,45 @@ function discussion(page, notes, current) {
   }
   function composer(parent = null) {
     const input = h("textarea", { required: true, maxlength: 2000, "aria-label": parent ? "답글 내용" : "공개 토론 내용" });
+    const owner = state.user.id;
+    const notice = h("p", { role: "status" });
+    const send = h("button", {}, parent ? "현재 판에 답글 저장" : "현재 표시된 판에 공개 댓글 남기기");
+    let dirty = false;
+    function track() {
+      const next = input.value.length > 0;
+      if (next !== dirty) state.dirty = Math.max(0, state.dirty + (next ? 1 : -1));
+      dirty = next;
+    }
+    input.addEventListener("input", track);
     return h("form", { class: "wiki-form", onsubmit: async e => {
       e.preventDefault();
-      const send = e.currentTarget.querySelector("button");
-      send.disabled = true;
-      await act("post", { p_slug: page.slug, p_version: current(), p_body: input.value, p_report: false,
-        ...(parent ? { p_parent: parent } : {}) });
-      send.disabled = false;
-    } }, input, h("button", {}, parent ? "현재 판에 답글 저장" : "현재 표시된 판에 공개 댓글 남기기"));
+      if (send.disabled || state.user?.id !== owner) return;
+      if (!input.value.trim()) {
+        notice.textContent = "내용을 입력하세요.";
+        return;
+      }
+      send.disabled = input.readOnly = true;
+      notice.textContent = "저장 중입니다.";
+      try {
+        await wikiCall("post", { p_slug: page.slug, p_version: current(), p_body: input.value, p_report: false,
+          ...(parent ? { p_parent: parent } : {}) });
+      } catch (error) {
+        notice.textContent = explain(error, "저장 실패");
+        return;
+      } finally {
+        send.disabled = input.readOnly = false;
+      }
+      if (!input.isConnected) return;
+      input.value = "";
+      track();
+      const hasDraft = () => [...panel.querySelectorAll("textarea")].some(t => t.value);
+      if (hasDraft()) {
+        notice.replaceChildren("저장했습니다. 다른 토론 글을 마친 뒤 목록을 새로고침해 주세요. ",
+          button("토론 목록 새로고침", () => hasDraft() ? toast("작성 중인 토론 글이 있습니다.") : reload()));
+      } else {
+        await reload();
+      }
+    } }, input, send, notice);
   }
   for (const { root, replies } of threads(notes)) {
     panel.append(h("article", { class: "dash-section" }, message(root),

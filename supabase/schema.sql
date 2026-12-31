@@ -1238,6 +1238,56 @@ begin
 end $$;
 
 -- 알림: 내가 고치거나 댓글 단 줄에 다른 사람이 남긴 수정과 댓글. 공개 자료만 읽으므로 부른 사람 권한으로 돈다.
+-- Private snapshots. A client must present both the account and the version it read.
+create table if not exists public.research_notes (
+  member uuid primary key references auth.users(id) on delete cascade,
+  version bigint not null default 1,
+  entries jsonb not null check (jsonb_typeof(entries)='array' and octet_length(entries::text)<=2000000)
+);
+create table if not exists public.work_following (
+  member uuid not null references auth.users(id) on delete cascade,
+  slug text not null references public.works(slug) on update cascade on delete cascade,
+  since timestamptz not null default clock_timestamp(),
+  primary key(member,slug)
+);
+alter table public.research_notes enable row level security;
+alter table public.work_following enable row level security;
+revoke all on public.research_notes,public.work_following from public,anon,authenticated;
+grant select on public.research_notes,public.work_following to authenticated;
+drop policy if exists private_notes on public.research_notes;
+create policy private_notes on public.research_notes for select to authenticated using(member=auth.uid());
+drop policy if exists private_subscriptions on public.work_following;
+create policy private_subscriptions on public.work_following for select to authenticated using(member=auth.uid());
+
+create or replace function public.sync_notes(p_member uuid,p_version bigint,p_entries jsonb)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare next_version bigint;
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_member then raise exception 'login_required'; end if;
+  if p_version=0 then
+    insert into public.research_notes(member,entries) values(p_member,p_entries)
+    on conflict do nothing returning version into next_version;
+  else
+    update public.research_notes set entries=p_entries,version=version+1
+    where member=p_member and version=p_version returning version into next_version;
+  end if;
+  if next_version is null then raise exception 'version_conflict'; end if;
+  return next_version;
+end $$;
+
+create or replace function public.follow_work(p_member uuid,p_slug text,p_on boolean)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_member then raise exception 'login_required'; end if;
+  if p_on then
+    insert into public.work_following(member,slug) values(p_member,p_slug) on conflict do nothing;
+  else
+    delete from public.work_following where member=p_member and slug=p_slug;
+  end if;
+end $$;
+revoke execute on function public.sync_notes(uuid,bigint,jsonb),public.follow_work(uuid,text,boolean) from public,anon;
+grant execute on function public.sync_notes(uuid,bigint,jsonb),public.follow_work(uuid,text,boolean) to authenticated;
+
 create or replace function public.my_activity()
 returns table (kind text, work_slug text, ref text, actor text, body text, at timestamptz)
 language sql stable security invoker set search_path = '' as $$
@@ -1248,7 +1298,9 @@ language sql stable security invoker set search_path = '' as $$
   ), events as (
     select 'revision'::text as kind, r.passage_id, r.author_id, left(r.body, 200) as body, r.created_at as at
       from public.revisions r
-     where r.passage_id in (select passage_id from mine) and r.author_id <> auth.uid()
+     where r.author_id <> auth.uid() and (r.passage_id in (select passage_id from mine)
+       or exists (select from public.work_following f join public.passages watched on watched.work_slug=f.slug
+         where f.member=auth.uid() and watched.id=r.passage_id and r.created_at>=f.since))
     union all
     select c.kind, c.passage_id, c.author_id, left(c.body, 200), c.created_at
       from public.comments c
@@ -2506,3 +2558,103 @@ begin
 end $$;
 revoke execute on function public.wiki_restore(jsonb) from public,anon,authenticated;
 grant execute on function public.wiki_restore(jsonb) to service_role;
+
+-- 작품 단위 토론. 작품 데이터를 다시 적재해도 글과 목표는 남긴다.
+create table if not exists public.work_posts (
+  id bigint generated always as identity primary key,
+  slug text not null, parent_id bigint references public.work_posts(id),
+  author_id uuid not null references public.profiles(id),
+  body text not null check(length(body) between 1 and 2000),
+  created_at timestamptz not null default now(), hidden boolean not null default false
+);
+create index if not exists work_posts_slug on public.work_posts(slug,id);
+create index if not exists work_posts_rate on public.work_posts(author_id,created_at);
+alter table public.work_posts enable row level security;
+revoke all on public.work_posts from public,anon,authenticated;
+grant select on public.work_posts to anon,authenticated,service_role;
+drop policy if exists visible_posts on public.work_posts;
+create policy visible_posts on public.work_posts for select using(not hidden);
+drop policy if exists discussion_authors on public.profiles;
+create policy discussion_authors on public.profiles for select using(
+  exists(select from public.work_posts p where p.author_id=profiles.id and not p.hidden));
+
+create or replace function public.post_work(p_slug text,p_body text,p_parent bigint default null)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare uid uuid := auth.uid(); result bigint;
+begin
+  perform 1 from public.profiles where id=uid for update;
+  if not public.can('comment') then raise exception 'not_approved'; end if;
+  if p_body is null or p_body !~ '[^[:space:]]' then raise exception 'empty'; end if;
+  if length(p_body)>2000 then raise exception 'too_long'; end if;
+  if not exists(select from public.works where slug=p_slug) then raise exception 'no_work'; end if;
+  if (select count(*) from public.work_posts where author_id=uid and created_at>now()-interval '10 minutes')>=20
+    then raise exception 'rate_limited'; end if;
+  if p_parent is not null then
+    perform 1 from public.work_posts where id=p_parent and slug=p_slug and not hidden and parent_id is null for share;
+    if not found then raise exception 'invalid_thread'; end if;
+  end if;
+  insert into public.work_posts(slug,body,author_id,parent_id) values(p_slug,btrim(p_body),uid,p_parent) returning id into result;
+  return result;
+end $$;
+
+create or replace function public.hide_work_post(p_id bigint)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  update public.work_posts set hidden=true where id=p_id and not hidden
+    and (author_id=auth.uid() or public.is_admin());
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+
+create table if not exists public.work_goals (
+  slug text primary key, target integer not null check(target between 1 and 100), due date not null
+);
+alter table public.work_goals enable row level security;
+revoke all on public.work_goals from public,anon,authenticated;
+grant select on public.work_goals to anon,authenticated,service_role;
+drop policy if exists public_read on public.work_goals;
+create policy public_read on public.work_goals for select using(true);
+
+create or replace function public.set_work_goal(p_slug text,p_target integer,p_due date)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists(select from public.works where slug=p_slug) then raise exception 'no_work'; end if;
+  if p_target is null and p_due is null then
+    delete from public.work_goals where slug=p_slug;
+    return;
+  end if;
+  if p_target is null or p_target not between 1 and 100 or p_due is null or not isfinite(p_due)
+    then raise exception 'invalid_goal'; end if;
+  insert into public.work_goals values(p_slug,p_target,p_due)
+    on conflict(slug) do update set target=excluded.target,due=excluded.due;
+end $$;
+revoke execute on function public.post_work(text,text,bigint),public.hide_work_post(bigint),public.set_work_goal(text,integer,date) from public,anon;
+grant execute on function public.post_work(text,text,bigint),public.hide_work_post(bigint),public.set_work_goal(text,integer,date) to authenticated;
+
+create or replace view public.goal_progress with (security_invoker=true) as
+  select g.slug,g.target,g.due,count(p.id) as total,count(r.reviewed_at) as reviewed,
+    count(*) filter(where r.reviewed_at>=now()-interval '30 days') as recent
+  from public.work_goals g left join public.passages p on p.work_slug=g.slug and not p.retired
+  left join public.revisions r on r.id=p.current_revision_id and r.hidden_at is null
+  group by g.slug;
+
+-- 공개된 기여만 집계한다. 계정이 없는 복원 기록, 차단 및 탈퇴 계정은 제외한다.
+create or replace view public.public_contributions with (security_invoker=false) as
+  select a.id as member,a.display_name,e.kind,e.slug,count(*) as actions,max(e.at) as last_at
+  from (
+    select r.author_id as uid,'translation' as kind,p.work_slug as slug,r.created_at as at
+      from public.revisions r join public.passages p on p.id=r.passage_id
+      where not p.retired and not r.is_ai and r.hidden_at is null
+    union all
+    select r.reviewed_by,'review',p.work_slug,r.reviewed_at
+      from public.revisions r join public.passages p on p.id=r.passage_id
+      where not p.retired and r.reviewed_at is not null and r.hidden_at is null
+    union all
+    select author_id,'wiki',slug,created_at from public.wiki_versions
+    union all
+    select reviewer_id,'wiki_review',slug,reviewed_at from public.wiki_versions where reviewed_at is not null
+  ) e join public.profiles a on a.id=e.uid
+  where not a.is_blocked and exists(select from auth.users u where u.id=a.id)
+  group by a.id,e.kind,e.slug;
+revoke all on public.goal_progress,public.public_contributions from public,anon,authenticated;
+grant select on public.goal_progress,public.public_contributions to anon,authenticated,service_role;

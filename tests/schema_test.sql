@@ -25,6 +25,24 @@ reset role;
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
+begin;
+set local role authenticated;
+select sync_notes(auth.uid(),0,'[{"note":"비공개"}]');
+select pg_temp.must_fail('select sync_notes(auth.uid(),0,''[]'')','version_conflict');
+select sync_notes(auth.uid(),1,'[]');
+select pg_temp.must_fail('select sync_notes(auth.uid(),1,''[]'')','version_conflict');
+select follow_work(auth.uid(),'w',true);
+do $$ begin assert exists(select from work_following); end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert not exists(select from research_notes);
+  assert not exists(select from work_following);
+end $$;
+select pg_temp.must_fail('select sync_notes(''00000000-0000-0000-0000-00000000000a'',2,''[]'')','login_required');
+set local role anon;
+select pg_temp.must_fail('select * from research_notes','permission denied');
+rollback;
+
 -- 읽던 자리는 계정마다 하나이며 늦게 도착한 옛 기록을 무시한다.
 begin;
 insert into passages (id, work_slug, ref, seq, text) overriding system value values (9000,'w','2',2,'Secunda linea');
@@ -98,6 +116,17 @@ select pg_temp.must_fail('select set_role(''00000000-0000-0000-0000-00000000000a
 select pg_temp.must_fail('select * from list_members()', 'admin_required');
 reset role;
 update profiles set role = 'editor';
+begin;
+set local role authenticated;
+select follow_work(auth.uid(),'w',true);
+reset role;
+insert into revisions(id,passage_id,body,author_id,created_at) overriding system value
+values (99001,1,'구독 번역','00000000-0000-0000-0000-00000000000b',clock_timestamp());
+set local role authenticated;
+do $$ begin assert exists(select from my_activity() where body='구독 번역'); end $$;
+select follow_work(auth.uid(),'w',false);
+do $$ begin assert not exists(select from my_activity() where body='구독 번역'); end $$;
+rollback;
 set role authenticated;
 select pg_temp.must_fail('select editing_pause(true)', 'admin_required');
 select pg_temp.must_fail('select * from activity_warnings()', 'admin_required');
@@ -184,6 +213,28 @@ select pg_temp.must_fail('update wiki_pages set protected=false','permission den
 select pg_temp.must_fail('delete from wiki_versions','permission denied');
 select wiki_save('test',0,'시험','test','내용','생성');
 select wiki_save('test',1,'시험','test','두 번째','편집');
+select pg_temp.must_fail('insert into work_posts(slug,body) values (''w'',''x'')','permission denied');
+select pg_temp.must_fail('select set_work_goal(''w'',50,current_date)','admin_required');
+select pg_temp.must_fail('select post_work(''w'',''  '')','empty');
+select post_work('w','새 주제');
+select post_work('w','답글',id) from work_posts where parent_id is null;
+select pg_temp.must_fail(format('select post_work(''w'',''x'',%s)',id),'invalid_thread') from work_posts where parent_id is not null;
+do $$ begin assert exists(select from public_contributions where member=auth.uid() and kind='wiki' and slug='test' and actions=2); end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail(format('select hide_work_post(%s)',id),'not_yours') from work_posts where parent_id is null;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select set_work_goal(''w'',101,current_date)','invalid_goal');
+select set_work_goal('w',75,current_date+30);
+select hide_work_post(id) from work_posts where parent_id is null;
+set local role anon;
+select pg_temp.must_fail('select post_work(''w'',''x'')','permission denied');
+do $$ begin
+  assert (select count(*)=1 from work_posts);
+  assert (select target=75 and total>0 from goal_progress where slug='w');
+  assert exists(select from public_contributions where kind='wiki');
+end $$;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
 select pg_temp.must_fail('select wiki_save(''test'',1,''x'','''',''x'','''')','conflict');
 select pg_temp.must_fail('select wiki_save(''test'',0,''x'','''',''x'','''')','conflict');
 select wiki_save('soul',1,'영혼','ψυχή','수정','수정');
