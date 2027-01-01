@@ -1,6 +1,7 @@
 import { originalIndex } from "./scripts/original-index.mjs";
 // 빌드 설정. 배포본에만 CSP(허용한 곳 말고는 불러오거나 접속하지 못하게 하는 규칙)를 넣는다.
 import { defineConfig, loadEnv } from "vite";
+import { damagedIndex } from "./scripts/damaged.mjs";
 import { workPages } from "./scripts/work-pages.mjs";
 
 export default defineConfig(({ mode }) => {
@@ -12,7 +13,7 @@ export default defineConfig(({ mode }) => {
     base: "./",
     // 작은 글꼴 조각을 data: 주소로 끼워 넣으면 CSP가 막으므로 모두 파일로 둔다.
     build: { assetsInlineLimit: 0 },
-    plugins: [originalIndex(), workPages(), {
+    plugins: [originalIndex(), damagedIndex(), workPages(), {
       // KOPUB_WEBFONT=off면 KoPub 파일을 배포하지 않고, 방문자 기기에 있는 것만 쓴다 (docs/KOPUB.md).
       name: "kopub-switch",
       enforce: "pre",
