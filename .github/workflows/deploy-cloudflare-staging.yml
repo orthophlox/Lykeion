@@ -2,6 +2,11 @@ name: Deploy Cloudflare staging
 
 on:
   workflow_dispatch:
+    inputs:
+      web_only:
+        description: "웹 화면만 업데이트 (현재 R2 원전 유지, exarchivo.com에도 반영될 수 있음)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -30,14 +35,17 @@ jobs:
             exit 1
           }
           aws --version
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      - if: ${{ !inputs.web_only }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - if: ${{ !inputs.web_only }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .cache
           key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
       - name: Generate the complete lexicon
+        if: ${{ !inputs.web_only }}
         env:
           EXARCHIVO_LEX_SLUGS: ""
         run: |
@@ -48,17 +56,35 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
+      - name: Save current public index before a web-only deployment
+        if: inputs.web_only
+        run: |
+          curl -fsS --retry 3 https://lykeion-web-staging.orthophlox.workers.dev/data/index.json -o "$RUNNER_TEMP/live-index.json"
+          jq -e 'type=="array" and length>0' "$RUNNER_TEMP/live-index.json"
       - name: Build and verify public data
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          KOPUB_WEBFONT: ${{ vars.KOPUB_WEBFONT }}
+          WEB_ONLY: ${{ inputs.web_only }}
         working-directory: web
         run: |
+          : "${VITE_SUPABASE_URL:?Configure the public Supabase URL first}"
+          : "${VITE_SUPABASE_ANON_KEY:?Configure the public anon key first}"
           npm ci
           npm run build
           node --check r2-preview-worker.mjs
+          grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' dist/index.html
+          if [[ "$WEB_ONLY" == true ]]; then
+            node scripts/check-static-assets.mjs
+            exit 0
+          fi
           node scripts/check-static-assets.mjs --require-lexicon
           manifest="$RUNNER_TEMP/exarchivo-data-manifest.json"
           node scripts/r2-manifest.mjs write public/data "$manifest"
           node scripts/r2-manifest.mjs verify dist/data "$manifest"
       - name: Upload and verify the staging R2 release
+        if: ${{ !inputs.web_only }}
         working-directory: web
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -83,21 +109,41 @@ jobs:
       - name: Deploy the staging Worker
         working-directory: web
         env:
+          WEB_ONLY: ${{ inputs.web_only }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the cloudflare-staging environment}"
+          if [[ "$WEB_ONLY" == true ]]; then
+            # Keep the live release. Stop before deployment if bindings differ from this Worker.
+            RELEASE_PREFIX="$(curl -fsS --retry 2 \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/lykeion-web-staging/settings" |
+              jq -er '.result.bindings
+                | select(any(.[]; .name=="PUBLIC_DATA" and .type=="r2_bucket" and .bucket_name=="lykeion-public-staging"))
+                | .[] | select(.name=="PUBLIC_DATA_PREFIX" and .type=="plain_text") | .text')"
+            [[ "$RELEASE_PREFIX" =~ ^releases/[a-zA-Z0-9._-]+$ ]] || exit 1
+            echo "RELEASE_PREFIX=$RELEASE_PREFIX" >> "$GITHUB_ENV"
+          fi
           printf '\n/data/\n' >> dist/.assetsignore
-          npx --yes wrangler@4.177.0 deploy --config wrangler.staging.toml \
+          npx --yes wrangler@4.177.0 deploy --keep-vars --config wrangler.staging.toml \
             --var "PUBLIC_DATA_PREFIX:$RELEASE_PREFIX"
       - name: Verify the deployed staging site
         working-directory: web
         run: |
           site="https://lykeion-web-staging.orthophlox.workers.dev"
-          curl --fail --silent --show-error --retry 4 "$site/" -o /dev/null
+          for host in "$site" https://exarchivo.com; do
+            curl -fsS --retry 4 "$host/" -o "$RUNNER_TEMP/live-home"
+            grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' "$RUNNER_TEMP/live-home" || {
+              echo "::error::Old or unexpected logo on $host. Check the Worker domain and cache."
+              exit 1
+            }
+          done
           curl --fail --silent --show-error --retry 4 --dump-header "$RUNNER_TEMP/staging-headers" \
             "$site/data/index.json" -o "$RUNNER_TEMP/staging-index.json"
           grep -iq '^x-lykeion-data-source: r2' "$RUNNER_TEMP/staging-headers"
-          cmp dist/data/index.json "$RUNNER_TEMP/staging-index.json"
+          expected=dist/data/index.json
+          if [[ -f "$RUNNER_TEMP/live-index.json" ]]; then expected="$RUNNER_TEMP/live-index.json"; fi
+          cmp "$expected" "$RUNNER_TEMP/staging-index.json"
           status="$(curl --silent --show-error -o /dev/null --write-out '%{http_code}' \
             "$site/data/exarchivo-missing-check.json")"
           test "$status" = 404
