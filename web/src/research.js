@@ -227,6 +227,17 @@ function notebook(work, list, rows) {
       toast("이 기기에 저장했습니다.");
     }
   } }, ref, color, group, word, note, h("button", { type: "submit" }, "강조·메모 저장"));
+  list.addEventListener("notebook-entry", event => {
+    const detail = event.detail;
+    if (owner !== (state.user?.id ?? "guest")) return;
+    if ((word.value || note.value) && !confirm("입력 중인 단어와 메모를 바꿀까요?")) return;
+    ref.value = detail.ref;
+    word.value = (detail.word || "").slice(0, 100);
+    note.value = (detail.text || "").slice(0, 2000);
+    for (let el = save.parentElement; el; el = el.parentElement) if (el.tagName === "DETAILS") el.open = true;
+    save.scrollIntoView({ block: "center" });
+    note.focus({ preventScroll: true });
+  });
   const anki = button("Anki 단어장 내보내기", () => {
     const cell = s => s.replace(/[\r\n\t]+/g, " ").replace(/^\s*[=+@-]/, s => "'" + s);
     const lines = read().filter(e => e.word).map(e => [cell(e.word), cell(e.note)].join("\t"));

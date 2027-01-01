@@ -1,3 +1,4 @@
+import { journal } from "./journal.js";
 import { db } from "./data.js";
 import { h, rowLink, refLabel } from "./dom.js";
 import { state } from "./state.js";
@@ -101,7 +102,7 @@ export function bookshelf(works, places) {
   const section = h("section", { class: "my-shelf" }, h("h2", {}, "독서 목록"),
     h("p", { class: "notes" }, "작품 개요에서 독서 상태를 선택하세요. 로그인하면 같은 계정의 기기에서 목록을 공유합니다. 로그인 전 목록은 별개입니다."),
     h("div", { class: "shelf-control" }, filter, query), count, list);
-  return syncView(works, (content, control, records) => {
+  return [journal(works), syncView(works, (content, control, records) => {
     function draw() {
       if (user !== owner()) return;
       const needle = query.value.trim().toLowerCase();
@@ -125,7 +126,7 @@ export function bookshelf(works, places) {
     query.oninput = filter.onchange = draw;
     draw();
     if (!content.contains(section)) content.replaceChildren(section);
-  });
+  })];
 }
 
 export function noteList() {
@@ -150,4 +151,48 @@ export function noteList() {
       ...(rows.length ? [input, list, empty] : [h("p", {}, "작품 본문의 연구 도구에서 메모를 남겨 보세요.")]));
   } catch { return h("p", {}, "연구 메모를 읽지 못했습니다."); }
   return section;
+}
+
+export function wordReview() {
+  const user = owner();
+  if (user === "guest") return null;
+  const key = "lykeion.notes.v1." + user;
+  const body = h("div", { class: "word-review", "aria-live": "polite" });
+  const title = h("summary");
+  const panel = h("details", {}, title, body);
+  const button = (name, onclick) => h("button", { type: "button", onclick }, name);
+  function draw() {
+    if (owner() !== user) return;
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      const words = list.filter(n => n.word);
+      const due = words.filter(n => !n.due || n.due <= Date.now()).sort((a,b) => (a.due || 0) - (b.due || 0));
+      title.textContent = "이 기기 단어장 · " + words.length + "개 · 복습 " + due.length + "개";
+      const card = due[0];
+      if (!card) {
+        body.textContent = words.length ? "다음 복습일 · " + new Date(Math.min(...words.map(n => n.due))).toLocaleDateString("ko-KR")
+          : "원문에서 낱말을 누르고 ‘단어장에 추가’를 선택한 뒤 뜻을 저장하세요.";
+        return;
+      }
+      function review(days) {
+        if (user !== owner()) return;
+        try {
+          const entries = JSON.parse(localStorage.getItem(key) || "[]");
+          const item = entries.find(e => e.id === card.id);
+          if (!item || JSON.stringify(item) !== JSON.stringify(card)) return draw();
+          item.days = days;
+          item.due = Date.now() + days * 86400000;
+          localStorage.setItem(key, JSON.stringify(entries));
+          draw();
+        } catch { body.textContent = "복습 결과를 저장하지 못했습니다."; }
+      }
+      const interval = Math.min(90, (card.days || 1) * 2);
+      body.replaceChildren(h("strong", {}, card.word),
+        h("p", {}, h("a", { href: rowLink(card.slug,card.ref) }, card.title + " " + refLabel(card.ref))),
+        h("details", {}, h("summary", {}, "뜻 확인"), h("p", {}, card.note),
+          button("내일 다시", () => review(1)), button("기억함 · " + interval + "일 뒤", () => review(interval))));
+    } catch { title.textContent = "단어장을 읽지 못했습니다."; }
+  }
+  draw();
+  return panel;
 }

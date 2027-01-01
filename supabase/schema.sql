@@ -333,6 +333,80 @@ end $$;
 revoke execute on function public.sync_shelf(uuid,jsonb,text,text,bigint) from public,anon;
 grant execute on function public.sync_shelf(uuid,jsonb,text,text,bigint) to authenticated;
 
+-- 사용자가 직접 확인한 독서 지점만 남긴다. 하루에 작품별로 가장 먼 위치 한 건.
+create table if not exists public.reading_days (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  slug text not null references public.works(slug) on update cascade on delete cascade,
+  ref text not null,
+  reached integer not null,
+  total integer not null,
+  primary key(user_id,day,slug)
+);
+alter table public.reading_days enable row level security;
+revoke all on public.reading_days from public,anon,authenticated;
+grant all on public.reading_days to service_role;
+
+-- 월별 목표는 해당 계정에만 보이며, 0을 지정하면 해제한다.
+create table if not exists public.reading_goals (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  days integer not null check (days between 1 and 31)
+);
+alter table public.reading_goals enable row level security;
+revoke all on public.reading_goals from public,anon,authenticated;
+grant all on public.reading_goals to service_role;
+
+create or replace function public.reading_goal(p_user uuid,p_days integer)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_user then raise exception 'login_required'; end if;
+  if p_days=0 then delete from public.reading_goals where user_id=p_user;
+  else
+    insert into public.reading_goals values(p_user,p_days)
+      on conflict(user_id) do update set days=p_days;
+  end if;
+end $$;
+create or replace function public.remove_reading_day(p_user uuid,p_day date)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_user then raise exception 'login_required'; end if;
+  delete from public.reading_days where user_id=p_user and day=p_day;
+end $$;
+revoke execute on function public.reading_goal(uuid,integer), public.remove_reading_day(uuid,date) from public,anon;
+grant execute on function public.reading_goal(uuid,integer), public.remove_reading_day(uuid,date) to authenticated;
+create or replace function public.log_reading(p_user uuid,p_day date,p_slug text,p_ref text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); pos integer; size integer; saved public.reading_days;
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  if p_day is null or p_day not between current_date-1 and current_date+1 then raise exception 'bad_reading_time'; end if;
+  select count(*) filter(where p.seq<=target.seq),count(*) into pos,size
+    from public.passages target join public.passages p on p.work_slug=target.work_slug and not p.retired
+    where target.work_slug=p_slug and target.ref=p_ref and not target.retired;
+  if pos=0 then raise exception 'no_passage'; end if;
+  insert into public.reading_days as d values(uid,p_day,p_slug,p_ref,pos,size)
+  on conflict(user_id,day,slug) do update set ref=p_ref,reached=pos,total=size
+    where excluded.reached::bigint*d.total>=d.reached::bigint*excluded.total;
+  select * into saved from public.reading_days where user_id=uid and day=p_day and slug=p_slug;
+  return to_jsonb(saved)-'user_id';
+end $$;
+
+create or replace function public.reading_month(p_user uuid,p_month date)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  return jsonb_build_object(
+    'goal',(select days from public.reading_goals where user_id=uid),
+    'days',(select coalesce(jsonb_agg(to_jsonb(d)-'user_id' order by day desc,slug),'[]') from public.reading_days d
+      where user_id=uid and day>=p_month and day<p_month+interval '1 month'),
+    'progress',(select coalesce(jsonb_agg(to_jsonb(b)-'user_id' order by day desc,slug),'[]') from
+      (select distinct on (slug) * from public.reading_days where user_id=uid
+       order by slug,reached::numeric/total desc,day desc) b));
+end $$;
+revoke execute on function public.log_reading(uuid,date,text,text), public.reading_month(uuid,date) from public,anon;
+grant execute on function public.log_reading(uuid,date,text,text), public.reading_month(uuid,date) to authenticated;
+
 -- 관리자가 요청한 새 작품. pipeline/works.py(Actions)가 처리한다. 클라이언트는 함수로만 다룬다.
 -- 값은 파일 경로와 다운로드 주소가 되므로 모양을 여기서 엄격히 제한한다(works.py도 다시 검사한다).
 create table if not exists public.work_requests (

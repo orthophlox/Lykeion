@@ -614,3 +614,16 @@ html[data-measure="wide"] .flow { max-width:56rem; }
 .shelf-book { justify-content:space-between; }
 .shelf-note small { margin-inline-start:.5rem; }
 .shelf-note p { white-space:pre-wrap; }
+
+.journal { max-width:34rem; margin-block:1rem; }
+.journal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:.2rem; margin-block:1rem; text-align:center; }
+.journal-grid span { color:var(--muted); align-self:center; }
+.journal-grid button { padding:0; min-height:2.6rem; background:var(--card); font-weight:bold; }
+.journal-grid button[aria-pressed=true] { background:var(--fg); color:var(--bg); }
+@media (max-width:400px) { .reader-bar > button { font-size:.79rem; padding-inline:.22rem; } }
+.discover { border-inline-start:3px solid var(--accent); margin-block:1rem; padding:.8rem 1rem; background:var(--card); overflow-wrap:anywhere; }
+.discover h2, .discover p { margin:.25rem 0; }
+.discover details { margin:.6rem 0 0; }
+.word-review { padding:1rem; border:1px solid var(--line); border-radius:.6rem; margin-block:.5rem; }
+.word-review strong { font-size:1.4rem; }
+.word-review p { white-space:pre-wrap; overflow-wrap:anywhere; }

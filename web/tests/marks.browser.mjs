@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const modules = Object.fromEntries(await Promise.all(
-  ["marks.js", "bookshelf.js", "marks-list.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
+  ["marks.js", "bookshelf.js", "journal.js", "marks-list.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
     [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])
 ));
 modules["data.js"] = `

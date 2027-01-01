@@ -289,6 +289,10 @@ export async function conceptView(id) {
     input.addEventListener("input", draw);
     draw();
     root.append(input);
+    if (pages.length) root.append(button("무작위 개념 읽기", () => {
+      if (state.dirty) return toast("편집을 마친 뒤 이동하세요.");
+      location.hash = address(pages[Math.floor(Math.random() * pages.length)]);
+    }));
     if (follows) root.append(h("label", {}, onlyFollowing, " 구독 중인 문서만"));
     if (online && !state.blocked) {
       root.append(button("새 문서", () => editor(host, pages)),

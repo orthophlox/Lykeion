@@ -1,4 +1,4 @@
-import { bookshelf, noteList } from "./bookshelf.js";
+import { bookshelf, noteList, wordReview } from "./bookshelf.js";
 // 로그인하면 읽던 자리와 책갈피를 계정에 보관한다. 로그인 전에는 이 브라우저에만 남긴다.
 import { db, listMarks, listWorks, setMark } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -165,7 +165,7 @@ export async function marksView() {
   if (user !== currentReader()) return [];
   const top = [h("h1", {}, "내 서재"),
     catalogUnavailable ? h("p", {}, "작품 제목을 불러오지 못해 독서 목록을 표시할 수 없습니다.") : bookshelf(works, recentPlaces(user)),
-    noteList(), h("h2", {}, "책갈피")];
+    wordReview(), noteList(), h("h2", {}, "책갈피")];
   if (!enabled) return [...top, h("p", {}, "로그인하면 책갈피를 쓸 수 있습니다.")];
   if (failed) return [...top, h("p", { role: "alert" }, "책갈피를 불러오지 못했습니다. 새로고침해 주세요.")];
   const work = h("select", { "aria-label": "책갈피 작품" });
