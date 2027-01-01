@@ -1,5 +1,5 @@
 # 사이트 배포. 보안을 위해 두 작업으로 나눈다:
-#   build  - 외부 코드(Morpheus, npm 패키지)를 실행한다. 읽기 권한만 있다.
+#   build  - 외부 코드(npm 패키지)를 실행한다. 읽기 권한만 있다.
 #   deploy - 배포 권한이 있지만 아무 코드도 실행하지 않는다.
 name: Deploy site
 on:
@@ -21,18 +21,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .cache
-          key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
-      - name: 형태 분석과 사전 데이터 생성
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -qq -y flex libfl-dev
-          pipeline/setup_lexicon.sh
-          python pipeline/lexicon.py
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
