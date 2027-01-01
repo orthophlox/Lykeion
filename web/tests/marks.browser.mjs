@@ -17,7 +17,11 @@ export const db = {
       async maybeSingle() { return window.loadReadingPlace(this.user); }
     };
   },
-  async rpc(name, args) { window.readingWrites.push({ name, args }); return { error: null }; }
+  rpc(name, args) {
+    if (name === "sync_shelf") return { abortSignal: () => window.shelfServer(args) };
+    window.readingWrites.push({ name, args });
+    return { error: null };
+  }
 };
 const key = "test.marks";
 const params = new URLSearchParams(location.search);
@@ -51,7 +55,20 @@ try {
   const page = await browser.newPage({ viewport: { width: 360, height: 700 } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("http://marks.test/**", async (route) => {
+  const shelf = {};
+  const attach = async device => {
+    await device.exposeFunction("shelfServer", ({ p_user, p_seed, p_slug, p_status, p_base }) => {
+      assert.equal(p_user, "test-user");
+      for (const [id, status] of Object.entries(p_seed ?? {})) shelf[id] ??= { status, version: 1 };
+      if (p_slug) {
+        if ((shelf[p_slug]?.version ?? 0) !== p_base) return { error: { message: "shelf_conflict" } };
+        shelf[p_slug] = { status: p_status, version: p_base + 1 };
+      }
+      return { data: structuredClone(shelf) };
+    });
+    await device.route("http://marks.test/**", serve);
+  };
+  const serve = async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1);
     if (Object.hasOwn(modules, path)) return route.fulfill({ contentType: "text/javascript", body: modules[path] });
     if (path.endsWith(".js")) return route.fulfill({ status: 404, contentType: "text/plain", body: `Missing fixture module: ${path}` });
@@ -67,7 +84,8 @@ try {
       try { document.body.append(...(await marksView()).flat().filter(Boolean)); }
       catch (error) { document.body.textContent = error.message; }
       </script></body>` });
-  });
+  };
+  await attach(page);
 
   const query = page.getByRole("searchbox", { name: "책갈피 검색" });
   const work = page.getByRole("combobox", { name: "책갈피 작품" });
@@ -194,11 +212,25 @@ try {
     localStorage.setItem("lykeion.notes.v1.test-user", JSON.stringify([{ slug:"plato-crito", ref:"43a#1", title:"크리톤", note:"연구 기록" }]));
   });
   await page.goto("http://marks.test/");
+  await page.getByText(/읽고 싶어요 1편/).waitFor();
+  const second = await browser.newPage();
+  await attach(second);
+  await second.goto("http://marks.test/");
+  await second.getByText(/읽고 싶어요 1편/).waitFor();
   await page.getByLabel("크리톤 독서 상태").selectOption("done");
+  await page.getByText("계정에 저장했습니다.").waitFor();
+  await second.getByLabel("크리톤 독서 상태").selectOption("reading");
+  await second.getByText(/다른 기기에서 변경한 상태/).waitFor();
+  assert.equal(await second.getByLabel("크리톤 독서 상태").inputValue(), "done");
   await page.reload();
   await page.getByText(/완독 1편/).waitFor();
   await page.getByText(/연구 메모 · 1개/).click();
   await page.getByText("연구 기록", {exact:true}).waitFor();
+  await second.getByLabel("크리톤 독서 상태").selectOption("");
+  await second.getByText("계정에 저장했습니다.").waitFor();
+  await second.close();
+  await page.getByRole("button", {name:"동기화",exact:true}).click();
+  await page.getByText(/완독 0편/).waitFor();
   await page.goto("http://marks.test/?loggedOut&marksFail");
   await page.getByText(/완독 0편/).waitFor();
   await page.getByText(/연구 메모 · 0개/).waitFor();
