@@ -186,6 +186,12 @@ async function lookup(work, word, ref, index, pages) {
     content.replaceChildren(...[
       concepts.map(c => h("p", {}, h("a", { href: address(c), onclick: closeLexicon }, "철학 사전 · " + c.name),
         " ", c.body.split("\n")[0].slice(0, 160))),
+      h("button", { type: "button", onclick: () => {
+        const list = document.querySelector(".rows[data-slug]");
+        if (list?.dataset.slug !== work.slug) return;
+        list.dispatchEvent(new CustomEvent("notebook-entry", { detail: { ref, word } }));
+        closeLexicon();
+      } }, "단어장에 추가"),
       found && inContext(work, found),
       others,
       !found && !analyses.length && h("p", {}, forms ? "분석 결과가 없습니다." : "낱말 분석 자료가 없습니다."),

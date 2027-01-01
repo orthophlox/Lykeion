@@ -14,7 +14,11 @@ function reader(work, rows) {
     h("body", {}, h("main", {}, h("h1", {}, title),
       h("p", {}, work.author_ko, " · Ex ArchivO · ", new Date().toISOString().slice(0,10)),
       h("p", {}, work.source_url, " · ", work.license, " · 번역 CC BY-SA 4.0"),
-      rows.map(row => h("article", {}, h("h2", {}, row.ref),
+      h("details", { id: "contents" }, h("summary", {}, "구간 바로가기"),
+        h("ol", {}, rows.filter((_, i) => i % 30 === 0).map((row, i) =>
+          h("li", {}, h("a", { href: "#line-" + i * 30 }, row.ref + " – " + rows[Math.min(i * 30 + 29, rows.length - 1)].ref))))),
+      rows.map((row, i) => h("article", { id: "line-" + i },
+        i % 30 === 0 && h("a", { href: "#contents" }, "목차로"), h("h2", {}, row.ref),
         h("p", { lang: work.lang }, row.text),
         row.rev && [h("small", {}, row.rev.reviewed_at ? "검토 완료" : row.rev.is_ai ? "AI 초벌" : "검토 전",
           " · ", row.rev.author?.display_name || row.rev.author_name || ""),

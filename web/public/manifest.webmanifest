@@ -1,0 +1,16 @@
+{
+  "name": "Ex ArchivO — 고전 원전 읽기",
+  "short_name": "Ex ArchivO",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#213c34",
+  "background_color": "#f7f7f5",
+  "icons": [{"src":"./archive-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}],
+  "shortcuts": [
+    {"name":"내 서재","url":"./#/marks"},
+    {"name":"철학 사전","url":"./#/concepts"},
+    {"name":"통합 검색","url":"./#/search"}
+  ]
+}

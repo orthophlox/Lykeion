@@ -1,3 +1,4 @@
+import { checkpoint } from "./journal.js";
 import { h, rowLink } from "./dom.js";
 import { paragraphLink, readingReference } from "./reading-position.js";
 import { dictionary } from "./wiki-data.js";
@@ -38,10 +39,20 @@ export function readerBar(root, slug, flow) {
     if (hits.length > 12) results.append(h("p", {}, "첫 12건입니다. 검색어를 더 입력해 주세요."));
   }
   input.addEventListener("input", draw);
+  const highlight = action("선택한 구절 강조·메모", () => {
+    dialog.close();
+    root.dispatchEvent(new CustomEvent("notebook-entry", { detail: selected }));
+  });
+  let selected = null;
+  dialog.insertBefore(highlight, results);
   const lookup = action("개념 찾기", async () => {
     const selection = window.getSelection();
     input.value = selection && root.contains(selection.anchorNode) && root.contains(selection.focusNode)
       ? selection.toString().trim().slice(0, 100) : "";
+    const row = selection?.anchorNode?.parentElement?.closest("article[data-ref]");
+    selected = !flow && row && root.contains(row) && row.contains(selection.focusNode) && selection.toString().trim()
+      ? { ref: row.dataset.ref, text: selection.toString().trim() } : null;
+    highlight.hidden = !selected || selected.text.length > 2000;
     dialog.showModal();
     input.focus();
     if (!data) {
@@ -51,6 +62,6 @@ export function readerBar(root, slug, flow) {
     draw();
   });
   return h("div", { class: "reader-bar no-print", role: "group", "aria-label": "독서 도구" },
-    mode, lookup, action("설정", () => document.querySelector("#prefs-button").click()),
+    mode, lookup, checkpoint(slug, () => readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight)), action("설정", () => document.querySelector("#prefs-button").click()),
     action("맨 위", () => window.scrollTo(0, 0)), dialog);
 }

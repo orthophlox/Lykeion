@@ -60,6 +60,11 @@ async function readOnly(browser, base) {
   const page = await open(browser);
   await page.goto(`${base}#/`);
   await page.getByText("원전을 함께 옮깁니다").waitFor();
+  await page.locator(".discover blockquote").waitFor();
+  await page.getByText("주제별 독서 가이드").click();
+  await page.getByLabel("독서 주제").selectOption("1");
+  await page.locator(".discover ol a").first().waitFor();
+  await page.getByText("주제별 독서 가이드").click();
 
   await page.goto(`${base}#/dashboard`);
   await page.getByRole("heading", { name: "연구 현황" }).waitFor();
@@ -329,7 +334,7 @@ async function reviewer(browser, base, colorScheme, {
     let body = [];
     if (url.pathname.includes("/rpc/")) {
       calls.push([name, route.request().postDataJSON()]);
-      body = name === "my_status" ? accountStatus
+      body = name === "sync_shelf" ? {} : name === "my_status" ? accountStatus
         : name === "badges" ? { pending: 0, reports: 0, review: 0 } : ["list_line_edits", "my_lines", "my_activity"].includes(name) ? [] : null;
     } else if (name === "works") {
       body = url.search.includes("lines_edited=eq") ? [{ slug: work.slug }]
@@ -712,6 +717,38 @@ try {
     await page.getByRole("heading", { name: "λόγος" }).waitFor();
     await page.getByText("남성 속격 단수").waitFor();
     assert.ok(authorized);
+    await page.setViewportSize({ width: 360, height: 700 });
+    let record;
+    await page.route("http://sb.test/**/rpc/*reading*", route => {
+      const req = route.request();
+      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+      if (req.method() === "OPTIONS") return route.fulfill({ headers, json: {} });
+      if (req.url().endsWith("/log_reading")) {
+        const args = req.postDataJSON();
+        assert.equal(args.p_user, "u1");
+        record = { slug: args.p_slug, day: args.p_day, ref: args.p_ref, reached: 1, total: 2 };
+        return route.fulfill({ headers, json: record });
+      }
+      return route.fulfill({ headers, json: { days: [record], progress: [record] } });
+    });
+    await page.route("**/data/lex/**", route => route.fulfill({ json: {} }));
+    await page.goto(mocked.base + "#/w/plato-crito");
+    await page.locator(".reader-bar").getByText("기록", { exact: true }).click();
+    await page.getByText("여기까지 읽음", { exact: true }).click();
+    await page.getByText(/오늘 기록한 가장 먼 지점.*50%/).waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".original .w").first().click();
+    await page.getByText("단어장에 추가").click();
+    await page.getByLabel("연구 메모").fill("시험 단어 뜻");
+    await page.getByText("강조·메모 저장").click();
+    await page.goto(mocked.base + "#/marks");
+    await page.getByText("독서 달력과 작품별 진행률").click();
+    await page.getByText(/1일 독서/).waitFor();
+    await page.getByText(/이 기기 단어장 · 1개/).click();
+    await page.getByText("뜻 확인").click();
+    await page.getByText("내일 다시").click();
+    await page.getByText(/다음 복습일/).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.close();
   }
   await wikiSmoke(browser, mocked.base, reviewer);
