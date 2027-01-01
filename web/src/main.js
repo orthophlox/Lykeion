@@ -150,13 +150,13 @@ function navigate() {
   refreshBadges();
 }
 
-// 메뉴의 알림 숫자: 관리(승인 대기·신고), 검토(검토를 기다리는 줄). 화면을 옮길 때마다 갱신한다.
+// 메뉴의 알림 숫자: 관리(신고), 검토(검토를 기다리는 줄). 화면을 옮길 때마다 갱신한다.
 async function refreshBadges() {
   if (!db) return;
   const count = state.user ? await badges().catch(() => null) : null;
   const show = (selector, text) => { document.querySelector(selector).textContent = text; };
-  show("#admin-badge", count && count.pending + count.reports ? `(${count.pending + count.reports})` : "");
-  show("#admin-count", count ? [count.pending && `가입 ${count.pending}`, count.reports && `신고 ${count.reports}`].filter(Boolean).join(" · ") : "");
+  show("#admin-badge", count && count.reports ? `(${count.reports})` : "");
+  show("#admin-count", count ? [count.reports && `신고 ${count.reports}`].filter(Boolean).join(" · ") : "");
   show("#review-count", count?.review ? String(count.review) : "");
 }
 

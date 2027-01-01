@@ -5,6 +5,31 @@ export async function wikiSmoke(browser, base, reviewer) {
   const first = { slug: "soul", name: "영혼", terms: "ψυχή", latest: 1, version: 1, approved: 1, body: "첫판" };
   const versions = [first];
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const guest = await browser.newPage({ viewport: { width: 320, height: 700 } });
+  let writes = 0;
+  await guest.route("http://sb.test/**", route => {
+    const name = new URL(route.request().url()).pathname.split("/").pop();
+    if (name === "wiki_save") writes++;
+    const rows = ["wiki_dictionary", "wiki_versions"].includes(name) ? [first] : [];
+    return route.fulfill({ headers, contentType: "application/json", body: JSON.stringify(rows) });
+  });
+  try {
+    await guest.goto(base + "#/concepts/soul");
+    const open = guest.getByRole("button", { name: "문서 편집", exact: true });
+    await open.click();
+    const body = guest.getByLabel("본문", { exact: true });
+    await body.fill("사전");
+    await body.selectText();
+    await guest.getByRole("button", { name: "굵게" }).click();
+    assert.equal(await guest.locator(".wiki-form strong").textContent(), "사전");
+    assert.equal(await guest.getByText("새 판 저장").count(), 0);
+    await guest.locator(".wiki-form").evaluate(form => form.requestSubmit());
+    await guest.getByRole("button", { name: "취소", exact: true }).click();
+    await open.click();
+    await guest.getByText("임시 글 불러오기", { exact: true }).click();
+    assert.equal(await body.inputValue(), "**사전**");
+    assert.equal(writes, 0);
+  } finally { await guest.close(); }
   const notes = [{ id: 1, version: 1, body: "첫 토론", created_at: new Date().toISOString() }];
   let metadataReads = 0, oldReads = 0, postFails = true;
   let conflict = true, historyDown = true, talkDown = true;

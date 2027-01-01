@@ -30,7 +30,7 @@ export function rollbackButton(rev) {
     && h("button", { class: "danger", onclick: () => rollback(rev.author) }, "차단 + 전체 롤백");
 }
 
-const ROLE_NAMES = { pending: "승인 대기", editor: "기여자", reviewer: "검토자" };
+const ROLE_NAMES = { pending: "읽기 전용", editor: "기여자", reviewer: "검토자" };
 
 async function change(action) {
   try {
@@ -49,12 +49,12 @@ function memberRow(m) {
       state.superadmin && !m.is_superadmin && !self && grant(false, "관리자 해제", `${m.display_name} 님의 관리자 권한을 거둘까요?`)]
     : m.is_blocked ? [h("button", { onclick: () => change(() => unblock(m.id)) }, "차단 해제")]
     : [
-        m.role === "pending" && roleButton("editor", "기여자로 승인"),
+        m.role === "pending" && roleButton("editor", "기여자로 지정"),
         m.role !== "reviewer" && roleButton("reviewer", "검토자로"),
         m.role === "reviewer" && roleButton("editor", "기여자로"),
-        m.role !== "pending" && roleButton("pending", "승인 취소"),
+        m.role !== "pending" && roleButton("pending", "읽기 전용으로"),
         state.superadmin && grant(true, "관리자로 지정", `${m.display_name} (${m.email ?? m.id}) 님을 관리자로 지정할까요?\n` +
-          "관리자는 회원 승인·차단, 역할 지정, 작품 관리를 모두 할 수 있습니다."),
+          "관리자는 회원 관리·차단, 역할 지정, 작품 관리를 모두 할 수 있습니다."),
         !m.is_it_admin && rollbackButton({ is_ai: false, author: m }),
       ];
   const operations = state.superadmin && !self && !m.is_blocked ? [
@@ -69,6 +69,7 @@ function memberRow(m) {
 
 const PERMS = {
   edit: "번역 고치기",
+  wiki_edit: "철학 사전 편집",
   comment: "댓글·번역안 쓰기",
   report: "신고하기",
   resource: "읽을거리 추가",
@@ -77,9 +78,9 @@ const PERMS = {
   sections: "목차 고치기",
 };
 
-// 역할별 권한표. 누르면 바로 저장한다. 권한표를 못 읽으면(schema.sql 적용 전) 숨긴다.
+// 역할별 권한표. 누르면 바로 저장한다. 조회 오류를 빈 권한표와 구분한다.
 function permissionTable(granted) {
-  if (!granted) return null;
+  if (!granted) return h("p", { role: "alert" }, "역할별 권한을 불러오지 못했습니다. 새로고침해 주세요.");
   const has = new Set(granted.map((g) => `${g.role}:${g.perm}`));
   const box = (role, perm) => {
     const input = h("input", { type: "checkbox", "aria-label": `${ROLE_NAMES[role]} ${PERMS[perm]}`,
@@ -98,7 +99,7 @@ function permissionTable(granted) {
   };
   const always = () => h("td", {}, h("input", { type: "checkbox", checked: true, disabled: true, "aria-label": "관리자는 항상 가능" }));
   return h("section", {}, h("h2", {}, "역할별 권한"),
-    h("p", {}, "누르면 바로 저장되고, 이용자가 새로고침하면 화면에 반영됩니다. 승인 대기는 읽기만 합니다. 회원·작품 관리와 차단·롤백은 관리자만 합니다."),
+    h("p", {}, "누르면 바로 저장되고, 이용자가 새로고침하면 화면에 반영됩니다. 신규 가입자는 기여자로 시작합니다. 회원·작품 관리와 차단·롤백은 관리자만 합니다."),
     h("div", { class: "perms-scroll", role: "region", "aria-label": "역할별 권한표", tabindex: "0" },
       h("table", { class: "perms" },
         h("thead", {}, h("tr", {}, ["할 수 있는 일", "기여자", "검토자", "관리자"].map((t) => h("th", { scope: "col" }, t)))),
@@ -190,7 +191,7 @@ export async function adminView() {
         h("button", { onclick: () => change(() => resolveReport(r.id)) }, "처리됨")),
       h("p", { class: "body" }, r.reason)))));
   return [h("h1", {}, "관리"),
-    h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
+    h("p", { class: "lead" }, "역할을 변경하기 전에 이메일을 확인하세요. 차단을 풀면 읽기 전용 상태가 됩니다."),
     !Array.isArray(warnings) ? h("p", {}, "최근 활동을 확인하지 못했습니다.") : warnings.length > 0 &&
       h("section", { role: "alert" }, h("h2", {}, "집중 활동 확인 · 최근 10분"),
         h("p", {class:"notes"}, "동일 문구 4회, 게시글 합산 16건, 1분간 수정 30건 등을 표시합니다. 정상적인 일괄 작업인지 확인하세요."),

@@ -2,7 +2,7 @@
 import { h } from "./dom.js";
 
 const GROUPS = [
-  ["pending", "승인 대기"], ["reviewer", "검토자"], ["editor", "기여자"],
+  ["pending", "읽기 전용"], ["reviewer", "검토자"], ["editor", "기여자"],
   ["superadmin", "수퍼어드민"], ["admin", "관리자"], ["it_admin", "IT 관리자"], ["blocked", "차단"],
 ];
 const normalize = (value) => String(value ?? "").normalize("NFKC").toLowerCase();

@@ -306,7 +306,7 @@ async function partialSearch(browser, base) {
 // 가짜 Supabase: 검토자로 로그인한 상태. 줄 두 개짜리 작품 하나.
 async function reviewer(browser, base, colorScheme, {
   withProposal = false,
-  accountStatus = { role: "reviewer", admin: false, blocked: false, perms: ["edit", "review", "comment"] },
+  accountStatus = { role: "reviewer", admin: false, blocked: false, perms: ["edit", "wiki_edit", "review", "comment"] },
 } = {}) {
   const page = await open(browser, { colorScheme });
   const calls = [];
@@ -359,9 +359,9 @@ async function accountRolesSmoke(browser, base) {
   const cases = [
     [{ role: "pending", admin: true, superadmin: true, it_admin: true }, "수퍼어드민", null, true, true],
     [{ role: "pending", admin: true, it_admin: true }, "관리자 · IT 관리자", null, true, true],
-    [{ role: "pending", admin: false, it_admin: true }, "IT 관리자", "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.", false, true],
+    [{ role: "pending", admin: false, it_admin: true }, "IT 관리자", "IT 관리자 계정입니다. 편집 권한은 별도로 지정합니다.", false, true],
     [{ role: "reviewer", admin: false, it_admin: true }, "IT 관리자 · 검토자", null, false, true],
-    [{ role: "pending", admin: false }, "승인 대기 (읽기)", "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.", false, false],
+    [{ role: "pending", admin: false }, "읽기 전용", "읽기 전용 계정입니다. 편집 권한은 관리자에게 문의하세요.", false, false],
     [{ role: "reviewer", admin: false, blocked: true }, "수정 제한", "이 계정은 수정이 제한되어 있습니다.", false, false],
   ];
   for (const [accountStatus, label, notice, admin, itAdmin] of cases) {

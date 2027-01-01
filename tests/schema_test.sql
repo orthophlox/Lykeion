@@ -17,11 +17,16 @@ insert into auth.identities values
   ('00000000-0000-0000-0000-00000000000a', 'google', '{"full_name":"갑"}'),
   ('00000000-0000-0000-0000-00000000000b', 'google', '{"name":"을"}'),
   ('00000000-0000-0000-0000-00000000000c', 'email', '{}');
--- 승인제: 승인 전에는 저장할 수 없다.
+-- 첫 로그인은 기여자, 관리자가 지정한 읽기 전용은 로그인해도 유지된다.
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select ensure_profile();
+do $$ begin
+  assert my_status()->>'role' = 'editor' and my_status()->'perms' ? 'wiki_edit';
+  assert not (my_status()->'perms' ? 'review');
+end $$;
 reset role;
+update profiles set role='pending' where id=auth.uid();
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
@@ -124,6 +129,7 @@ select pg_temp.must_fail('select ensure_profile()', 'google_required');
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select ensure_profile();
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select ensure_profile();
 select pg_temp.must_fail('select save_translation(1,''x'','''','''',1)', 'not_approved');
 select pg_temp.must_fail('select set_role(''00000000-0000-0000-0000-00000000000a'', ''reviewer'')', 'admin_required');
 select pg_temp.must_fail('select * from list_members()', 'admin_required');
@@ -511,6 +517,17 @@ reset role;
 update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'wiki_edit', false);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin assert my_status()->'perms' ? 'edit'; end $$;
+select pg_temp.must_fail('select wiki_save(''rights'',0,''권한'','''',''본문'','''')','not_approved');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'wiki_edit', true);
+select set_permission('editor', 'edit', false);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select wiki_save('rights',0,'권한','','본문','');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'edit', true);
 select set_permission('editor', 'glossary', true);
 select set_permission('editor', 'comment', false);
 select pg_temp.must_fail('select set_permission(''pending'', ''edit'', true)', 'check');
