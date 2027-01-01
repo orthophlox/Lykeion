@@ -290,6 +290,49 @@ grant all on public.reading_places to service_role;
 drop policy if exists own_read on public.reading_places;
 create policy own_read on public.reading_places for select to authenticated using (user_id = auth.uid());
 
+-- 삭제 표시도 남겨 이전 브라우저의 목록이 삭제된 작품을 되살리지 않도록 한다.
+create table if not exists public.reading_shelf (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  slug text not null references public.works(slug) on update cascade on delete cascade,
+  status text not null check (status in ('want','reading','done','')),
+  version bigint not null default 1,
+  primary key(user_id, slug)
+);
+alter table public.reading_shelf enable row level security;
+revoke all on public.reading_shelf from public, anon, authenticated;
+grant all on public.reading_shelf to service_role;
+
+create or replace function public.sync_shelf(p_user uuid, p_seed jsonb default '{}',
+  p_slug text default null, p_status text default null, p_base bigint default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  perform pg_advisory_xact_lock(hashtext('reading_shelf'), hashtext(uid::text));
+  if p_slug is null then
+    if jsonb_typeof(p_seed) is distinct from 'object' or octet_length(p_seed::text)>500000 then
+      raise exception 'invalid_shelf';
+    end if;
+    insert into public.reading_shelf(user_id,slug,status)
+      select uid,w.slug,s.value from jsonb_each_text(p_seed) s join public.works w on w.slug=s.key
+      where s.value in ('want','reading','done')
+      on conflict do nothing;
+  else
+    if p_status is null or p_status not in ('want','reading','done','') then raise exception 'invalid_shelf'; end if;
+    if p_base=0 then
+      insert into public.reading_shelf(user_id,slug,status) values(uid,p_slug,p_status) on conflict do nothing;
+    else
+      update public.reading_shelf set status=p_status,version=version+1
+        where user_id=uid and slug=p_slug and version=p_base;
+    end if;
+    if not found then raise exception 'shelf_conflict'; end if;
+  end if;
+  return (select coalesce(jsonb_object_agg(slug,jsonb_build_object('status',status,'version',version)), '{}')
+    from public.reading_shelf where user_id=uid);
+end $$;
+revoke execute on function public.sync_shelf(uuid,jsonb,text,text,bigint) from public,anon;
+grant execute on function public.sync_shelf(uuid,jsonb,text,text,bigint) to authenticated;
+
 -- 관리자가 요청한 새 작품. pipeline/works.py(Actions)가 처리한다. 클라이언트는 함수로만 다룬다.
 -- 값은 파일 경로와 다운로드 주소가 되므로 모양을 여기서 엄격히 제한한다(works.py도 다시 검사한다).
 create table if not exists public.work_requests (
@@ -714,6 +757,7 @@ begin
     or exists(select from public.assignments where assignee=uid)
     or exists(select from public.bookmarks where user_id=uid)
     or exists(select from public.reading_places where user_id=uid)
+    or exists(select from public.reading_shelf where user_id=uid)
   then raise exception 'private_data_remaining'; end if;
 end $$;
 

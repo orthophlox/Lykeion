@@ -67,6 +67,16 @@ insert into passages (id, work_slug, ref, seq, text) overriding system value val
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select save_reading_place(auth.uid(), 'w', '2', now());
+do $$ begin
+  assert sync_shelf(auth.uid(),'{"w":"want"}')->'w'->>'status' = 'want';
+  assert sync_shelf(auth.uid(),'{"w":"done"}')->'w'->>'status' = 'want';
+  assert sync_shelf(auth.uid(),'{}','w','reading',1)->'w'->>'version' = '2';
+  assert sync_shelf(auth.uid(),'{}','w','',2)->'w'->>'status' = '';
+  assert sync_shelf(auth.uid(),'{"w":"done"}')->'w'->>'status' = '';
+end $$;
+select pg_temp.must_fail('select sync_shelf(auth.uid(),''{}'',''w'',''done'',1)', 'shelf_conflict');
+select pg_temp.must_fail('select sync_shelf(''00000000-0000-0000-0000-00000000000b'')','login_required');
+select pg_temp.must_fail('select * from reading_shelf','permission denied');
 select save_reading_place(auth.uid(), 'w', '1', now() - interval '1 minute');
 do $$ begin
   assert (select p.ref from reading_places r join passages p on p.id = r.passage_id) = '2';
@@ -77,12 +87,15 @@ select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''없는 
 select pg_temp.must_fail('delete from reading_places', 'permission denied');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 do $$ begin assert not exists (select 1 from reading_places); end $$;
+do $$ begin assert sync_shelf(auth.uid()) = '{}'::jsonb; end $$;
 set local role anon;
 select pg_temp.must_fail('select * from reading_places', 'permission denied');
+select pg_temp.must_fail('select sync_shelf(auth.uid())', 'permission denied');
 select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''1'', now())', 'permission denied');
 reset role;
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
 do $$ begin assert not exists (select 1 from reading_places); end $$;
+do $$ begin assert not exists (select from reading_shelf); end $$;
 rollback;
 
 set role service_role;
