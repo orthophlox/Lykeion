@@ -121,6 +121,8 @@ jobs:
         working-directory: web
         env:
           WEB_ONLY: ${{ inputs.web_only }}
+          AUTH_URL: ${{ vars.SUPABASE_URL }}
+          PUBLIC_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the cloudflare-staging environment}"
@@ -171,7 +173,7 @@ jobs:
           fi
           printf '\n/data/\n' >> dist/.assetsignore
           npx --yes wrangler@4.177.0 deploy --name "$WORKER" --keep-vars --config wrangler.staging.toml \
-            --var "PUBLIC_DATA_PREFIX:$RELEASE_PREFIX"
+            --var "PUBLIC_DATA_PREFIX:$RELEASE_PREFIX" --var "AUTH_URL:$AUTH_URL" --var "PUBLIC_KEY:$PUBLIC_KEY"
       - name: Verify deployed logo and catalogue
         working-directory: web
         run: |

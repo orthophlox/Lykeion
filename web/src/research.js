@@ -151,7 +151,7 @@ export function research(work, rows, list) {
           () => line(row.ref, warnings.join(" · "), h("p", {}, row.text), h("p", {}, row.rev?.body)));
       }))),
     h("p", { class: "notes" }, "번역 점검은 누락·중복·숫자·표기 후보를 찾습니다. 문맥을 직접 확인하세요. 형태 검색은 가능한 분석을 모두 포함합니다."),
-    inspect, search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
+    inspect, state.user ? search : h("p", {}, "형태 검색은 로그인 후 이용할 수 있습니다."), h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
     output, downloads(slug), connections(work, list), notebook(work, list, rows), citationTool(work, list));
 }
 

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const modules = Object.fromEntries(await Promise.all(
-  ["marks.js", "marks-list.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
+  ["marks.js", "bookshelf.js", "marks-list.js", "reading-position.js", "dom.js", "state.js", "messages.js"].map(async (name) =>
     [name, await readFile(new URL("../src/" + name, import.meta.url), "utf8")])
 ));
 modules["data.js"] = `
@@ -187,9 +187,21 @@ try {
 
   // 책갈피 자체의 조회 실패를 빈 목록으로 감추지 않는다.
   await page.goto("http://marks.test/?marksFail");
-  await page.getByText("bookmarks unavailable", { exact: true }).waitFor();
+  await page.getByText(/책갈피를 불러오지 못했습니다/).waitFor();
   assert.equal(await query.count(), 0);
+  await page.evaluate(() => {
+    localStorage.setItem("exarchivo.shelf.v1.test-user.plato-crito", "want");
+    localStorage.setItem("lykeion.notes.v1.test-user", JSON.stringify([{ slug:"plato-crito", ref:"43a#1", title:"크리톤", note:"연구 기록" }]));
+  });
+  await page.goto("http://marks.test/");
+  await page.getByLabel("크리톤 독서 상태").selectOption("done");
+  await page.reload();
+  await page.getByText(/완독 1편/).waitFor();
+  await page.getByText(/연구 메모 · 1개/).click();
+  await page.getByText("연구 기록", {exact:true}).waitFor();
   await page.goto("http://marks.test/?loggedOut&marksFail");
+  await page.getByText(/완독 0편/).waitFor();
+  await page.getByText(/연구 메모 · 0개/).waitFor();
   await page.getByText("로그인하면 책갈피를 쓸 수 있습니다.").waitFor();
   assert.equal(await query.count(), 0);
   assert.deepEqual(errors, []);

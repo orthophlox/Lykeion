@@ -113,13 +113,11 @@ async function readOnly(browser, base) {
   await page.goto(`${base}#/w/no-such-work`);
   await page.getByText("없는 작품입니다").first().waitFor();
 
-  // 사전: 악센트 없이 찾아도 항목이 나온다. 분석 자료는 배포 때 만들므로 여기서는 가짜로 준다.
-  await page.route("**/data/lex/dict/grc/3bb.json.gz", (route) => route.fulfill({
-    contentType: "application/json", body: JSON.stringify({ "λογου": { "λόγος": { forms: ["남성 속격 단수"], entries: [] } } }),
-  }));
+  let lexRequests = 0;
+  page.on("request", request => { if (request.url().includes("/data/lex/")) lexRequests++; });
   await page.goto(`${base}#/dict/${encodeURIComponent("λογου")}`);
-  await page.getByRole("heading", { name: "λόγος" }).waitFor();
-  await page.getByText("남성 속격 단수").waitFor();
+  await page.getByText(/원어 사전·형태 분석·문법은 로그인 후/).waitFor();
+  assert.equal(lexRequests, 0);
 
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 700 });
@@ -177,6 +175,7 @@ async function readOnly(browser, base) {
   await page.goto(`${base}#/terms`);
   await page.getByRole("heading", { name: "표기·핵심어" }).waitFor();
   await page.getByRole("heading", { name: "핵심어", exact: true }).waitFor();
+  await page.getByText("핵심어 용례는 로그인 후 이용할 수 있습니다.").waitFor();
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -696,6 +695,25 @@ try {
   await conceptsPage.locator('article.target[data-ref="1.1#1"]').waitFor();
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
+  {
+    const guest = await open(browser);
+    await guest.route("http://sb.test/**", route => route.fulfill({ json: [], headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+    await guest.goto(mocked.base + "#/dict/" + encodeURIComponent("λογου"));
+    await guest.getByText(/원어 사전·형태 분석·문법은 로그인 후/).waitFor();
+    await guest.close();
+    const { page } = await reviewer(browser, mocked.base, "light");
+    let authorized = false;
+    await page.route("**/data/lex/dict/grc/3bb.json.gz", route => {
+      authorized = route.request().headers().authorization === "Bearer a.b.c";
+      return route.fulfill({ contentType: "application/json",
+        body: JSON.stringify({ "λογου": { "λόγος": { forms: ["남성 속격 단수"], entries: [] } } }) });
+    });
+    await page.goto(mocked.base + "#/dict/" + encodeURIComponent("λογου"));
+    await page.getByRole("heading", { name: "λόγος" }).waitFor();
+    await page.getByText("남성 속격 단수").waitFor();
+    assert.ok(authorized);
+    await page.close();
+  }
   await wikiSmoke(browser, mocked.base, reviewer);
   await communitySmoke(browser, mocked.base);
   await librarySmoke(browser, plain.base);

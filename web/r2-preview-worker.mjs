@@ -1,3 +1,19 @@
+async function verifyReader(request, env) {
+  const authorization = request.headers.get("Authorization");
+  const deny = status => new Response(null, { status, headers: { "Cache-Control": "private, no-store" } });
+  if (!/^Bearer [^\s]+$/i.test(authorization ?? "")) return deny(401);
+  try {
+    const endpoint = new URL("/auth/v1/user", env.AUTH_URL);
+    if (endpoint.protocol !== "https:" || !env.PUBLIC_KEY) return deny(503);
+    const result = await fetch(endpoint, {
+      headers: { authorization, apikey: env.PUBLIC_KEY }, redirect: "error", signal: AbortSignal.timeout(7000),
+    });
+    if (!result.ok) return deny([400, 401, 403].includes(result.status) ? 401 : 503);
+    const user = await result.json();
+    return user.id && !user.is_anonymous && user.app_metadata?.providers?.includes("google") ? null : deny(403);
+  } catch { return deny(503); }
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -9,6 +25,10 @@ export default {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
+    if (pathname.startsWith("/data/lex/")) {
+      const denied = await verifyReader(request, env);
+      if (denied) return denied;
+    }
     const key = `${env.PUBLIC_DATA_PREFIX}${pathname}`;
     const isHead = request.method === "HEAD";
     const object = isHead

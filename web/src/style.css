@@ -605,3 +605,12 @@ html[data-measure="wide"] .flow { max-width:56rem; }
   .reader-bar { gap:.2rem; }
   .reader-bar > button { font-size:.84rem; padding:.2rem .35rem; }
 }
+
+.my-shelf { margin-bottom:1.2rem; }
+.shelf-control, .shelf-book { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; }
+.shelf-control :is(input,select) { min-width:0; max-width:100%; min-height:44px; }
+.shelf-control input { flex:1 1 12rem; }
+.shelf-book, .shelf-note { border-top:1px solid var(--line); padding:.8rem 0; overflow-wrap:anywhere; }
+.shelf-book { justify-content:space-between; }
+.shelf-note small { margin-inline-start:.5rem; }
+.shelf-note p { white-space:pre-wrap; }
