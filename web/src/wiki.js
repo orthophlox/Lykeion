@@ -1,6 +1,6 @@
 import { graph, compareSources, checkText } from "./wiki-research.js";
 import { h, toast } from "./dom.js";
-import { state, can, canEdit, canReview, when } from "./state.js";
+import { state, can, canReview, when } from "./state.js";
 import { diffWords } from "./diff.js";
 import { explain } from "./messages.js";
 import { fold } from "./original-index.js";
@@ -13,9 +13,11 @@ const status = page => page.protected ? "보호됨" : page.latest === page.appro
 
 function editor(host, pages, page, initial = page, section = null) {
   if (host.childElementCount) return host.scrollIntoView();
-  const owner = state.user.id;
+  const owner = state.user?.id ?? null;
+  const writable = owner && can("wiki_edit");
+  const storage = () => owner ? localStorage : sessionStorage;
   const base = page?.latest ?? 0;
-  const key = "wiki.draft." + owner + "." + (page?.slug ?? "_new") + (section ? "." + section.start : "");
+  const key = "wiki.draft." + (owner ?? "guest") + "." + (page?.slug ?? "_new") + (section ? "." + section.start : "");
   const slug = h("input", { required: true, maxlength: 80, pattern: "[a-z0-9][a-z0-9\\-]{0,79}", readOnly: !!page });
   const name = h("input", { required: true, maxlength: 100 });
   const words = h("input", { maxlength: 500 });
@@ -39,7 +41,7 @@ function editor(host, pages, page, initial = page, section = null) {
   body.defaultValue = body.value;
   let draft, opened, owned = null;
   try {
-    opened = localStorage.getItem(key);
+    opened = storage().getItem(key);
     draft = JSON.parse(opened);
   } catch { /* 저장소가 차단돼도 서버 편집은 허용한다. */ }
   const changed = "다른 임시 글을 보호하기 위해 자동 저장을 멈췄습니다. 필요한 내용을 복사한 뒤 다시 열어 주세요.";
@@ -58,15 +60,34 @@ function editor(host, pages, page, initial = page, section = null) {
     message.textContent = "";
     restore.remove();
   });
-  function keep() {
-    if (owner !== state.user?.id) return;
+  const guestKey = "wiki.draft.guest." + (page?.slug ?? "_new");
+  let guestDraft, imported;
+  if (owner && !section) {
+    try { guestDraft = sessionStorage.getItem(guestKey); } catch { /* 저장소 사용 불가 */ }
+  }
+  const loadGuest = guestDraft && button("로그인 전 임시 글 불러오기", () => {
     try {
-      if (localStorage.getItem(key) !== owned) {
+      const saved = JSON.parse(guestDraft);
+      if (saved.base !== base || opened || owned) {
+        preview.replaceChildren(h("pre", {}, saved.body));
+        message.textContent = "새 판이나 기존 임시 글을 보호하기 위해 미리보기에만 표시합니다. 필요한 내용을 복사하세요.";
+        return;
+      }
+      populate(saved);
+      imported = guestDraft;
+      keep();
+      loadGuest.remove();
+    } catch { message.textContent = "임시 글을 불러올 수 없습니다."; }
+  });
+  function keep() {
+    if (owner !== (state.user?.id ?? null)) return;
+    try {
+      if (storage().getItem(key) !== owned) {
         message.textContent = changed;
         return;
       }
       const next = JSON.stringify({ base, ...snapshot() });
-      localStorage.setItem(key, next);
+      storage().setItem(key, next);
       owned = next;
     }
     catch { message.textContent = "이 기기에는 임시 저장할 수 없습니다."; }
@@ -77,11 +98,11 @@ function editor(host, pages, page, initial = page, section = null) {
   }
   const erase = button("임시 글 삭제", () => {
     try {
-      if (localStorage.getItem(key) !== (owned ?? opened)) {
+      if (storage().getItem(key) !== (owned ?? opened)) {
         message.textContent = changed;
         return;
       }
-      localStorage.removeItem(key);
+      storage().removeItem(key);
       opened = owned = null;
       restore?.remove();
       message.textContent = "";
@@ -100,7 +121,7 @@ function editor(host, pages, page, initial = page, section = null) {
         if (data.slug !== page.slug || data.version !== page.approved || typeof data.paragraph !== "string" ||
             data.paragraph.length > 3000 || !data.paragraph.trim() || /[\r\n]|\[\[/.test(data.paragraph) ||
             typeof data.model !== "string" || !/^[a-z0-9.-]{1,80}$/i.test(data.model)) throw new Error();
-        if (submit.disabled || !form.isConnected || owner !== state.user?.id) return;
+        if (submit.disabled || !form.isConnected || owner !== (state.user?.id ?? null)) return;
         const next = body.value + "\n\n**AI 제안 · " + data.model + "** " + data.paragraph;
         if (next.length > body.maxLength) throw new Error();
         body.value = next;
@@ -113,7 +134,7 @@ function editor(host, pages, page, initial = page, section = null) {
     preview.replaceChildren(renderBody(complete(), pages));
   }, onsubmit: async event => {
     event.preventDefault();
-    if (submit.disabled || owner !== state.user?.id) return;
+    if (!writable || !can("wiki_edit") || submit.disabled || owner !== (state.user?.id ?? null)) return;
     const values = snapshot();
     if (!values.name.trim() || !values.body.trim()) {
       message.textContent = "개념 이름과 본문을 입력하세요.";
@@ -130,7 +151,8 @@ function editor(host, pages, page, initial = page, section = null) {
       return;
     }
     try {
-      if (owned !== null && localStorage.getItem(key) === owned) localStorage.removeItem(key);
+      if (imported && sessionStorage.getItem(guestKey) === imported) sessionStorage.removeItem(guestKey);
+      if (owned !== null && storage().getItem(key) === owned) storage().removeItem(key);
     } catch { /* 저장소 사용 불가 */ }
     if (!form.isConnected) return;
     close();
@@ -145,9 +167,22 @@ function editor(host, pages, page, initial = page, section = null) {
     h("label", {}, "고정 주소 (예: logos)", slug), h("label", {}, "개념 이름", name),
     h("label", {}, "표제어 (· 또는 쉼표로 구분)", words),
     h("p", { class: "notes" }, "제목은 ##, 강조는 **굵게**, 목록은 - 로 씁니다. [[soul|영혼]] · [[원전:plato-meno:70a#1|메논 70a]] · 각주 [^1]과 별도 줄의 [^1]: 출처"),
+    h("div", { role: "group", "aria-label": "본문 서식" },
+      [["굵게", "**", "**", "강조"], ["개념 연결", "[[soul|", "]]", "영혼"], ["원전 연결", "[[원전:plato-meno:70a#1|", "]]", "메논 70a"]]
+        .map(([label, left, right, sample]) => button(label, () => {
+          const start = body.selectionStart, end = body.selectionEnd;
+          const value = left + (body.value.slice(start, end) || sample) + right;
+          if (body.value.length + value.length - (end - start) > body.maxLength) return toast("본문 길이 제한을 초과합니다.");
+          body.setRangeText(value, start, end);
+          body.focus();
+          body.setSelectionRange(start + left.length, start + value.length - right.length);
+          body.dispatchEvent(new Event("input", { bubbles: true }));
+        }))),
     h("label", {}, "본문", body), h("label", {}, "수정 요약", summary),
-    h("p", {}, "저장하면 이름과 수정 이력이 공개되고 CC BY-SA 4.0이 적용됩니다. 임시 글은 이 브라우저에 저장됩니다."),
-    importAI, submit, erase, button("취소", () => { if (!submit.disabled) close(); }), message,
+    loadGuest, writable ? h("p", {}, "저장하면 이름과 수정 이력이 공개되고 CC BY-SA 4.0이 적용됩니다. 임시 글은 이 브라우저에 저장됩니다.") :
+      h("p", {}, owner ? "미리보기만 가능합니다. 관리자에게 철학 사전 편집 권한을 요청하세요." :
+        "이 탭에서만 임시 저장됩니다. 같은 탭에서 로그인한 뒤 이 편집기를 다시 열고 ‘로그인 전 임시 글 불러오기’를 누르세요."),
+    writable && importAI, writable && submit, erase, button("취소", () => { if (!submit.disabled) close(); }), message,
     compareSources(complete, pages), h("h3", {}, "미리보기"), preview);
   host.replaceChildren(form);
   state.dirty++;
@@ -255,7 +290,10 @@ export async function conceptView(id) {
     draw();
     root.append(input);
     if (follows) root.append(h("label", {}, onlyFollowing, " 구독 중인 문서만"));
-    if (online && state.user && canEdit()) root.append(button("새 문서", () => editor(host, pages)));
+    if (online && !state.blocked) {
+      root.append(button("새 문서", () => editor(host, pages)),
+        h("p", { class: "notes" }, "개념을 열고 최신 판을 편집하세요. 공개 저장에는 로그인과 철학 사전 편집 권한이 필요합니다."));
+    }
     if (online && state.admin) {
       const reports = await wikiRows("wiki_notes").catch(() => null);
       if (!reports) root.append(h("p", { role: "alert" }, "신고함을 불러오지 못했습니다. ", retry()));
@@ -298,7 +336,7 @@ export async function conceptView(id) {
   if (online && !historyReady) root.append(h("p", { role: "alert" },
     "수정 이력을 확인하지 못해 읽기 전용으로 표시합니다. ", retry()));
   const latest = historyReady ? newest : page;
-  const edit = historyReady && state.user && canEdit() && (!page.protected || state.admin)
+  const edit = historyReady && state.user && can("wiki_edit") && (!page.protected || state.admin)
     ? v => editor(host, pages, page, v) : null;
   const display = h("div");
   let current;
@@ -322,6 +360,9 @@ export async function conceptView(id) {
   show(page);
   if (latest.version !== page.version) root.append(button("최신 편집판", () => show(latest)), button("승인판", () => show(page)));
   if (edit) root.append(button("최신 판 편집", () => edit(latest)));
+  else if (historyReady && !state.blocked && !page.protected) root.append(
+    button("문서 편집", () => editor(host, pages, page, latest)),
+    h("p", { class: "notes" }, state.user ? "미리보기만 가능합니다. 관리자에게 철학 사전 편집 권한을 요청하세요." : "로그인 전에도 수정하고 미리 볼 수 있습니다."));
   if (historyReady && state.admin) root.append(button(page.protected ? "보호 해제" : "편집 보호", () =>
     moderate(page, page.protected ? "unlock" : "lock")));
   root.append(host, display);

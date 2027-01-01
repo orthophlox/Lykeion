@@ -73,11 +73,11 @@ export async function dashboardView() {
       const pending = Number(admin.pending || 0);
       const reports = Number(admin.reports || 0);
       const review = Number(admin.review || 0);
-      const outstanding = pending + reports + review;
-      panels.push(section("관리자 운영 현황", "가입 승인·신고·번역 검토의 미처리 항목을 한눈에 확인합니다.",
+      const outstanding = reports + review;
+      panels.push(section("관리자 운영 현황", "신고·번역 검토의 미처리 항목을 한눈에 확인합니다.",
         h("div", { class: "dash-grid dash-grid-admin" },
-          metric("전체 처리 대기", outstanding, "아래 세 업무의 합계", "#/admin"),
-          metric("가입 승인 대기", pending, "회원 관리", "#/admin"),
+          metric("전체 처리 대기", outstanding, "신고와 번역 검토의 합계", "#/admin"),
+          metric("읽기 전용 회원", pending, "회원 관리", "#/admin"),
           metric("미처리 신고", reports, "신고 관리", "#/admin"),
           metric("번역 검토 대기", review, "검토 현황", "#/review"))));
     } else {

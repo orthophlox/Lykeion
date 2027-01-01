@@ -84,7 +84,7 @@ alter table public.revisions add column if not exists restored_from bigint refer
 --   AI 초벌(is_ai) / 수정됨 / 검토 완료(reviewed_at이 있음)
 alter table public.revisions add column if not exists reviewed_by uuid references public.profiles (id);
 alter table public.revisions add column if not exists reviewed_at timestamptz;
--- 역할: pending(승인 대기, 읽기만) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
+-- 역할: pending(읽기 전용) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
 alter table public.profiles add column if not exists role text not null default 'pending'
   check (role in ('pending', 'editor', 'reviewer'));
 -- 관리자가 숨긴 판: 개인정보, 욕설, 저작권 있는 글. 원문은 아무도 직접 읽을 수 없는 표로 옮기고
@@ -230,7 +230,7 @@ begin
   elsif problem is not null then
     v := '이용자 ' || left(md5(uid::text), 6);
   end if;
-  insert into public.profiles (id, display_name) values (uid, v) on conflict (id) do nothing;
+  insert into public.profiles (id, display_name, role) values (uid, v, 'editor') on conflict (id) do nothing;
 end $$;
 
 -- 화면 배치 설정: 한 줄짜리 표. 누구나 읽고 save_layout(관리자)만 쓴다. 해석은 web/src/layout.js.
@@ -569,13 +569,16 @@ language sql stable security definer set search_path = '' as $$
      and reviewed_at is not null and reviewed_by is distinct from p_user
 $$;
 
--- 역할별 권한. 관리자는 언제나 모두 할 수 있고, 승인 대기는 읽기만 한다.
+-- 역할별 권한. 관리자는 언제나 모두 할 수 있고, 읽기 전용 역할에는 권한을 부여하지 않는다.
 -- 회원 관리, 차단·롤백, 작품 관리, 화면 배치는 관리자 전용이며 여기서 열 수 없다.
 create table if not exists public.role_permissions (
   role text not null check (role in ('editor', 'reviewer')),
-  perm text not null check (perm in ('edit', 'comment', 'report', 'resource', 'review', 'glossary', 'sections')),
+  perm text not null,
   primary key (role, perm)
 );
+alter table public.role_permissions drop constraint if exists role_permissions_perm_check;
+alter table public.role_permissions add constraint role_permissions_perm_check
+  check (perm in ('edit', 'wiki_edit', 'comment', 'report', 'resource', 'review', 'glossary', 'sections'));
 alter table public.role_permissions enable row level security;
 revoke all on public.role_permissions from anon, authenticated;
 grant all on public.role_permissions to service_role;
@@ -589,6 +592,14 @@ select d.role, d.perm from (values
  where not (select perms_seeded from public.settings)
 on conflict do nothing;
 update public.settings set perms_seeded = true where id and not perms_seeded;
+
+-- 기존 번역 편집 설정을 한 번만 복사하고 이후에는 사전 권한을 따로 관리한다.
+alter table public.settings add column if not exists wiki_perms_seeded boolean not null default false;
+insert into public.role_permissions (role, perm)
+select role, 'wiki_edit' from public.role_permissions where perm = 'edit'
+  and not (select wiki_perms_seeded from public.settings where id)
+on conflict do nothing;
+update public.settings set wiki_perms_seeded = true where id and not wiki_perms_seeded;
 
 alter table public.settings add column if not exists editing_paused boolean not null default false;
 
@@ -2302,7 +2313,7 @@ declare
   n integer;
 begin
   perform 1 from public.profiles where id=uid for update;
-  if not public.can('edit') then raise exception 'not_approved'; end if;
+  if not public.can('wiki_edit') then raise exception 'not_approved'; end if;
   if (select count(*) from public.wiki_versions where author_id=uid and created_at>now()-interval '10 minutes')>=20
     then raise exception 'rate_limited'; end if;
   if p_slug is null or p_slug !~ '^[a-z0-9][a-z0-9-]{0,79}$' then raise exception 'bad_slug'; end if;
