@@ -3,7 +3,7 @@ export async function loadMarkList(listMarks, listWorks) {
   const [marks, works] = await Promise.all([listMarks(), listWorks().catch(() => null)]);
   const title = new Map((works ?? []).map((w) => [w.slug, w.title_ko]));
   return {
-    marks,
+    marks, works,
     catalogUnavailable: works === null,
     workName: (slug) => title.get(slug) || slug,
   };

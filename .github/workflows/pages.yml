@@ -42,6 +42,8 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           KOPUB_WEBFONT: ${{ vars.KOPUB_WEBFONT }}
+      - name: 인증 서버가 없는 정적 배포에서 원어 자료 제외
+        run: if [ -d web/dist/data/lex ]; then mv web/dist/data/lex "$RUNNER_TEMP/lex"; fi
       - name: 배포 확인용 파일 지문 기록
         id: health
         working-directory: web/dist

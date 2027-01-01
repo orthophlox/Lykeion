@@ -1,3 +1,4 @@
+import { readingState } from "./bookshelf.js";
 import { followWork } from "./personal.js";
 import { community } from "./community.js";
 import { authorKey } from "./term-results.js";
@@ -115,6 +116,7 @@ export async function overviewView(slug) {
         h("p", { class: "lead" }, link("#/author/" + authorKey(slug), work.author_ko), " · ", h("i", { lang: work.lang }, `${work.author}, ${work.title}`)),
         about ? h("p", { class: "about" }, about) : h("p", { class: "notes" }, "아직 설명이 없습니다."),
         db && state.admin && aboutEditor(work, about),
+        h("div", { class: "shelf-control" }, link("#/marks", "내 서재"), readingState(work)),
         h("div", { class: "toolbar" },
           link(`#/w/${id}`, "본문 읽기"),
           link(`#/parallel/${id}`, "원전 병렬 읽기"),

@@ -203,8 +203,11 @@ export async function listGlossary() {
 }
 
 // 압축해 둔 낱말 분석 파일. 서버가 이미 풀어 보냈을 수도 있어 첫 바이트로 가린다. 없으면 null.
-async function packed(path) {
-  const response = await fetch(`${path}.gz`);
+async function packed(path, token) {
+  const response = await fetch(`${path}.gz`, {
+    headers: { Authorization: "Bearer " + token }, redirect: "error", cache: "no-store",
+  });
+  if (response.status === 401 || response.status === 403) throw Error("로그인 상태를 확인해 주세요.");
   if (response.status === 404 || response.headers.get("content-type")?.includes("html")) return null;
   if (!response.ok) throw new Error(`불러오지 못했습니다: ${path}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -218,7 +221,11 @@ function cached(path, read = () => json(path, null)) {
   if (!cache.has(path)) cache.set(path, read().catch((error) => { cache.delete(path); throw error; }));
   return cache.get(path);
 }
-const analysis = (path) => cached(path, () => packed(path));
+const analysis = async path => {
+  const session = db && (await db.auth.getSession()).data.session;
+  if (!session?.access_token) throw Error("로그인 후 이용할 수 있습니다.");
+  return cached(session.user.id + ":" + path, () => packed(path, session.access_token));
+};
 export const wordForms = (slug) => analysis(`data/lex/forms/${encodeURIComponent(slug)}.json`);
 export const wordContext = (slug) => analysis(`data/lex/context/${encodeURIComponent(slug)}.json`);
 export const dictionaryShard = (lang, number) => analysis(`data/lex/${lang}/${Number(number)}.json`);

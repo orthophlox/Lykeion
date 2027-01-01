@@ -1,5 +1,6 @@
 // 원문의 단어를 누르면 형태 분석과 사전 항목을 옆 창에 보여 준다.
-import { allRows, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
+import { state } from "./state.js";
+import { allRows, db, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { address, terms } from "./wiki-format.js";
 import { fold } from "./original-index.js";
@@ -34,7 +35,11 @@ let ticket = 0;
 export function closeLexicon() {
   ticket++;
   panel.hidden = true;
+  panel.replaceChildren();
 }
+if (db) db.auth.onAuthStateChange(event => {
+  if (event === "SIGNED_OUT") closeLexicon();
+});
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLexicon(); });
 
 function external(label, href) {
@@ -156,6 +161,11 @@ async function lookup(work, word, ref, index, pages) {
     content);
   panel.hidden = false;
   panel.scrollTop = 0;
+  if (!state.user) {
+    content.replaceChildren(languageNotice(), ...pages.filter(p => terms(p).some(t => fold(t) === fold(word)))
+      .map(p => h("p", {}, h("a", { href: address(p), onclick: closeLexicon }, "철학 사전 · " + p.name))));
+    return;
+  }
   try {
     const [forms, context] = await Promise.all([wordForms(work.slug), wordContext(work.slug)]);
     if (mine !== ticket) return;
@@ -184,4 +194,9 @@ async function lookup(work, word, ref, index, pages) {
   } catch (error) {
     if (mine === ticket) content.replaceChildren(h("p", { class: "error" }, error.message));
   }
+}
+
+export function languageNotice() {
+  return h("p", { class: "notes" }, "원어 사전·형태 분석·문법은 로그인 후 이용할 수 있습니다. ",
+    db && h("button", { type: "button", onclick: () => document.querySelector("#auth button")?.click() }, "로그인하기"));
 }

@@ -135,7 +135,7 @@ export async function searchView(query, scope = "", target = "") {
   } catch { /* 저장소를 막은 브라우저에서도 검색은 계속한다. */ }
   if (!query) {
     return [...head, h("p", { class: "notes" },
-      "저자, 작품명, 원문, 번역, 철학 사전, 참고문헌을 함께 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];
+      "저자, 작품명, 원문, 번역, 철학 사전, 참고문헌을 함께 찾습니다. 로그인 후 낱말 하나를 적으면 악센트 없이도 형태 분석과 LSJ 등 원어 사전 항목을 볼 수 있습니다.")];
   }
 
   const library = librarySearch(query, scope, within, target);
