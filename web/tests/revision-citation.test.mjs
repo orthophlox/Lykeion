@@ -33,3 +33,9 @@ test("판 ID는 양의 PostgreSQL bigint 범위만 받으며 숫자 반올림을
   }
   for (const id of [12, "9007199254740993", "9223372036854775807"]) assert.equal(validRevisionId(id), true, String(id));
 });
+
+test("a saved source remains paired with its translation after an edit", () => {
+  const value = citation(work, {...passage,text:"새 본문",rev:{...passage.rev,source_at_save:{text:"옛 본문"}}}, "https://exarchivo.com/");
+  assert.match(value,/옛 본문/);
+  assert.doesNotMatch(value,/새 본문/);
+});

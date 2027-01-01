@@ -5,20 +5,28 @@ import { dictionary } from "./wiki-data.js";
 import { address, links } from "./wiki-format.js";
 import { resourceMatches, resourceCitation } from "./resource-format.js";
 
-async function references(scope, active) {
+async function references(scope, active, query, titles) {
   if (!db) {
     const response = await fetch("./search/reading.json", { signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error();
-    return response.json();
+    return (await response.json()).filter(row => titles.has(row.work_slug) && resourceMatches(row,query));
   }
+  const words = [...new Set(query.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().split(/\s+/).filter(Boolean))];
+  if (!words.length || !titles.size) return [];
+  // Only send literal fragments; resourceMatches checks punctuation and all remaining words.
+  const parts = words.flatMap(w => w.match(/[a-z0-9α-ρτ-ω가-힣ᄀ-ᇿ]+/gu) || []);
   const rows = [];
-  for (let i = 0; active(); i += 500) {
-    let request = db.from("resources").select("work_slug,title,kind,author,publisher,year,isbn,grp,note,url");
-    if (scope && !scope.startsWith("@")) request = request.eq("work_slug", scope);
-    const { data, error } = await request.order("id").range(i, i + 499).abortSignal(AbortSignal.timeout(20000));
+  let after = 0;
+  while (active()) {
+    let request = db.from("resource_search").select("id,work_slug,title,kind,author,publisher,year,isbn,grp,note,url")
+      .gt("id",after).order("id").limit(500);
+    if (scope && titles.size <= 60) request = request.in("work_slug",[...titles.keys()]);
+    for (const part of parts.slice(0,8)) request = request.like("searchable","%" + part.slice(0,80) + "%");
+    const { data, error } = await request.abortSignal(AbortSignal.timeout(20000));
     if (error) throw error;
-    rows.push(...data);
+    rows.push(...data.filter(row => titles.has(row.work_slug) && resourceMatches(row,query)));
     if (data.length < 500) break;
+    after = data.at(-1).id;
   }
   return rows;
 }
@@ -63,8 +71,8 @@ export function librarySearch(query, scope, works, target) {
     return { hits, notice: [!online && "초기 수록본을 검색했습니다.", scope && "선택한 작품의 원전 링크가 있는 문서만 표시합니다."].filter(Boolean).join(" ") };
   }));
   if (!target || target === "resources") result.push(group("참고문헌", async active => {
-    const rows = await references(scope, active);
-    return { hits: rows.filter(r => titles.has(r.work_slug) && resourceMatches(r, query)).map(r => [
+    const rows = await references(scope, active, query, titles);
+    return { hits: rows.map(r => [
       "#/reading/" + encodeURIComponent(r.work_slug) + "/" + encodeURIComponent(query),
       titles.get(r.work_slug) + " · " + resourceCitation(r),
     ]) };

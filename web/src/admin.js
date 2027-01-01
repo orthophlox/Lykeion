@@ -1,6 +1,6 @@
 import { assignments } from "./assignments.js";
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
-import { activityWarnings, editingPause, getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setItAdmin, setSuperadmin, setRole, unblock } from "./data.js";
+import { db, activityWarnings, editingPause, getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setItAdmin, setSuperadmin, setRole, unblock } from "./data.js";
 import { restoredLinks, workRequests } from "./admin-extra.js";
 import { memberDirectory } from "./admin-members.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -148,6 +148,36 @@ function pauseControl() {
     h("p", {}, "관리자를 포함한 번역·검토·댓글·표기·자료 편집을 중지합니다. 신고와 관리·복구, 자동 동기화는 유지됩니다."), status, button);
 }
 
+function auditLog() {
+  const list = h("ol", { class:"recent" });
+  const status = h("p", {role:"status"});
+  const more = h("button", {type:"button"}, "이전 기록 보기");
+  let last;
+  async function load() {
+    if (more.disabled || !state.admin) return;
+    more.disabled = true;
+    status.textContent = "기록을 읽고 있습니다.";
+    try {
+      let query = db.from("admin_events").select("id,actor,action,target,created_at").order("id",{ascending:false}).limit(51);
+      if (last) query = query.lt("id",last);
+      const {data,error} = await query;
+      if (error || !state.admin) throw Error();
+      for (const event of data.slice(0,50)) {
+        list.append(h("li",{},h("strong",{},event.action)," · ",event.target,
+          h("p",{class:"notes"},when(event.created_at)," · 처리 계정 ",event.actor)));
+        last = event.id;
+      }
+      more.hidden = data.length <= 50;
+      status.textContent = last ? list.childElementCount + "건 표시" : "기록이 없습니다.";
+    } catch { status.textContent = "감사 기록 조회 실패 · 다시 시도하세요."; }
+    finally { more.disabled = false; }
+  }
+  const panel = h("details", {}, h("summary", {}, "관리자 감사 기록"), status,list,more);
+  panel.ontoggle = () => { if (panel.open && !last) load(); };
+  more.onclick = load;
+  return panel;
+}
+
 export async function adminView() {
   if (!state.admin) return [h("p", {}, "관리자만 볼 수 있습니다.")];
   const [members, reports, works, after, granted] = await Promise.all([listMembers(), listReports(), workRequests(),
@@ -162,9 +192,10 @@ export async function adminView() {
   return [h("h1", {}, "관리"),
     h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
     !Array.isArray(warnings) ? h("p", {}, "최근 활동을 확인하지 못했습니다.") : warnings.length > 0 &&
-      h("section", { role: "alert" }, h("h2", {}, "최근 10분간 허용량의 80% 이상 사용"),
+      h("section", { role: "alert" }, h("h2", {}, "집중 활동 확인 · 최근 10분"),
+        h("p", {class:"notes"}, "동일 문구 4회, 게시글 합산 16건, 1분간 수정 30건 등을 표시합니다. 정상적인 일괄 작업인지 확인하세요."),
         warnings.map(w => h("p", {}, w.member, " · ", w.activity, " ", w.amount, "건"))),
-    pauseControl(), assignments(members), reported,
+    auditLog(), pauseControl(), assignments(members), reported,
     permissionTable(granted),
     promotionForm(after),
     memberDirectory(members, memberRow),
