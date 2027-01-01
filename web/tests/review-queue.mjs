@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { bulkEditorSmoke } from "./bulk-editor.mjs";
+import { termCheckSmoke } from "./term-check.mjs";
 
 export async function reviewQueueSmoke(browser, base, reviewer) {
   const { page } = await reviewer(browser, base, "light");
@@ -26,7 +28,7 @@ export async function reviewQueueSmoke(browser, base, reviewer) {
     requests.push({ order: params.get("order"), limit: params.get("limit"), work: params.get("work_slug") });
     if (fail) return fulfill(route, { message: "mock error" }, 500);
     const slug = params.get("work_slug")?.replace(/^eq\./, "");
-    return fulfill(route, rows.filter((r) => !slug || r.work_slug === slug).slice(0, Number(params.get("limit")) || rows.length));
+    return fulfill(route, rows.filter((r) => !slug || r.work_slug === slug).slice(Number(params.get("offset"))).slice(0, Number(params.get("limit")) || rows.length));
   });
   try {
     await page.setViewportSize({ width: 360, height: 700 });
@@ -38,6 +40,11 @@ export async function reviewQueueSmoke(browser, base, reviewer) {
     assert.equal(await queue.getByText("대기열 뒤쪽 수정").count(), 0);
     assert.ok(requests.some((r) => r.order?.startsWith("rev(created_at).asc") && r.limit === "101" && !r.work),
       "DB 정렬이 시간순이어야 하며 101번째 항목으로 추가 대기를 확인해야 한다");
+    await page.getByRole("button", { name: "다음 100건" }).click();
+    await queue.getByText("대기열 뒤쪽 수정").waitFor();
+    assert.equal(await queue.locator(".recent > li").count(), 2);
+    await page.getByRole("button", { name: "이전 100건" }).click();
+    await page.getByText("가장 오래된 100건 표시 · 추가 대기 있음").waitFor();
     await page.getByLabel("검토 대기 작품").selectOption(works[1].slug);
     await page.getByText("검토 대기 2건 표시").waitFor();
     await queue.getByText("대기열 뒤쪽 수정").waitFor();
@@ -57,4 +64,6 @@ export async function reviewQueueSmoke(browser, base, reviewer) {
   } finally {
     await page.close();
   }
+  await bulkEditorSmoke(browser);
+  await termCheckSmoke(browser, base, reviewer);
 }

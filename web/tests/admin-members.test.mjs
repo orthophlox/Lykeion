@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { filterMembers, memberGroup } from "../src/admin-members.js";
+import { accountRoleLabel, accountStatusNotice } from "../src/state.js";
 
 const members = [
   { id: "user-1", display_name: "연구자 김", email: "Kim@Example.test", role: "pending" },
@@ -39,4 +40,30 @@ test("superadmin and IT administrator are separate from contributor roles", () =
   assert.equal(memberGroup({ role: "pending", is_admin: true, is_superadmin: true }), "superadmin");
   assert.equal(memberGroup({ role: "pending", is_it_admin: true }), "it_admin");
   assert.equal(memberGroup({ role: "pending", is_it_admin: true, is_blocked: true }), "blocked");
+});
+
+test("account display distinguishes all operating and editorial roles", () => {
+  assert.equal(accountRoleLabel({ role: "pending", admin: true, superadmin: true, itAdmin: true }), "수퍼어드민");
+  assert.equal(accountRoleLabel({ role: "reviewer", admin: true }), "관리자");
+  assert.equal(accountRoleLabel({ role: "reviewer", admin: true, itAdmin: true }), "관리자 · IT 관리자");
+  assert.equal(accountRoleLabel({ role: "pending", itAdmin: true }), "IT 관리자");
+  assert.equal(accountRoleLabel({ role: "editor", itAdmin: true }), "IT 관리자 · 기여자");
+  assert.equal(accountRoleLabel({ role: "reviewer", itAdmin: true }), "IT 관리자 · 검토자");
+  assert.equal(accountRoleLabel({ role: "reviewer" }), "검토자");
+  assert.equal(accountRoleLabel({ role: "editor" }), "기여자");
+  assert.equal(accountRoleLabel({ role: "pending" }), "승인 대기 (읽기)");
+  assert.equal(accountRoleLabel({ role: "unknown" }), "역할 정보 없음");
+  assert.equal(accountRoleLabel({ blocked: true, role: "reviewer", superadmin: true, admin: true, itAdmin: true }), "수정 제한");
+});
+
+test("account notice does not confuse IT-only access with editorial approval", () => {
+  assert.equal(accountStatusNotice({ role: "pending" }), "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.");
+  assert.equal(accountStatusNotice({ role: "pending", itAdmin: true }), "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.");
+  for (const account of [
+    { role: "pending", admin: true },
+    { role: "pending", superadmin: true, admin: true, itAdmin: true },
+    { role: "reviewer", itAdmin: true },
+    { role: "editor" },
+  ]) assert.equal(accountStatusNotice(account), null);
+  assert.equal(accountStatusNotice({ role: "pending", blocked: true, itAdmin: true }), "이 계정은 수정이 제한되어 있습니다.");
 });

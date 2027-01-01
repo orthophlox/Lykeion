@@ -2,6 +2,7 @@
 
 결과와 로그는 공개될 수 있으므로 API 오류는 상태 코드만 적는다 (본문에는 키 조각이 섞일 수 있다).
 """
+from budget import Reservation
 import json
 import os
 import time
@@ -11,17 +12,34 @@ import urllib.request
 WAITS = (20, 60, 120)  # 일시 오류(과부하·속도 제한) 뒤 다시 시도하기까지의 초
 
 
-def post(url, headers, body):
-    request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
+def post(url, headers, body, *, gemini_model=None):
     for wait in (*WAITS, None):
+        charge = Reservation("gemini:" + gemini_model if gemini_model else "openai:" + body.get("model", ""))
+        if charge.ticket:
+            if gemini_model:
+                body["generationConfig"]["maxOutputTokens"] = charge.maximum
+            else:
+                body["max_completion_tokens"] = charge.maximum
+        request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
         try:
             with urllib.request.urlopen(request, timeout=600) as response:
-                return json.loads(response.read())
+                data = json.loads(response.read())
         except urllib.error.HTTPError as error:
             if wait is None or error.code not in (429, 500, 502, 503, 504):
                 raise RuntimeError(f"HTTP {error.code}") from None
             print(f"HTTP {error.code}, {wait}초 뒤 다시 시도합니다.", flush=True)
             time.sleep(wait)
+            continue
+        if gemini_model:
+            usage = data.get("usageMetadata", {})
+            total = usage.get("totalTokenCount")
+            inputs = usage.get("promptTokenCount")
+            if inputs and total and total >= inputs:
+                charge.finish(inputs, total - inputs)
+        else:
+            usage = data.get("usage", {})
+            charge.finish(usage.get("prompt_tokens"), usage.get("completion_tokens"))
+        return data
 
 
 def ask(model, system, schema, content):

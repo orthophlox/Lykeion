@@ -1,0 +1,104 @@
+name: Deploy Cloudflare staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: cloudflare-staging
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      RELEASE_PREFIX: releases/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check deployment settings
+        run: |
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ ]] || {
+            echo 'Set CLOUDFLARE_ACCOUNT_ID in the cloudflare-staging environment.'
+            exit 1
+          }
+          aws --version
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .cache
+          key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
+      - name: Generate the complete lexicon
+        env:
+          EXARCHIVO_LEX_SLUGS: ""
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y flex libfl-dev
+          pipeline/setup_lexicon.sh
+          python pipeline/lexicon.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Build and verify public data
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          node --check r2-preview-worker.mjs
+          node scripts/check-static-assets.mjs --require-lexicon
+          manifest="$RUNNER_TEMP/exarchivo-data-manifest.json"
+          node scripts/r2-manifest.mjs write public/data "$manifest"
+          node scripts/r2-manifest.mjs verify dist/data "$manifest"
+      - name: Upload and verify the staging R2 release
+        working-directory: web
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          : "${AWS_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID in the cloudflare-staging environment}"
+          : "${AWS_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY in the cloudflare-staging environment}"
+          export AWS_CONFIG_FILE="$RUNNER_TEMP/exarchivo-r2.awsconfig"
+          # Use the standard S3 transfer client and keep the bucket in the URL path.
+          aws configure set default.s3.preferred_transfer_client classic
+          aws configure set default.s3.addressing_style path
+          export AWS_ENDPOINT_URL_S3="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws --region auto s3api list-objects-v2 --bucket lykeion-public-staging \
+            --prefix "$RELEASE_PREFIX/data/" --max-keys 1 --no-paginate > /dev/null
+          target="s3://lykeion-public-staging/$RELEASE_PREFIX/data/"
+          downloaded="$(mktemp -d)"
+          aws --region auto s3 cp dist/data/ "$target" --recursive --only-show-errors
+          aws --region auto s3 cp "$target" "$downloaded/" --recursive --only-show-errors
+          node scripts/r2-manifest.mjs verify "$downloaded" "$RUNNER_TEMP/exarchivo-data-manifest.json"
+      - name: Deploy the staging Worker
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the cloudflare-staging environment}"
+          printf '\n/data/\n' >> dist/.assetsignore
+          npx --yes wrangler@4.177.0 deploy --config wrangler.staging.toml \
+            --var "PUBLIC_DATA_PREFIX:$RELEASE_PREFIX"
+      - name: Verify the deployed staging site
+        working-directory: web
+        run: |
+          site="https://lykeion-web-staging.orthophlox.workers.dev"
+          curl --fail --silent --show-error --retry 4 "$site/" -o /dev/null
+          curl --fail --silent --show-error --retry 4 --dump-header "$RUNNER_TEMP/staging-headers" \
+            "$site/data/index.json" -o "$RUNNER_TEMP/staging-index.json"
+          grep -iq '^x-lykeion-data-source: r2' "$RUNNER_TEMP/staging-headers"
+          cmp dist/data/index.json "$RUNNER_TEMP/staging-index.json"
+          status="$(curl --silent --show-error -o /dev/null --write-out '%{http_code}' \
+            "$site/data/exarchivo-missing-check.json")"
+          test "$status" = 404
+          printf 'Staging URL: %s\nR2 release: %s\n' "$site/" "$RELEASE_PREFIX"

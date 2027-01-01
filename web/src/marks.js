@@ -1,30 +1,121 @@
-// 읽던 자리(이 브라우저)와 책갈피(계정. DB가 없으면 이 브라우저). 둘 다 본인만 본다.
+// 로그인하면 읽던 자리와 책갈피를 계정에 보관한다. 로그인 전에는 이 브라우저에만 남긴다.
 import { db, listMarks, listWorks, setMark } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
+import { loadMarkList } from "./marks-list.js";
+import { paragraphLink, readingReference } from "./reading-position.js";
 
 const PLACE = "lyceum.place";
+const currentReader = () => db ? state.user?.id ?? null : null;
+const placeKey = (user) => user ? `${PLACE}.${user}` : PLACE;
 
-// 작품 화면(.rows[data-slug])을 내려 읽으면 맨 위에 보이는 줄을 기억한다.
+// 탭 안에서만 작품별 위치를 보관한다. 서버의 마지막 읽기 위치와 별개다.
+const recentKey = user => "exarchivo.recent.v1." + (user ?? "guest");
+function recentPlaces(user) {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(recentKey(user)));
+    return Array.isArray(list) ? list.filter(p => typeof p?.slug === "string" &&
+      typeof p.ref === "string" && p.ref.length).slice(0, 8) : [];
+  } catch { return []; }
+}
+
+function rememberWork(user, slug, ref, flow) {
+  const recent = recentPlaces(user);
+  if (recent[0]?.slug === slug && recent[0].ref === ref && recent[0].flow === flow) return;
+  const updated = [{ slug, ref, flow }, ...recent.filter(p => p.slug !== slug)].slice(0, 8);
+  try { sessionStorage.setItem(recentKey(user), JSON.stringify(updated)); } catch { /* 읽기 유지 */ }
+}
+
+export function recentReading(works) {
+  const user = currentReader();
+  const items = recentPlaces(user).flatMap(({ slug, ref, flow }) => {
+    const work = works.find(w => w.slug === slug);
+    if (!work) return [];
+    const href = flow ? paragraphLink(slug, ref) : rowLink(slug, ref);
+    return [h("li", {}, h("a", { href }, work.title_ko + " " + refLabel(ref)),
+      " · " + (flow ? "문단 보기" : "행 보기"))];
+  });
+  if (!items.length) return null;
+  const panel = h("details", {}, h("summary", {}, "이 탭에서 읽은 작품 · " + items.length + "편"),
+    h("ol", {}, items), h("button", { type: "button", onclick: () => {
+      try { sessionStorage.removeItem(recentKey(user)); panel.remove(); }
+      catch { alert("탭 기록을 지우지 못했습니다."); }
+    } }, "이 탭의 읽기 목록 지우기"));
+  return panel;
+}
+
+function localPlace(user) {
+  try {
+    const place = JSON.parse(localStorage.getItem(placeKey(user)));
+    if (typeof place?.slug !== "string" || typeof place.ref !== "string") return null;
+    return !user || Number.isFinite(Date.parse(place.at)) ? place : null;
+  } catch {
+    return null;
+  }
+}
+
+function cachePlace(user, place) {
+  try { localStorage.setItem(placeKey(user), JSON.stringify(place)); } catch { /* 읽기는 계속한다. */ }
+}
+
+async function syncPlace(user, { slug, ref, at }) {
+  if (currentReader() !== user) return;
+  try {
+    // 대기 중에 계정이 바뀌어도 서버는 p_user와 실제 로그인 사용자가 같은지 검사한다.
+    await db.rpc("save_reading_place", { p_user: user, p_work: slug, p_ref: ref, p_read_at: at });
+  } catch { /* 서버가 없거나 실패하면 이 계정의 브라우저 기록을 계속 쓴다. */ }
+}
+
+// 행·문단 화면을 내려 읽으면 현재 보이는 줄을 같은 저장 형식으로 기억한다.
 let timer = 0;
+let syncTimer = 0;
 window.addEventListener("scroll", () => {
   clearTimeout(timer);
+  const user = currentReader();
+  const route = location.hash;
+  const observedAt = Date.now();
   timer = setTimeout(() => {
-    const list = document.querySelector(".rows[data-slug]");
+    if (currentReader() !== user || location.hash !== route) return;
+    const list = document.querySelector(".rows[data-slug], .flow[data-slug]");
     if (!list || window.scrollY === 0) return;
-    const row = [...list.querySelectorAll("article[data-ref]")].find((a) => a.getBoundingClientRect().bottom > 40);
-    if (row) localStorage.setItem(PLACE, JSON.stringify({ slug: list.dataset.slug, ref: row.dataset.ref }));
+    const ref = readingReference(list.querySelectorAll("article[data-ref], section[data-ref]"), window.innerHeight);
+    const slug = list.dataset.slug;
+    const previous = localPlace(user);
+    if (!ref) return;
+    rememberWork(user, slug, ref, list.classList.contains("flow"));
+    if (previous?.slug === slug && previous.ref === ref) return;
+    if (user && Date.parse(previous?.at) >= observedAt) return;
+    const place = { slug, ref };
+    if (user) place.at = new Date(observedAt).toISOString();
+    cachePlace(user, place);
+    if (user) {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncPlace(user, place), 1000);
+    }
   }, 300);
 }, { passive: true });
 
-// 읽던 자리 {slug, ref}. 없으면 null.
-export function readPlace() {
+// 더 최근에 읽은 자리로 이어 간다. 비로그인 기록을 로그인 계정으로 복사하지 않는다.
+export async function readPlace() {
+  const user = currentReader();
+  if (!user) return localPlace(null);
   try {
-    const { slug, ref } = JSON.parse(localStorage.getItem(PLACE));
-    return typeof slug === "string" && typeof ref === "string" ? { slug, ref } : null;
+    const { data, error } = await db.from("reading_places")
+      .select("read_at, passage:passages!inner(work_slug,ref)").eq("user_id", user)
+      .abortSignal(AbortSignal.timeout(1800)).maybeSingle();
+    if (currentReader() !== user) return null;
+    const local = localPlace(user);
+    if (error) return local;
+    const remote = data?.passage && { slug: data.passage.work_slug, ref: data.passage.ref, at: data.read_at };
+    if (remote && (!local || Date.parse(remote.at) >= Date.parse(local.at))) {
+      cachePlace(user, remote);
+      return remote;
+    }
+    if (local) void syncPlace(user, local);
+    return local;
   } catch {
-    return null; // 저장한 것이 없거나 깨진 값
+    return currentReader() === user ? localPlace(user) : null;
   }
 }
 
@@ -63,11 +154,10 @@ const normalized = (value) => String(value ?? "").normalize("NFKC").toLocaleLowe
 
 export async function marksView() {
   if (!canMark()) return [h("h1", {}, "책갈피"), h("p", {}, "로그인하면 책갈피를 쓸 수 있습니다.")];
-  const [marks, works] = await Promise.all([listMarks(), listWorks()]);
-  const title = new Map(works.map((w) => [w.slug, w.title_ko]));
-  const workName = (slug) => title.get(slug) ?? slug;
+  const { marks, catalogUnavailable, workName } = await loadMarkList(listMarks, listWorks);
   const work = h("select", { "aria-label": "책갈피 작품" });
   const search = h("input", { type: "search", "aria-label": "책갈피 검색", placeholder: "제목·판본 번호·메모 검색" });
+  const reset = h("button", { type: "button" }, "필터 초기화");
   const status = h("p", { class: "notes", role: "status" });
   const empty = h("p");
   const list = h("ul", { class: "recent" });
@@ -91,6 +181,7 @@ export async function marksView() {
       if (!li.hidden) count++;
     }
     status.textContent = `책갈피 ${items.size}개 중 ${count}개 표시`;
+    reset.disabled = !search.value && !work.value;
     empty.hidden = count > 0;
     empty.textContent = items.size ? "조건에 맞는 책갈피가 없습니다." : "아직 없습니다. 본문 줄의 ☆를 누르세요.";
   }
@@ -138,10 +229,17 @@ export async function marksView() {
   filter();
   work.addEventListener("change", filter);
   search.addEventListener("input", filter);
+  reset.addEventListener("click", () => {
+    search.value = "";
+    work.value = "";
+    filter();
+    search.focus();
+  });
   return [
     h("h1", {}, "책갈피"),
     h("p", { class: "lead" }, db ? "책갈피와 메모는 본인만 볼 수 있습니다." : "읽기 전용 미리보기입니다. 책갈피는 이 브라우저에만 저장됩니다."),
-    h("div", { class: "jump search" }, work, search),
+    catalogUnavailable && h("p", { class: "notes" }, "작품 제목을 불러오지 못해 작품 식별자로 표시합니다. 제목을 보려면 페이지를 새로고침해 주세요."),
+    h("div", { class: "jump search" }, work, search, reset),
     status, empty, list,
   ];
 }

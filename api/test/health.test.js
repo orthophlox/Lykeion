@@ -11,7 +11,7 @@ test("GET /health returns a service health response", async () => {
   assert.equal(response.headers.get("content-type"), "application/json; charset=utf-8");
   const body = await response.json();
   assert.equal(body.status, "ok");
-  assert.equal(body.service, "lykeion-api");
+  assert.equal(body.service, "exarchivo-api");
   assert.equal(body.version, "0.1.0");
 });
 

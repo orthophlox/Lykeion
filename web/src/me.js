@@ -1,11 +1,11 @@
+import { dashboard } from "./personal.js";
+import { assignments } from "./assignments.js";
 // 마이페이지: 내 계정 정보, 표시 이름 바꾸기, 내 기록으로 가는 길.
 import { renderAuth } from "./auth.js";
 import { db, deleteAccount, myLines, setDisplayName } from "./data.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { displayName, state, when } from "./state.js";
-
-const ROLES = { pending: "승인 대기 (읽기)", editor: "기여자", reviewer: "검토자" };
+import { accountRoleLabel, displayName, state, when } from "./state.js";
 
 function nameForm() {
   const input = h("input", { required: true, minlength: 2, maxlength: 30, "aria-label": "표시 이름" });
@@ -30,6 +30,24 @@ function nameForm() {
       submit.disabled = false;
     },
   }, h("div", { class: "inline" }, input, submit), result);
+}
+
+function sessions() {
+  const status = h("p", { role: "status" });
+  const end = (scope, label) => h("button", { type: "button", onclick: async (event) => {
+    if (!confirm(label + "를 진행할까요?")) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const { error } = await db.auth.signOut({ scope });
+      if (error) throw error;
+      status.textContent = "세션 갱신을 중단했습니다. 발급된 접근 토큰은 만료 시까지 유효합니다.";
+    } catch { status.textContent = "로그아웃에 실패했습니다. 다시 시도하세요."; }
+    finally { button.disabled = false; }
+  } }, label);
+  return h("details", {}, h("summary", {}, "로그인 세션 관리"),
+    h("p", {}, "저장하지 않은 작업을 먼저 확인하세요. 기존 접근 토큰은 만료 시까지 유효합니다."),
+    end("others", "다른 기기 로그아웃"), end("global", "모든 기기 로그아웃"), status);
 }
 
 function leave() {
@@ -61,13 +79,14 @@ export async function meView() {
     h("h2", {}, "계정"),
     h("dl", { class: "account" },
       row("이메일", state.user.email && `${state.user.email} (다른 이용자에게는 보이지 않습니다)`),
-      row("역할", state.blocked ? "수정 제한" : state.admin ? "관리자" : ROLES[state.role]),
+      row("역할", accountRoleLabel(state)),
       row("가입", when(state.since)),
       !state.admin && state.role === "editor" && state.need > 0
         && row("검토자 승격", `검토를 통과한 줄 ${state.passed} / ${state.need}`)),
-    h("h2", {}, "내 활동"),
+    dashboard(), h("h2", {}, "내 활동"),
+    h("a", { href: "#/contributor/" + state.user.id }, "내 공개 기여자 프로필"),
     h("p", {}, `고친 줄 ${lines.length}개 · 검토 대기 ${count("waiting")} · 검토 완료 ${count("done")} · 남이 다시 고침 ${count("changed")}`),
     h("p", { class: "links" }, h("a", { href: "#/mine" }, "내 기여"), h("a", { href: "#/marks" }, "책갈피"),
       h("a", { href: "#/inbox" }, "알림"), h("a", { href: "./privacy.html" }, "개인정보 안내")),
-    leave()];
+    !state.admin && assignments(), sessions(), leave()];
 }

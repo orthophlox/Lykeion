@@ -1,14 +1,18 @@
+import { wikiSmoke } from "./wiki.mjs";
 // 화면 점검: 빌드한 사이트를 브라우저로 눌러 본다. `npm run smoke`
 // 두 번 빌드한다: DB 없는 읽기 전용, 그리고 가짜 Supabase 응답을 붙인 검토자 화면.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 import { arrange, parseTags, tagCounts } from "../src/catalog.js";
-import { bibliographySmoke } from "./bibliography.mjs";
+import { bibliographySmoke, bibliographyRecoverySmoke } from "./bibliography.mjs";
+import { catalogOrderSmoke } from "./catalog-order.mjs";
+import { readingPositionSmoke } from "./reading-position.mjs";
 import { reviewQueueSmoke } from "./review-queue.mjs";
 
 // 작품 정리: 고친 이름과 순서가 먼저, 정하지 않은 것은 뒤에 원래 차례로.
@@ -21,7 +25,7 @@ assert.deepEqual(tagCounts(listed), [["윤리", 1]]);
 assert.deepEqual(parseTags(" 윤리, ,논리,윤리 "), ["윤리", "논리"]);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const out = await mkdtemp(join(tmpdir(), "lykeion-smoke-"));
+const out = await mkdtemp(join(tmpdir(), "exarchivo-smoke-"));
 
 async function serve(name, env) {
   process.env.VITE_SUPABASE_URL = env.url ?? "";
@@ -65,6 +69,17 @@ async function readOnly(browser, base) {
 
   await page.goto(`${base}#/w/plato-apologia-socratis`);
   await page.locator("article.line").first().waitFor();
+  await page.getByRole("button", { name: "구간 인용·내보내기" }).click();
+  const range = page.getByRole("dialog", { name: "구간 인용·내보내기" });
+  await range.getByLabel("시작 번호").fill("17a");
+  await range.getByLabel("끝 번호").fill("17a");
+  const exported = page.waitForEvent("download");
+  await range.getByRole("button", { name: "JSON" }).click();
+  const rangeFile = await exported;
+  const rangeData = JSON.parse(await readFile(await rangeFile.path(), "utf8"));
+  assert.ok(rangeData.passages.length > 1);
+  assert.ok(rangeData.passages.every((row) => row.ref.startsWith("17a#")));
+  await range.getByRole("button", { name: "닫기" }).click();
   const size = () => page.evaluate(() => [document.querySelector("header").offsetHeight, document.querySelector(".line .original").offsetHeight]);
   const [header, text] = await size();
   await page.click("#prefs-button");
@@ -74,6 +89,21 @@ async function readOnly(browser, base) {
   const [headerAfter, textAfter] = await size();
   assert.equal(headerAfter, header, "읽기 설정이 상단 배치를 바꿨다");
   assert.ok(textAfter > text, "글자 크기·줄 간격이 본문에 적용되지 않았다");
+
+  // 입력 표기가 달라도 같은 문장을 찾고, 없는 문장 번호로는 다른 줄에 이동하지 않는다.
+  const jump = page.getByRole("textbox", { name: "행 또는 절 번호" });
+  const go = page.getByRole("button", { name: "이동", exact: true });
+  await jump.fill("１７Ａ·２");
+  await go.click();
+  await page.locator('article.target[data-ref="17a#2"]').waitFor();
+  await jump.fill("17a#99999");
+  await go.click();
+  await page.getByText("그 번호의 줄이 없습니다. 번호를 확인해 주세요.", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => decodeURIComponent(location.hash)), "#/w/plato-apologia-socratis/at/17a#2");
+  assert.equal(await page.locator('article.target[data-ref="17a#2"]').count(), 1);
+  await page.goto(`${base}#/w/plato-apologia-socratis/at/${encodeURIComponent("17a#99999")}`);
+  await page.getByText("17a#99999 줄을 찾지 못했습니다.").waitFor();
+  assert.equal(await page.locator("article.target").count(), 0);
 
   await page.goto(`${base}#/search/${encodeURIComponent("σωφροσυνη")}`);
   await page.getByText(/원문 100줄 · 번역/).waitFor({ timeout: 60000 });
@@ -151,6 +181,57 @@ async function readOnly(browser, base) {
   await page.close();
 }
 
+async function staticWorkPages(browser, base) {
+  const page = await open(browser);
+  await page.goto(`${base}works/`);
+  await page.getByRole("heading", { name: "작품별 서지" }).waitFor();
+  await page.locator('a[href="./plato-apologia-socratis/"]').click();
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),
+    "https://exarchivo.com/works/plato-apologia-socratis/");
+  await page.getByRole("link", { name: "원문과 번역 읽기" }).click();
+  await page.locator("article.line").first().waitFor();
+  assert.match(page.url(), /#\/w\/plato-apologia-socratis$/);
+  const sitemap = await page.request.get(`${base}sitemap.xml`);
+  assert.equal(sitemap.status(), 200);
+  assert.match(await sitemap.text(), /exarchivo\.com\/works\/plato-apologia-socratis\//);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
+async function searchReturn(browser, base) {
+  const page = await open(browser);
+  const work = { slug: "test-return", title_ko: "돌아가기", author: "Test", author_ko: "시험 저자", lang: "grc" };
+  const passages = Array.from({ length: 130 }, (_, i) => ({ seq: i + 1, ref: String(i + 1), text: "σοφος λογος" }));
+  const json = (route, value) => route.fulfill({ contentType: "application/json", body: JSON.stringify(value) });
+  await page.route("**/data/index.json", route => json(route, [work]));
+  await page.route("**/data/test-return.json", route => json(route, { ...work, passages }));
+  await page.route("**/data/drafts/test-return.json", route => json(route, {}));
+  await page.goto(base + "#/search/" + encodeURIComponent("σοφος λογος") + "/test-return/original");
+  await page.getByRole("button", { name: "더 보기", exact: true }).click();
+  const link = page.getByRole("link", { name: "돌아가기 125", exact: true });
+  await link.click();
+  await page.waitForURL("**/#/w/test-return/at/125");
+  await page.locator("article.target").waitFor();
+  await page.goBack();
+  await link.waitFor();
+  await page.waitForFunction(() => document.activeElement.textContent === "돌아가기 125");
+  assert.equal(await page.locator("#app .recent li").count(), 130);
+  await link.click();
+  const nav = page.getByRole("navigation", { name: "검색 결과 이동" });
+  await nav.getByText("원문 125 / 130").waitFor();
+  await nav.getByText("다음 결과 →").click();
+  await page.locator('article.target[data-ref="126"]').waitFor();
+  await nav.getByText("← 이전 결과").click();
+  await page.locator('article.target[data-ref="125"]').waitFor();
+  await nav.getByText("검색 목록").click();
+  await page.waitForFunction(() => document.activeElement.textContent === "돌아가기 125");
+  await page.goto(base + "#/w/test-return/at/124");
+  await page.locator('article.target[data-ref="124"]').waitFor();
+  assert.equal(await nav.count(), 0);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 일부 원문 파일이 실패해도 다른 결과와 번역을 보이고, 재검색 시 실패한 파일을 다시 받는다.
 async function partialSearch(browser, base) {
   const page = await open(browser);
@@ -161,22 +242,30 @@ async function partialSearch(browser, base) {
   await page.route("**/data/index.json", (route) => json(route, works));
   let fail = true;
   let attempts = 0;
+  let originalRequests = 0;
+  let draftRequests = 0;
   for (const work of works) {
     await page.route(`**/data/${work.slug}.json`, (route) => {
+      originalRequests++;
       if (work.slug === "b") {
         attempts++;
         if (fail) return route.fulfill({ status: 503, body: "Unavailable" });
       }
       return json(route, { ...work, passages: [{ ref: "1", text: "Σοφὸς λόγος" }] });
     });
-    await page.route(`**/data/drafts/${work.slug}.json`, (route) =>
-      json(route, work.slug === "c" ? { "1": { text: "σοφος λογος 번역" } } : {}));
+    await page.route(`**/data/drafts/${work.slug}.json`, (route) => {
+      draftRequests++;
+      return json(route, work.slug === "c" ? { "1": { text: "σοφος λογος 번역" } } : {});
+    });
   }
   await page.goto(`${base}#/search/${encodeURIComponent("σοφος λογος")}`);
   await page.getByRole("status").filter({ hasText: "원문 2줄 · 번역 1줄 · 원문 1개 작품을 불러오지 못했습니다" }).waitFor();
   const results = page.locator("#app .recent").first().locator("a");
   assert.deepEqual(await results.allTextContents(), ["시험 a 1", "시험 c 1"]);
   assert.equal(await page.locator("#app .recent").nth(1).locator("a").count(), 1);
+  assert.deepEqual(await page.locator("#app .recent .original mark").allTextContents(), ["Σοφὸς λόγος", "Σοφὸς λόγος"]);
+  assert.equal(await page.locator("#app .recent .body mark").textContent(), "σοφος λογος");
+  assert.equal(await page.locator("#app .recent .body").textContent(), "σοφος λογος 번역");
   assert.equal(attempts, 1);
   fail = false;
   const retry = page.getByRole("button", { name: "다시 검색" });
@@ -185,12 +274,40 @@ async function partialSearch(browser, base) {
   assert.deepEqual(await results.allTextContents(), ["시험 a 1", "시험 b 1", "시험 c 1"]);
   assert.equal(attempts, 2);
   assert.equal(await retry.isVisible(), false);
+
+  await page.getByRole("combobox", { name: "찾을 범위" }).selectOption("c");
+  await page.getByText("원문 1줄 · 번역 1줄", { exact: true }).waitFor();
+  const target = page.getByRole("combobox", { name: "검색 대상" });
+  await target.selectOption("translation");
+  await page.getByText("번역 1줄", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, `#/search/${encodeURIComponent("σοφος λογος")}/c/translation`);
+  assert.equal(await page.getByRole("heading", { name: "원문", exact: true }).count(), 0);
+  originalRequests = draftRequests = 0;
+  await page.reload();
+  await page.getByText("번역 1줄", { exact: true }).waitFor();
+  assert.equal(await target.inputValue(), "translation");
+  assert.equal(originalRequests, 0);
+  assert.equal(draftRequests, 1);
+
+  await target.selectOption("original");
+  await page.getByText("원문 1줄", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, `#/search/${encodeURIComponent("σοφος λογος")}/c/original`);
+  assert.equal(await page.getByRole("heading", { name: "번역", exact: true }).count(), 0);
+  originalRequests = draftRequests = 0;
+  await page.reload();
+  await page.getByText("원문 1줄", { exact: true }).waitFor();
+  assert.equal(await target.inputValue(), "original");
+  assert.equal(originalRequests, 1);
+  assert.equal(draftRequests, 0);
   assert.deepEqual(page.errors, []);
   await page.close();
 }
 
 // 가짜 Supabase: 검토자로 로그인한 상태. 줄 두 개짜리 작품 하나.
-async function reviewer(browser, base, colorScheme, { withProposal = false } = {}) {
+async function reviewer(browser, base, colorScheme, {
+  withProposal = false,
+  accountStatus = { role: "reviewer", admin: false, blocked: false, perms: ["edit", "review", "comment"] },
+} = {}) {
   const page = await open(browser, { colorScheme });
   const calls = [];
   const user = { id: "u1", aud: "authenticated", app_metadata: { provider: "google" }, user_metadata: { full_name: "시험" } };
@@ -213,8 +330,8 @@ async function reviewer(browser, base, colorScheme, { withProposal = false } = {
     let body = [];
     if (url.pathname.includes("/rpc/")) {
       calls.push([name, route.request().postDataJSON()]);
-      body = name === "my_status" ? { role: "reviewer", admin: false, blocked: false, perms: ["edit", "review", "comment"] }
-        : name === "badges" ? { pending: 0, reports: 0, review: 0 } : name === "list_line_edits" ? [] : null;
+      body = name === "my_status" ? accountStatus
+        : name === "badges" ? { pending: 0, reports: 0, review: 0 } : ["list_line_edits", "my_lines", "my_activity"].includes(name) ? [] : null;
     } else if (name === "works") {
       body = url.search.includes("lines_edited=eq") ? [{ slug: work.slug }]
         : route.request().headers().accept?.includes("pgrst.object") ? work : [work];
@@ -237,6 +354,104 @@ async function reviewer(browser, base, colorScheme, { withProposal = false } = {
   return { page, calls, dialogs, base };
 }
 
+// 운영 역할 표시와 기여 승인은 서로 독립적이며 실제 관리 메뉴는 그대로 유지된다.
+async function accountRolesSmoke(browser, base) {
+  const cases = [
+    [{ role: "pending", admin: true, superadmin: true, it_admin: true }, "수퍼어드민", null, true, true],
+    [{ role: "pending", admin: true, it_admin: true }, "관리자 · IT 관리자", null, true, true],
+    [{ role: "pending", admin: false, it_admin: true }, "IT 관리자", "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.", false, true],
+    [{ role: "reviewer", admin: false, it_admin: true }, "IT 관리자 · 검토자", null, false, true],
+    [{ role: "pending", admin: false }, "승인 대기 (읽기)", "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.", false, false],
+    [{ role: "reviewer", admin: false, blocked: true }, "수정 제한", "이 계정은 수정이 제한되어 있습니다.", false, false],
+  ];
+  for (const [accountStatus, label, notice, admin, itAdmin] of cases) {
+    const { page } = await reviewer(browser, base, "light", {
+      accountStatus: { blocked: false, perms: [], name: "역할 시험", ...accountStatus },
+    });
+    try {
+      await page.goto(`${base}#/me`);
+      // 초기 로그인 상태 대신 서버에서 받은 계정 상태가 반영될 때까지 기다린다.
+      await page.waitForFunction(() => document.querySelector("#user-name")?.textContent === "역할 시험 님");
+      await page.waitForFunction(expected => [...document.querySelectorAll(".account dt")].find(dt => dt.textContent === "역할")?.nextElementSibling?.textContent === expected, label);
+      const banner = page.locator("#banner");
+      assert.equal(await banner.evaluate(el => el.hidden), notice === null);
+      if (notice) assert.equal(await banner.textContent(), notice);
+      assert.equal(await page.locator("#admin-link").evaluate(el => !el.hidden), admin);
+      assert.equal(await page.locator("#it-admin-link").evaluate(el => !el.hidden), itAdmin);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function librarySmoke(browser, base) {
+  const page = await open(browser);
+  const send = (route, data) => route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  await page.route("**/search/reading.json", route => send(route, [
+    { work_slug: "plato-apologia-socratis", kind: "further", title: "지혜 연구" },
+  ]));
+  await page.route("**/data/reading/plato-apologia-socratis.json", route => send(route, {
+    translations: [], further: [{ cite: "지혜 연구", group: "기타" }],
+  }));
+  await page.goto(base + "#/search/" + encodeURIComponent("지혜"));
+  await page.getByRole("region", { name: "철학 사전" }).getByRole("link", { name: /지혜/ }).first().waitFor();
+  await page.getByRole("region", { name: "참고문헌" }).getByRole("link", { name: /지혜 연구/ }).click();
+  const input = page.getByLabel("참고문헌 검색");
+  await input.waitFor();
+  assert.equal(await input.inputValue(), "지혜");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
+async function communitySmoke(browser, base) {
+  const { page, calls } = await reviewer(browser, base, "light");
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const tables = {
+    work_posts: [{ id: 1, author_id: "u2", body: "용어 토론", writer: { display_name: "기여자 갑" } }],
+    goal_progress: [{ target: 80, total: 100, reviewed: 60, recent: 30, due: "2027-02-01" }],
+    public_contributions: [{ member: "u2", display_name: "기여자 갑", slug: "plato-crito", kind: "translation", actions: 3 }],
+  };
+  for (const [table, rows] of Object.entries(tables)) {
+    await page.route("http://sb.test/**/" + table + "*", route =>
+      route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(rows) }));
+  }
+  await page.goto(base + "#/work/plato-crito");
+  await page.getByRole("button", { name: "작품 구독", exact: true }).click();
+  await page.getByText("작품 구독 해제").waitFor();
+  assert.ok(calls.some(([name, args]) => name === "follow_work" && args.p_on && args.p_member === "u1"));
+  await page.getByText("작품 토론", { exact: true }).click();
+  await page.getByText("답글 쓰기").click();
+  await page.getByLabel("작품 토론 내용").fill("새로운 의견");
+  await page.getByText("공개 글 등록").click();
+  await page.getByText("새 주제", { exact: true }).waitFor();
+  assert.ok(calls.some(([name, args]) => name === "post_work" && args.p_parent === 1 && args.p_slug === "plato-crito"));
+  await page.getByText("검토 마일스톤").click();
+  await page.getByText(/약 20일 예상/).waitFor();
+  assert.equal(await page.getByText("목표 저장").count(), 0);
+  await page.getByText("공개 기여자 프로필", { exact: true }).click();
+  await page.getByRole("link", { name: "기여자 갑" }).click();
+  await page.getByText("번역 · 3회").waitFor();
+  await page.goto(base + "#/w/plato-crito");
+  await page.getByText("읽기·연구 도구").click();
+  await page.getByText("연구 노트·단어장").click();
+  await page.getByLabel("연구 메모").fill("로컬 연구");
+  await page.getByText("강조·메모 저장").click();
+  const notes = () => page.evaluate(() => JSON.parse(localStorage.getItem("lykeion.notes.v1.u1")));
+  const snapshot = [{ version: 3, entries: [{ ...(await notes())[0], note: "계정 연구" }] }];
+  await page.route("http://sb.test/**/research_notes*", route =>
+    route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(snapshot) }));
+  await page.getByText("계정에 올리기", { exact: true }).click();
+  await page.getByText(/계정에서 먼저 합쳐/).waitFor();
+  for (let i = 0; i < 2; i++) {
+    await page.getByText("계정에서 합치기", { exact: true }).click();
+    await page.getByText(/기기에 합쳤습니다/).waitFor();
+  }
+  assert.deepEqual((await notes()).map(n => n.note), ["로컬 연구", "계정 연구"]);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 // 여러 번역안을 현재 번역과 대조하고, 모바일에서는 한 열로 읽는다.
 async function proposalComparison(browser, base) {
   const { page } = await reviewer(browser, base, "light", { withProposal: true });
@@ -251,6 +466,9 @@ async function proposalComparison(browser, base) {
   assert.equal(await page.locator(".proposal-diff del").count() > 0, true, "삭제된 낱말이 표시되어야 한다");
   assert.equal(await page.getByRole("button", { name: "채택" }).count(), 2, "검토자에게 두 채택 단추가 보여야 한다");
   await page.setViewportSize({ width: 390, height: 700 });
+  await page.getByText("번역안끼리 대조").click();
+  await page.locator(".proposal-pair ins").first().waitFor();
+  assert.match(await page.locator(".proposal-pair").innerText(), /새로운/);
   const columns = await page.locator(".proposal-grid").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   assert.equal(columns, 1, "모바일 번역안 비교는 한 열이어야 한다");
   assert.deepEqual(page.errors, []);
@@ -277,7 +495,7 @@ async function mobileTranslationEditor(browser, base) {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`${base}#/w/plato-crito`);
   const first = page.locator("article.line").first();
-  await first.getByRole("button", { name: "수정" }).click();
+  await first.getByRole("button", { name: "수정", exact: true }).click();
   const fields = await first.locator(".translation form textarea").evaluateAll((nodes) =>
     nodes.map((node) => ({ width: node.getBoundingClientRect().width,
       parentWidth: node.parentElement.getBoundingClientRect().width,
@@ -342,6 +560,12 @@ async function reviewerTools(browser, base, colorScheme) {
   await page.goto(`${base}#/w/plato-crito/at/${encodeURIComponent("1a#2")}`);
   await page.locator('article.target[data-ref="1a#1"]').waitFor();
   assert.equal(await page.getByText("줄을 찾지 못했습니다").count(), 0);
+  // 대문자와 마침표로 적은 옛 번호도 같은 이동 기록을 찾아야 한다.
+  const movedLookup = page.waitForResponse(response => response.url().includes("/moved_lines?") && response.url().includes("ref=eq.1a%232"));
+  await page.goto(`${base}#/w/plato-crito/at/${encodeURIComponent("1A.2")}`);
+  await movedLookup;
+  await page.locator('article.target[data-ref="1a#1"]').waitFor();
+  assert.equal(await page.getByText("줄을 찾지 못했습니다").count(), 0);
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -353,10 +577,97 @@ try {
   const mocked = await serve("mocked", { url: "http://sb.test", key: "test-key" });
   servers.push(plain.server, mocked.server);
   browser = await chromium.launch();
+  const researchPage = await open(browser);
+  await researchPage.goto(plain.base + "#/w/plato-apologia-socratis");
+  const tools = researchPage.locator(".research");
+  await tools.getByText("읽기·연구 도구").click();
+  await researchPage.getByText("본문으로 건너뛰기").focus();
+  await researchPage.keyboard.press("Enter");
+  assert.equal(await researchPage.evaluate(() => document.activeElement.id), "app");
+  await tools.getByText("구절 상호 참조").click();
+  await tools.getByLabel("연결할 작품").selectOption("plato-apologia-socratis");
+  await tools.getByLabel("상대 구절").fill("17a#2");
+  await tools.getByText("구절 연결", { exact: true }).click();
+  await tools.getByText(/연결을 저장했습니다/).waitFor();
+  await tools.getByLabel("연결할 현재 구절").selectOption({ label: "17a#2" });
+  await tools.getByText(/역참조 ←/).waitFor();
+  await tools.getByText("연결 삭제").click();
+  await tools.getByText("오프라인 읽기·학술 자료").click();
+  const offline = researchPage.waitForEvent("download");
+  await tools.getByText("오프라인 HTML 저장").click();
+  const html = await readFile(await (await offline).path(), "utf8");
+  assert.match(html, /17a#2/);
+  assert.doesNotMatch(html, /<script|<iframe|<img/i);
+  await tools.getByText("어형 빈도").click();
+  await tools.locator("ol li").first().waitFor();
+  const old = { ref: "17a#1", original: "이전 원문", translation: "이전 번역", translation_status: "reviewed" };
+  const compare = passages => tools.getByLabel(/이전 판과 대조/).setInputFiles({
+    name: "old.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ format: "exarchivo-passage-export", version: 1,
+      work: { slug: "plato-apologia-socratis" }, passages })),
+  });
+  await compare([old, old]);
+  await tools.getByText(/중복된 줄 번호/).waitFor();
+  await compare([old, { ...old, ref: "missing", original: "<img src=x>" }]);
+  await tools.getByText(/일치하는 번호 1줄 · 변경 1줄/).waitFor();
+  const result = tools.locator(".comparison");
+  assert.equal(await result.locator("a").getAttribute("href"), "#/w/plato-apologia-socratis/at/17a%231");
+  const filter = tools.getByLabel("대조 결과 필터");
+  await filter.selectOption({ label: "원문 변경 · 1줄" });
+  assert.match(await result.innerText(), /이전 원문/);
+  assert.doesNotMatch(await result.innerText(), /이전 번역/);
+  await filter.selectOption({ label: "파일에만 있음 · 1줄" });
+  assert.equal(await result.locator("img, a").count(), 0);
+  assert.match(await result.innerText(), /<img src=x>/);
+  await compare([{ ...old, ref: "unknown" }]);
+  await tools.getByText(/공통 줄 번호가 없어/).waitFor();
+  await tools.getByText("연구 노트·단어장").click();
+  await tools.getByLabel("연구 메모").fill("저장 시험");
+  await tools.getByText("강조·메모 저장").click();
+  await researchPage.locator('article[data-mark="노랑"]').first().waitFor();
+  await tools.getByText("내 기록 · 1").click();
+  await tools.locator("blockquote").first().waitFor();
+  const downloadNotes = researchPage.waitForEvent("download");
+  await tools.getByText("표시된 모음 내보내기").click();
+  assert.match(await readFile(await (await downloadNotes).path(), "utf8"), /저장 시험/);
+  await tools.getByText("학술 인용 생성").click();
+  await tools.getByLabel("인용 양식").selectOption("BibTeX");
+  assert.match(await tools.getByLabel("서지 인용문").inputValue(), /@misc/);
+  await researchPage.reload();
+  await researchPage.locator('article[data-mark="노랑"]').first().waitFor();
+  await researchPage.goto(plain.base + "#/author/plato");
+  await researchPage.locator('a[href="#/work/plato-apologia-socratis"]').first().click();
+  await researchPage.getByText("원전 병렬 읽기", { exact: true }).click();
+  await researchPage.getByLabel("오른쪽 작품").selectOption("plato-crito");
+  await researchPage.locator('.parallel-text a[href*="plato-crito"]').first().waitFor();
+  await researchPage.getByLabel("왼쪽 줄 번호").fill("21b#3");
+  await researchPage.getByLabel("왼쪽 줄 번호").press("Enter");
+  await researchPage.locator('.parallel-text a[href*="21b%233"]').first().waitFor();
+  assert.deepEqual(researchPage.errors, []);
+  await researchPage.close();
+  const conceptsPage = await open(browser);
+  await conceptsPage.goto(plain.base + "#/concepts");
+  await conceptsPage.getByLabel("철학 개념 검색").fill("σοφια");
+  await conceptsPage.getByRole("link", { name: "지혜", exact: true }).click();
+  await conceptsPage.getByRole("link", { name: "소크라테스의 변명 20d·5" }).click();
+  await conceptsPage.locator("article.target summary").filter({hasText:"관련 원전"}).click();
+  await conceptsPage.locator("article.target").getByRole("link", { name: "고백록 1.1·1" }).click();
+  await conceptsPage.locator('article.target[data-ref="1.1#1"]').waitFor();
+  assert.deepEqual(conceptsPage.errors, []);
+  await conceptsPage.close();
+  await wikiSmoke(browser, mocked.base, reviewer);
+  await communitySmoke(browser, mocked.base);
+  await librarySmoke(browser, plain.base);
   await readOnly(browser, plain.base);
+  await staticWorkPages(browser, plain.base);
+  await readingPositionSmoke(browser, plain.base);
   await partialSearch(browser, plain.base);
+  await searchReturn(browser, plain.base);
   await bibliographySmoke(browser, plain.base);
+  await bibliographyRecoverySmoke(browser, mocked.base, reviewer);
   await catalogHome(browser, mocked.base);
+  await catalogOrderSmoke(browser, mocked.base, reviewer);
+  await accountRolesSmoke(browser, mocked.base);
   await reviewQueueSmoke(browser, mocked.base, reviewer);
   await proposalComparison(browser, mocked.base);
   await mobileTranslationEditor(browser, mocked.base);

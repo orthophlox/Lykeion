@@ -8,7 +8,7 @@ test("GET /health returns service health without requiring secrets", async () =>
   assert.match(response.headers.get("content-type"), /application\/json/);
   assert.deepEqual(await response.json(), {
     status: "ok",
-    service: "lykeion-api",
+    service: "exarchivo-api",
     version: "0.1.0",
   });
 });

@@ -14,17 +14,17 @@
 @font-face { font-family:"KoPubWorld Dotum"; font-weight:700; font-display:swap;
   src:local("KoPubWorld Dotum Bold"), local("KoPubWorldDotumBold"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Dotum-Bold.woff2") format("woff2"); }
 /* KoPub 돋움에는 숨표·억양이 붙은 고대 그리스어 글자가 없다. 섞이지 않게 그리스어(와 ʼ)만 Noto Sans로 쓴다. */
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+0370-03FF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+0370-03FF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-400-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+1F00-1FFF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+1F00-1FFF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-400-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+02BC;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+0370-03FF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+0370-03FF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-700-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+1F00-1FFF;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+1F00-1FFF;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff2") format("woff2"); }
-@font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
+@font-face { font-family:"Ex ArchivO Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
 :root { --bg:#f7f7f5; --fg:#1c1c1c; --muted:#5e5e5e; --line:#c4c4c0; --accent:#2f2f2f; --danger:#8c2f25; --mark:#2e6b30; --card:#efefec; --serif:"EB Garamond","KoPubWorld Batang",serif; }
 /* 위 기본값이 라이트(그레이). 고르는 곳은 "읽기 설정"(theme.js). 스크립트 전에는 기기 설정을 따른다. */
@@ -36,7 +36,7 @@
 :root[data-theme="dark"] { --bg:#1b1b1b; --fg:#dcdcd8; --muted:#9a9a96; --line:#4a4a48; --accent:#cfcfca; --danger:#e39a8d; --mark:#8fce8f; --card:#262626; color-scheme:dark; }
 * { box-sizing: border-box; }
 /* 보기 설정(prefs.js). 세리프가 기본값이다. */
-:root[data-font="sans"] { --serif:"Lykeion Greek Sans","KoPubWorld Dotum",sans-serif; }
+:root[data-font="sans"] { --serif:"Ex ArchivO Greek Sans","KoPubWorld Dotum",sans-serif; }
 :root[data-size="small"] { --size:.9; }
 :root[data-size="large"] { --size:1.17; }
 :root[data-size="xlarge"] { --size:1.35; }
@@ -50,7 +50,8 @@ body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(-
 a { color:var(--accent); }
 /* 상단: 학술지 표지처럼 가운데 제호, 이중선 아래 차례, 그 아래 설정과 계정. */
 header { max-width:62rem; margin:0 auto; padding:1.2rem 1.2rem 0; text-align:center; }
-.brand { display:block; font-size:2rem; font-weight:400; text-decoration:none; font-variant:small-caps; letter-spacing:.22em; }
+.brand { display:block; font-size:2rem; font-weight:400; text-decoration:none; white-space:nowrap; letter-spacing:.14em; }
+.brand span { font-size:1.18em; }
 .sub { margin:0 0 .6rem; color:var(--muted); font-size:.92rem; }
 header nav { display:flex; flex-wrap:wrap; justify-content:center; border-top:3px double var(--line); border-bottom:1px solid var(--line); padding:.2rem 0; }
 header nav a { white-space:nowrap; padding:0 .7rem; text-decoration:none; }
@@ -274,7 +275,7 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 .usages { max-height:16rem; overflow-y:auto; }
 @media (max-width:48rem) {
   .comments { grid-column:1; }
-  .side { flex-direction:row; gap:.6rem; }
+  .side { flex-direction:row; flex-wrap:wrap; gap:.6rem; }
   .bulk-row { grid-template-columns:1fr; gap:.2rem; }
   /* 단어 분석 창은 아래에서 올라온다. 본문을 보면서 읽을 수 있다. */
   #lexicon { top:auto; width:100%; max-height:65vh; border-left:0; border-top:1px solid var(--line); border-radius:1rem 1rem 0 0; box-shadow:0 -.5rem 1.5rem rgba(0,0,0,.2); }
@@ -289,6 +290,8 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 
 /* 문단 단위 보기, 주석·번역안, 알림 */
 .flow { max-width:42rem; margin:0 auto; }
+.flow > section.target { box-shadow:inset 3px 0 0 var(--accent); padding-inline-start:.75rem; scroll-margin-top:1rem; }
+.flow > section.target:focus-visible { outline:2px solid var(--accent); outline-offset:.25rem; }
 .flow h2 { font-size:.95rem; color:var(--muted); margin:1.6rem 0 .2rem; }
 .flow p { margin:.2rem 0; }
 .flow .original { display:none; color:var(--muted); }
@@ -494,3 +497,92 @@ a.dash-card:hover, a.dash-card:focus-visible { outline:2px solid var(--accent); 
   .translation form > label:nth-of-type(2) textarea { min-height:4.5rem; }
   .translation form .meta { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
 }
+
+.research { margin-block: 1rem; }
+.research :is(input, select, textarea) { max-width: 100%; box-sizing: border-box; }
+.research form { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.research textarea { flex: 1 1 100%; }
+.research summary { cursor: pointer; }
+.research li { overflow-wrap: anywhere; }
+.rows.focused .line .side, .rows.focused .translation .meta { display: none; }
+.rows.focused .line { grid-template-columns: repeat(auto-fit,minmax(min(20rem,100%),1fr)); }
+.line[data-mark="노랑"] { background-color: #e7b51a26; }
+.line[data-mark="파랑"] { background-color: #3296f526; }
+.line[data-mark="초록"] { background-color: #34b67326; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.rows[data-mode="translation"] .source-column,
+.rows[data-mode="source"] .translation:not(:has(form)) { display:none; }
+.rows:is([data-mode="source"],[data-mode="translation"]) .line { grid-template-columns:1fr; }
+.rows:is([data-mode="source"],[data-mode="translation"]) .side { flex-direction:row; flex-wrap:wrap; gap:.5rem; }
+
+.wiki { max-width: 54rem; margin-inline: auto; overflow-wrap: anywhere; }
+.wiki button { margin: .35rem; }
+.wiki details { margin: .7rem 0; }
+.wiki summary { cursor: pointer; }
+.wiki-form label { display: grid; gap: .3rem; margin-block: .7rem; }
+.wiki-form :is(input, textarea) { box-sizing: border-box; min-width: 0; width: 100%; }
+.wiki pre { white-space: pre-wrap; font: inherit; }
+.wiki ins { background: #41aa6733; }
+.wiki del { background: #ce654333; }
+.wiki-body { line-height: 1.8; }
+
+@media (max-width: 40rem) {
+  .wiki :is(input:not([type=checkbox]), textarea, select) { font-size: max(1rem, 16px); max-width: 100%; }
+  .wiki :is(button, summary, select) { min-height: 44px; box-sizing: border-box; }
+  .wiki summary { padding-block: .6rem; }
+  .wiki button { margin: .25rem; max-width: calc(100% - .5rem); white-space: normal; }
+  .wiki input[type=checkbox] { display: inline-block; width: 1.25rem; height: 1.25rem; margin: .75rem .25rem; vertical-align: middle; }
+  .wiki :is(ol, ul) { padding-inline-start: 1.4rem; }
+}
+
+.recent mark {
+  background: #e7b51a45;
+  color: inherit;
+  box-shadow: inset 0 -2px var(--mark);
+  border-radius: .12em;
+}
+
+.search-hits {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 .85rem;
+  font-size: .9rem;
+  border-bottom: 1px solid var(--line);
+}
+.search-hits a { display: inline-flex; align-items: center; min-height: 44px; }
+.search-hits span { color: var(--muted); }
+.research :is(.comparison p, .comparison li) { white-space: pre-wrap; }
+.research ins { background: #41aa6733; }
+.research del { background: #ce654333; }
+.compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: .4rem 1rem; }
+.compare-pair p { margin-block: .4rem; padding: .6rem; background: var(--card); }
+
+.parallel, .proposal-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.parallel select, .parallel input:not([type=checkbox]) { max-width:100%; min-width:0; }
+.parallel select { width:100%; }
+.parallel input[type=checkbox] { display:inline-block; width:auto; }
+.parallel-text { max-height:65vh; overflow:auto; padding:.8rem; background:var(--card); overflow-wrap:anywhere; }
+.parallel-text section + section { border-top:1px solid var(--line); padding-top:.6rem; }
+.parallel-text.source-only .body { display:none; }
+@media(max-width:48rem) {
+  .parallel, .proposal-pair { grid-template-columns:minmax(0,1fr); }
+  .parallel-text { max-height:40vh; }
+}
+.community { margin: .8rem 0; padding: .6rem; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.community summary { cursor:pointer; padding: .35rem; }
+.community input, .community textarea, .proposal-comparison select { box-sizing:border-box; max-width:100%; }
+.community .body { white-space:pre-wrap; }
+.proposal-pair { overflow-wrap:anywhere; }
+
+.skip-main { position:fixed; top:.5rem; left:.5rem; z-index:1000; background:var(--bg); color:var(--fg); }
+.skip-main:not(:focus) { transform:translateY(-180%); }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.w:focus-visible { outline:2px solid var(--accent); }
+.source-tree ul { border-inline-start:2px solid var(--line); padding-inline-start:1.25rem; list-style:none; }
+.source-tree li { margin-block:.45rem; }
+.research :is(select,input,fieldset) { max-width:100%; min-width:0; box-sizing:border-box; }
+.original:is(:lang(grc),:lang(lat)) { line-height:max(1.65, var(--leading, 1.75)); }
+@media (forced-colors:active) { :focus-visible { outline:3px solid Highlight; } }

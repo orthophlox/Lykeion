@@ -30,7 +30,7 @@ export function structuredCsv(work, rows) {
 
 export function structuredJson(work, rows) {
   return JSON.stringify({
-    format: "lykeion-passage-export",
+    format: "exarchivo-passage-export",
     version: 1,
     exported_at: new Date().toISOString(),
     work: {
@@ -40,4 +40,21 @@ export function structuredJson(work, rows) {
     },
     passages: structuredPassages(rows),
   }, null, 2);
+}
+
+export function structuredTei(work, rows) {
+  const xml = (value) => String(value ?? "").replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  const body = structuredPassages(rows).map((p) =>
+    `<ab n="${xml(p.ref)}"><seg type="original" xml:lang="${xml(work.lang)}">${xml(p.original)}</seg>` +
+    `<seg type="translation" subtype="${p.translation_status}" xml:lang="ko">${xml(p.translation)}</seg></ab>`
+  ).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+<teiHeader><fileDesc>
+<titleStmt><title>${xml(work.title_ko || work.title)}</title><author>${xml(work.author)}</author></titleStmt>
+<publicationStmt><p>Ex ArchivO · ${xml(work.license)} · 한국어 번역 CC BY-SA 4.0</p></publicationStmt>
+<sourceDesc><p>${xml(work.urn)} ${xml(work.source_url)}</p></sourceDesc>
+</fileDesc></teiHeader>
+<text><body>${body}</body></text></TEI>`;
 }

@@ -4,38 +4,12 @@ import { allRows, db, meterRows, movedRef } from "./data.js";
 import { visible } from "./layout.js";
 import { continuesRef, h, refLabel, rowLink, toast } from "./dom.js";
 import { downloadEpub } from "./export.js";
+import { findRow } from "./references.js";
+import { passageRangeButton } from "./passage-range.js";
 import { canEdit, state } from "./state.js";
 
-// 사용자가 적은 행/절 번호에 해당하는 줄. "33"은 "1.33"으로, "1.2"는 "1.2.1"로도 찾는다.
-// 문장은 절 경계를 넘기도 한다. 그 절에서 시작하는 문장이 없으면, 그 절을 품은 앞 문장을 고른다.
-function containing(rows, wanted) {
-  // "17a"(Stephanus)와 "1094a5"(Bekker)를 같은 순서로 견준다.
-  const order = (ref) => {
-    const match = /^(\d+)([a-e])(\d*)/.exec(ref);
-    return match ? (Number(match[1]) * 10 + match[2].charCodeAt(0) - 96) * 1000 + Number(match[3]) : NaN;
-  };
-  const target = order(wanted);
-  if (!(target >= order(rows[0].ref) && target <= order(rows.at(-1).ref))) return undefined;
-  return rows.findLast((r) => order(r.ref) <= target);
-}
-
-export function findRow(rows, input) {
-  // 화면에 보이는 "19d·2"(또는 "19d.2")로도 찾는다.
-  const query = input.trim().replace(/^(\d+[a-e]\d*)[·.](\d+)$/, "$1#$2");
-  if (!query) return null;
-  const book = rows[0]?.ref.split(".")[0];
-  // 권 번호를 붙여 다시 찾는 것은 "권.행" 꼴의 작품에서만. 쪽 번호에 붙이면 없는 번호가 첫 줄로 간다.
-  for (const wanted of /^\d+\./.test(rows[0]?.ref) ? [query, `${book}.${query}`] : [query]) {
-    const found = rows.find((r) => r.ref === wanted)
-      ?? rows.find((r) => r.ref.startsWith(`${wanted}#`) || r.ref.startsWith(`${wanted}.`))
-      // 쪽 번호: "17"은 17a부터, Bekker의 "1094a"는 1094a1부터 찾는다.
-      ?? (/^\d+$/.test(wanted) ? rows.find((r) => new RegExp(`^${wanted}[a-e]`).test(r.ref)) : undefined)
-      ?? (/^\d+[a-e]$/.test(wanted) ? rows.find((r) => new RegExp(`^${wanted}\\d`).test(r.ref)) : undefined)
-      ?? containing(rows, wanted);
-    if (found) return found;
-  }
-  return null;
-}
+// 목차와 본문도 같은 번호 찾기 규칙을 쓴다.
+export { findRow } from "./references.js";
 
 // 줄 번호. 누르면 그 줄의 주소를 복사하고 그 줄로 간다.
 // top: 쪽의 첫 줄. 앞 줄이 보이지 않으므로 절 번호를 함께 적는다.
@@ -54,16 +28,35 @@ export function permalink(slug, ref, top = false) {
 
 function jumpForm(slug) {
   const input = h("input", { placeholder: "행·절 (예: 17a)", "aria-label": "행 또는 절 번호" });
-  return h("form", {
+  const submit = h("button", { type: "submit" }, "이동");
+  const status = h("span", { class: "notes", role: "status", hidden: true });
+  const message = (text) => {
+    status.hidden = false;
+    status.textContent = text;
+  };
+  const form = h("form", {
     class: "jump",
     onsubmit: async (event) => {
       event.preventDefault();
-      const wanted = await movedRef(slug, input.value);
-      const found = findRow((await allRows(slug, { textOnly: true })).rows, wanted);
-      if (!found) return alert("그 번호의 줄이 없습니다.");
-      location.hash = rowLink(slug, found.ref);
+      if (submit.disabled) return;
+      input.disabled = submit.disabled = true;
+      message("행·절 번호를 찾는 중입니다.");
+      try {
+        const wanted = await movedRef(slug, input.value);
+        const found = findRow((await allRows(slug, { textOnly: true })).rows, wanted);
+        if (!form.isConnected) return;
+        if (found) {
+          status.hidden = true;
+          location.hash = rowLink(slug, found.ref);
+        } else message("그 번호의 줄이 없습니다. 번호를 확인해 주세요.");
+      } catch (error) {
+        if (form.isConnected) message(`행·절을 찾지 못했습니다: ${error.message}`);
+      } finally {
+        input.disabled = submit.disabled = false;
+      }
     },
-  }, input, h("button", { type: "submit" }, "이동"));
+  }, input, submit, status);
+  return form;
 }
 
 // 켜고 끄는 버튼. 편집 중인 글이 사라지지 않도록 다시 그리지 않고 클래스만 바꾼다.
@@ -132,6 +125,7 @@ export function toolbar({ work, passages, list, meter }) {
     meter: () => meter && toggle("meter", "운율", list),
     bulk: () => state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
     reading: () => h("a", { href: `#/reading/${encodeURIComponent(slug)}` }, "국역본·읽을거리"),
+    range: () => passages.length > 0 && passageRangeButton(work, passages),
     print: () => h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "PDF (인쇄)"),
     epub: () => epub,
   };

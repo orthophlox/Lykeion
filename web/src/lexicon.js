@@ -1,6 +1,8 @@
 // 원문의 단어를 누르면 형태 분석과 사전 항목을 옆 창에 보여 준다.
 import { allRows, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
+import { address, terms } from "./wiki-format.js";
+import { fold } from "./original-index.js";
 import { grammarLinks } from "./grammar.js";
 
 // lexicon.py의 GREEK_WORD / LATIN_WORD와 같은 규칙.
@@ -13,12 +15,12 @@ const NAMES = {
   as: "Abbott-Smith (New Testament)", ls: "Lewis & Short",
 };
 
-export function originalText(passage, work) {
+export function originalText(passage, work, pages = []) {
   const parts = passage.text.split(PATTERNS[work.lang] ?? PATTERNS.lat);
   // split의 홀수 번째 조각이 단어다. 단락 안 순번으로 문맥 분석을 찾는다.
   return h("p", { class: "original", lang: work.lang }, parts.map((part, i) => {
     if (!(i % 2)) return part;
-    const open = () => lookup(work, part, passage.ref, (i - 1) / 2);
+    const open = () => lookup(work, part, passage.ref, (i - 1) / 2, pages);
     return h("span", {
       class: "w", role: "button", tabindex: 0, onclick: open,
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
@@ -146,7 +148,7 @@ function allAnalyses(work, analyses, openFirst) {
     dictionaries(work.lang, [...group.entries.values()], openFirst && i === 0)));
 }
 
-async function lookup(work, word, ref, index) {
+async function lookup(work, word, ref, index, pages) {
   const mine = ++ticket;
   const content = h("div", {}, h("p", {}, "불러오는 중…"));
   panel.replaceChildren(
@@ -160,6 +162,8 @@ async function lookup(work, word, ref, index) {
     const analyses = forms?.[word] ?? [];
     const found = context?.[ref]?.[index];
     const lemmas = new Set([found?.lemma, ...analyses.map((a) => a.lemma)].filter(Boolean));
+    const keys = new Set([word, ...lemmas].map(fold));
+    const concepts = pages.filter(page => terms(page).some(t => keys.has(fold(t))));
     let others = null;
     if (analyses.length) {
       // 문맥 분석이 있으면 나머지 후보는 접어 둔다.
@@ -170,6 +174,8 @@ async function lookup(work, word, ref, index) {
             allAnalyses(work, analyses, true)];
     }
     content.replaceChildren(...[
+      concepts.map(c => h("p", {}, h("a", { href: address(c), onclick: closeLexicon }, "철학 사전 · " + c.name),
+        " ", c.body.split("\n")[0].slice(0, 160))),
       found && inContext(work, found),
       others,
       !found && !analyses.length && h("p", {}, forms ? "분석 결과가 없습니다." : "낱말 분석 자료가 없습니다."),

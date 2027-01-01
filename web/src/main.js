@@ -1,3 +1,7 @@
+import { contributorView } from "./community.js";
+import { authorView } from "./authors.js";
+import { parallelView } from "./parallel.js";
+import { conceptView } from "./wiki.js";
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
@@ -28,10 +32,11 @@ import { layoutView } from "./layout-editor.js";
 import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
 import { reviewView } from "./review.js";
-import { searchView } from "./search.js";
+import { revisionView } from "./revision-view.js";
+import { searchView, enterSearchLink } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
-import { defaultPerms, state } from "./state.js";
+import { accountStatusNotice, defaultPerms, state } from "./state.js";
 import { overviewView } from "./work.js";
 import { recentView, workView } from "./views.js";
 import OLD_SLUGS from "./old-slugs.json";
@@ -39,12 +44,13 @@ import OLD_SLUGS from "./old-slugs.json";
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
 // (GitHub Pages는 X-Frame-Options 헤더를 설정할 수 없다.)
 if (window.top !== window.self) {
-  document.body.textContent = "다른 사이트 안에서는 Lykeion을 열 수 없습니다.";
+  document.body.textContent = "다른 사이트 안에서는 Ex ArchivO를 열 수 없습니다.";
   throw new Error("framed");
 }
 
 const app = document.querySelector("#app");
-const WORK_PAGES = ["w", "work", "read", "reading", "print"];
+document.querySelector(".skip-main").addEventListener("click", () => { app.focus(); app.scrollIntoView(); });
+const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
 // 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
@@ -58,16 +64,21 @@ function route() {
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
+  if (name === "contributor") return contributorView(decode(first));
+  if (name === "author") return authorView(decode(first));
+  if (name === "parallel") return parallelView(decode(first), decode(second));
   if (name === "work" && first) return overviewView(decode(first));
-  if (name === "read" && first) return flowView(decode(first));
+  if (name === "revision" && first) return revisionView(decode(first), decode(second), decode(third));
+  if (name === "read" && first) return flowView(decode(first), second === "at" ? decode(third) : "");
+  if (name === "concepts") return conceptView(first);
   if (name === "terms") return glossaryView(decode(first));
   if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
   if (name === "catalog") return catalogView();
   if (name === "dashboard") return dashboardView();
   if (name === "inbox") return inboxView();
-  if (name === "reading" && first) return readingView(decode(first));
+  if (name === "reading" && first) return readingView(decode(first), decode(second));
   if (name === "print" && first) return printView(decode(first));
-  if (name === "search") return searchView(decode(first), decode(second));
+  if (name === "search") return searchView(decode(first), decode(second), decode(third));
   if (name === "glossary") return glossaryView();
   if (name === "review") return reviewView();
   if (name === "recent") return recentView();
@@ -95,7 +106,10 @@ async function render() {
     if (shown !== location.hash) {
       shown = location.hash;
       const target = app.querySelector(".target");
-      if (target) target.scrollIntoView({ block: "center" });
+      if (target?.matches(".flow > section")) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      } else if (target) target.scrollIntoView({ block: "center" });
       else window.scrollTo(0, 0);
     }
   } catch (error) {
@@ -106,17 +120,21 @@ async function render() {
     if (mine !== ticket) return;
     app.replaceChildren(...(missing
       ? [h("h1", {}, "없는 작품입니다"), h("p", {}, "주소가 바뀌었거나 잘못 적혔습니다. ", h("a", { href: "#/" }, "작품 목록 보기"))]
-      : [h("p", { class: "error" }, `오류: ${error.message}`)]));
+      : [h("p", { class: "error", role: "alert" }, `오류: ${error.message}`),
+        h("button", { type: "button", onclick: event => {
+          event.currentTarget.disabled = true;
+          render();
+        } }, "화면 다시 불러오기")]));
   }
 }
 
-// 브라우저 탭 제목: "소크라테스의 변명 24b — Lykeion". 여러 탭을 구별할 수 있게.
+// 브라우저 탭 제목: "소크라테스의 변명 24b — Ex ArchivO". 여러 탭을 구별할 수 있게.
 const HOME_TITLE = document.title;
 function setTitle() {
   const heading = location.hash.split("/")[1] ? app.querySelector("h1")?.textContent : "";
-  const row = app.querySelector(".line.target") ?? app.querySelector(".rows[data-slug] article");
-  const ref = row ? ` ${row.dataset.ref.split("#")[0]}` : "";
-  document.title = heading ? `${heading}${ref} — Lykeion` : HOME_TITLE;
+  const row = app.querySelector(".line.target, .flow > section.target") ?? app.querySelector(".rows[data-slug] article");
+  const ref = row ? ` ${(row.dataset.anchorRef ?? row.dataset.ref).split("#")[0]}` : "";
+  document.title = heading ? `${heading}${ref} — Ex ArchivO` : HOME_TITLE;
 }
 
 // 쓰던 글이 있는 채로 다른 화면으로 가려 하면 먼저 묻는다.
@@ -126,6 +144,7 @@ function navigate() {
     history.replaceState(null, "", shown || location.pathname); // hashchange를 다시 일으키지 않는다
     return;
   }
+  enterSearchLink();
   closeLexicon();
   render();
   refreshBadges();
@@ -187,8 +206,7 @@ if (db) {
         const status = await myStatus(); // 화면 표시용. 권한은 DB가 다시 검사한다.
         applyStatus(status);
         renderAuth();
-        banner(status.blocked ? "이 계정은 수정이 제한되어 있습니다."
-          : status.role === "pending" && !status.admin ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
+        banner(accountStatusNotice(state));
         if (state.dirty === 0) render();
         await refreshInbox();
         await refreshBadges();

@@ -1,5 +1,7 @@
 // DB 함수가 돌려주는 오류 이름(supabase/schema.sql의 raise exception) -> 화면 문구.
 const MESSAGES = {
+  wiki_locked: "보호된 문서입니다.",
+  bad_slug: "주소는 영문 소문자나 숫자로 시작하고 붙임표를 포함할 수 있습니다.",
   login_required: "로그인이 필요합니다.",
   not_approved: "이 작업을 할 권한이 없습니다. 승인 전이라면 관리자의 승인이 필요합니다.",
   reviewer_required: "이 작업을 할 권한이 없습니다.",

@@ -32,7 +32,7 @@ assert.equal(passages[0].original, "λόγος");
 assert.equal(passages[1].speaker, "SOCRATES");
 
 const json = JSON.parse(structuredJson(work, rows));
-assert.equal(json.format, "lykeion-passage-export");
+assert.equal(json.format, "exarchivo-passage-export");
 assert.equal(json.version, 1);
 assert.equal(json.work.slug, work.slug);
 assert.equal(json.passages.length, 5);

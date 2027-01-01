@@ -1,5 +1,7 @@
 // 데이터 접근. Supabase 설정이 있으면 DB를, 없으면 저장소의 JSON(읽기 전용)을 쓴다.
 import { arrange } from "./catalog.js";
+import { normalizeReference } from "./references.js";
+import { readReadingFile } from "./resource-list.js";
 import { createClient } from "@supabase/supabase-js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -10,6 +12,13 @@ export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 // revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
 const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at,hidden_at,author_name,reviewer_name," +
   "author:profiles!revisions_author_id_fkey(id,display_name),reviewer:profiles!revisions_reviewed_by_fkey(id,display_name)";
+
+// 웹과 DB 배포 순서가 달라도 읽기를 유지한다. 열 누락 오류에만 이전 목록으로 재시도한다.
+async function optionalColumn(column, query) {
+  const result = await query(column + ",");
+  if (result.error?.code === "42703" && result.error.message.includes(column)) return query("");
+  return result;
+}
 
 function check({ data, error, count }) {
   if (error) throw new Error(error.message);
@@ -38,8 +47,9 @@ async function named(work) {
   if (!db) return arrange([work])[0];
   return arrange([work], ...await catalogRows(work.slug, work.author))[0];
 }
+export const listPublicWorks = async () => arrange(await json("data/index.json"));
 export async function listWorks() {
-  if (!db) return arrange(await json("data/index.json"));
+  if (!db) return listPublicWorks();
   const [works, rows] = await Promise.all([
     db.from("works").select("*").order("lang").order("author").order("slug").then((r) => check(r).data), catalogRows()]);
   return arrange(works, ...rows);
@@ -53,24 +63,27 @@ export async function loadWork(slug, page) {
   const from = (page - 1) * PAGE_SIZE;
   if (!db) {
     const safe = encodeURIComponent(slug);
-    const work = await json(`data/${safe}.json`);
-    const drafts = await json(`data/drafts/${safe}.json`, {});
+    const [work, drafts] = await Promise.all([
+      json(`data/${safe}.json`), json(`data/drafts/${safe}.json`, {}),
+    ]);
     const passages = work.passages.slice(from, from + PAGE_SIZE).map((p) => {
       const d = drafts[p.ref];
       return { ...p, rev: d ? { body: d.text, notes: d.notes, is_ai: true, ai_model: d.model } : null };
     });
     return { work: await named(work), passages, total: work.passages.length };
   }
-  const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
-  const { data, count } = check(await db.from("passages")
-    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
+  const [work, passages] = await Promise.all([
+    db.from("works").select("*").eq("slug", slug).single().then(r => named(check(r).data)),
+    optionalColumn("changes_requested_at", extra => db.from("passages")
+    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${extra}${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
-    .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
-  return { work: await named(work), passages: data, total: count };
+      .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1)).then(check),
+  ]);
+  return { work, passages: passages.data, total: passages.count };
 }
 
 // 작품의 모든 줄. textOnly면 번역 없이 원문만(바로가기·검색용).
-export async function allRows(slug, { textOnly = false } = {}) {
+export async function allRows(slug, { textOnly = false, attribution = false } = {}) {
   if (!db || (textOnly && !(await editedWorks()).has(slug))) {
     const safe = encodeURIComponent(slug);
     const path = `data/${safe}.json`;
@@ -86,9 +99,12 @@ export async function allRows(slug, { textOnly = false } = {}) {
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   const rows = [];
+  const revisionFields = attribution
+    ? "body,is_ai,reviewed_at,author_name,author:profiles!revisions_author_id_fkey(display_name)"
+    : "body,is_ai,reviewed_at";
   for (let from = 0; ; from += 500) {
     const { data } = check(await db.from("passages")
-      .select("ref,seq,text,speaker,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
+      .select(`ref,seq,text,speaker,rev:revisions!passages_current_fk(${revisionFields})`)
       .eq("work_slug", slug).order("seq").range(from, from + 499));
     rows.push(...data);
     if (data.length < 500) return { work, rows };
@@ -97,6 +113,7 @@ export async function allRows(slug, { textOnly = false } = {}) {
 
 // 사이트에서 줄을 나누거나 합친 작품. 그런 작품은 저장소의 원문 파일이 낡았으므로 DB에서 읽는다.
 let edited = null;
+export const editedForSearch = () => db ? editedWorks() : new Set();
 function editedWorks() {
   edited ??= db.from("works").select("slug").eq("lines_edited", true)
     .then(({ data }) => new Set((data ?? []).map((w) => w.slug)));  // 열이 없는 옛 DB면 빈 목록
@@ -111,7 +128,7 @@ const lineRpc = async (name, args) => {
 export async function movedRef(slug, ref) {
   if (!db || !(await editedWorks()).has(slug)) return ref;
   // 주소의 번호는 "19d·2"처럼 적혔을 수 있다.
-  const wanted = ref.trim().replace(/^(\d+[a-e]\d*)[·.](\d+)$/, "$1#$2");
+  const wanted = normalizeReference(ref);
   const { data } = await db.from("moved_lines").select("merged_into").eq("slug", slug).eq("ref", wanted).maybeSingle();
   return data?.merged_into ?? ref;  // 보기가 없는 옛 DB면 그대로
 }
@@ -161,21 +178,23 @@ export async function progress() {
 
 // 사람이 고쳤지만 아직 검토하지 않은 줄. DB에서 시간순으로 제한한 뒤 화면에 보인다.
 export const REVIEW_QUEUE_LIMIT = 100;
-export async function reviewQueue(slug = "") {
-  let query = db.from("passages")
-    .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${REV})`)
-    .eq("rev.is_ai", false).is("rev.reviewed_at", null);
-  if (slug) query = query.eq("work_slug", slug);
-  // current_revision_id는 to-one 외래키다. 시간순 정렬을 최상위 행에 적용한다.
-  // 101번째 행은 추가 대기가 있는지 확인하는 데만 사용한다.
-  return check(await query.order("rev(created_at)", { ascending: true })
-    .order("work_slug").order("seq").limit(REVIEW_QUEUE_LIMIT + 1)).data;
+export async function reviewQueue(slug = "", page = 0) {
+  return check(await optionalColumn("changes_requested_at", extra => {
+    let query = db.from("passages")
+      .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${extra}${REV})`)
+      .eq("rev.is_ai", false).is("rev.reviewed_at", null);
+    if (slug) query = query.eq("work_slug", slug);
+    // current_revision_id는 to-one 외래키다. 시간순 정렬을 최상위 행에 적용한다.
+    // 101번째 행은 추가 대기가 있는지 확인하는 데만 사용한다.
+    return query.order("rev(created_at)", { ascending: true })
+      .order("work_slug").order("seq").range(page * REVIEW_QUEUE_LIMIT, (page + 1) * REVIEW_QUEUE_LIMIT);
+  })).data;
 }
 
 export async function listComments(passageId) {
-  return check(await db.from("comments")
-    .select("id,author_id,author_name,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
-    .eq("passage_id", passageId).order("id")).data;
+  return check(await optionalColumn("resolved_at", extra => db.from("comments")
+    .select(extra + "id,author_id,author_name,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
+    .eq("passage_id", passageId).order("id"))).data;
 }
 
 export async function listGlossary() {
@@ -205,7 +224,7 @@ export const wordContext = (slug) => analysis(`data/lex/context/${encodeURICompo
 export const dictionaryShard = (lang, number) => analysis(`data/lex/${lang}/${Number(number)}.json`);
 export const headwords = (lang, letter) => analysis(`data/lex/dict/${lang}/${encodeURIComponent(letter)}.json`);
 export const concordance = (lang) => analysis(`data/lex/conc/${encodeURIComponent(lang)}.json`);
-export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(slug)}.json`);
+export const readingList = (slug) => readReadingFile(`data/reading/${encodeURIComponent(slug)}.json`);
 
 // DB의 국역본·읽을거리 (숨긴 것은 RLS가 거른다).
 export async function listResources(slug) {
@@ -227,6 +246,17 @@ export const meterRows = (slug) => cached(`data/meter/${encodeURIComponent(slug)
 
 export async function history(passageId) {
   return check(await db.from("revisions").select(REV).eq("passage_id", passageId).order("id", { ascending: false })).data;
+}
+
+export async function loadPublicRevision(slug, ref, revisionId) {
+  // RLS가 공개된 원문 줄을 정한다. 숨긴 판은 로그인 여부에 상관없이 인용 화면에서 제외한다.
+  const revision = check(await db.from("revisions")
+    .select(`${REV},passage:passages!revisions_passage_id_fkey!inner(work_slug,ref,text,current_revision_id)`)
+    .eq("id", revisionId).eq("passage.work_slug", slug).eq("passage.ref", ref)
+    .is("hidden_at", null).maybeSingle()).data;
+  if (!revision) return null;
+  const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
+  return { work: await named(work), revision };
 }
 
 export async function recent() {
@@ -270,13 +300,20 @@ export async function contributors(slug) {
 }
 export const listMembers = () => rpc("list_members");
 export const setRole = (id, role) => rpc("set_role", { p_user: id, p_role: role });
+export const activityWarnings = () => rpc("activity_warnings");
+export const editingPause = (value = null) => rpc("editing_pause", { p_value: value });
+export const requestChanges = (id, reason) => rpc("request_changes", { p_revision: id, p_reason: reason });
 export const setReviewed = (revisionId, reviewed) => rpc("set_reviewed", { p_revision: revisionId, p_reviewed: reviewed });
+export const resolveTalk = (id, resolved) => rpc("resolve_talk", { p_id: id, p_resolved: resolved });
 export const addComment = (passage, body, kind, source) => rpc("add_comment", { p_passage: passage, p_body: body, p_kind: kind, p_source: source });
 export const adoptProposal = (id, base) => rpc("adopt_proposal", { p_id: id, p_base: base });
 export const reportLine = (passage, reason) => rpc("report_line", { p_passage: passage, p_reason: reason });
 export const listReports = () => rpc("list_reports");
 export const resolveReport = (id) => rpc("resolve_report", { p_id: id });
-export const myActivity = () => rpc("my_activity");
+export async function myActivity() {
+  const [base, wiki] = await Promise.all([rpc("my_activity"), rpc("wiki_feed").catch(() => [])]);
+  return [...base, ...(wiki ?? [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100);
+}
 export const hideComment = (id) => rpc("hide_comment", { p_id: id });
 export const saveGlossary = (lang, term, korean, note, avoid) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note, p_avoid: avoid });
 export const deleteGlossary = (id) => rpc("delete_glossary", { p_id: id });
@@ -340,3 +377,8 @@ export const linkRestored = (oldId, user) => rpc("link_restored", { p_old: oldId
 export const addWorkRequest = (args) => rpc("add_work_request", args);
 export const listWorkRequests = () => rpc("list_work_requests");
 export const deleteWorkRequest = (id) => rpc("delete_work_request", { p_id: id });
+
+export const assignRange = args => rpc("assign_range", args);
+export const listAssignments = () => rpc("list_assignments");
+export const closeAssignment = id => rpc("close_assignment", { p_id: id });
+export const editSignal = (id, active) => rpc("edit_signal", { p_passage: id, p_active: active });

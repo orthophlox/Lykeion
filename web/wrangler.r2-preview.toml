@@ -1,0 +1,17 @@
+name = "lykeion-web-preview"
+main = "./r2-preview-worker.mjs"
+compatibility_date = "2026-12-27"
+workers_dev = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/data/*"]
+not_found_handling = "none"
+
+[[r2_buckets]]
+binding = "PUBLIC_DATA"
+bucket_name = "lykeion-public-preview"
+
+[vars]
+PUBLIC_DATA_PREFIX = "releases/20261229T020932Z"

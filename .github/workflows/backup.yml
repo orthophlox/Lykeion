@@ -23,15 +23,25 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: 공개 위키 백업
+        id: wiki
+        continue-on-error: true
+        run: python pipeline/wiki.py backup
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       # 커밋 전에 JSON, 작품 식별자, 줄 번호, 현재 판과 수정 이력의 연결을 확인한다.
       - run: python pipeline/verify_backup.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add translations web/public/data
+          if [ "${{ steps.wiki.outcome }}" = success ]; then git add wiki/public.json; fi
           git diff --cached --quiet && exit 0
           git commit -m "Back up translations"
           gh auth setup-git
           git pull --rebase && git push
         env:
           GH_TOKEN: ${{ github.token }}
+      - if: steps.wiki.outcome == 'failure'
+        run: echo "::error::번역 백업과 별도로 위키 백업을 확인하세요."; exit 1

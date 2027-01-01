@@ -30,11 +30,16 @@ python pipeline/lexicon.py
 cd web
 npm run build
 node scripts/check-static-assets.mjs --require-lexicon
+manifest_dir="$(mktemp -d)"
+node scripts/r2-manifest.mjs write public/data "$manifest_dir/data-manifest.json"
+node scripts/r2-manifest.mjs verify dist/data "$manifest_dir/data-manifest.json"
 ```
 
 이 검사가 실패하면 파일을 누락시켜 맞추거나 유료 서비스에 가입하지 않는다. 큰 파일·많은 shard를 확인하여 기존 기능을 보존하는 자산 구조를 검토하고 사용자에게 선택지를 보고한다.
 
-현재 추가된 CI는 Node 단위 테스트와 **사전 생성 전** Vite 빌드 한도 검사를 한다. 전체 사전 포함 실배포 가능성, Wrangler 실행 동등성 및 Cloudflare 실제 배포는 아직 확인하지 않았다.
+후보 CI(`Web hosting preflight`)는 Pages와 동일한 전체 사전 생성 절차를 사용한다. `EXARCHIVO_LEX_SLUGS`를 비워 표본 한 작품만 생성하는 일반 CI와 구분한다. 전체 Vite 빌드에서 `--require-lexicon` 검사는 작품 목록의 각 원문, 형태 분석, 문맥 분석 경로와 언어별 용례·사전 shard의 존재 및 비어 있지 않은 파일을 확인한다. 추가로 원본 `public/data`와 `dist/data`의 모든 상대 경로·크기·SHA-256을 비교하므로 원문 및 일부 shard 누락/변경도 실패한다.
+
+전체 생성/빌드 결과의 CI 성공을 확인하기 전에는 한도 충족을 확정하지 않는다. 이 검사는 운영 비밀값 없이 기본 빌드로 실행하며 실제 Wrangler 라우팅, 로그인, Cloudflare 배포까지 보장하지 않는다.
 
 ## Supabase 설정
 
@@ -80,8 +85,16 @@ R2 public access는 기본 비활성이다. 운영 공개와 custom domain 설�
 ```bash
 cd web
 node --test tests/r2-manifest.test.mjs
-node scripts/r2-manifest.mjs write public/data /tmp/lykeion-public-data-manifest.json
-node scripts/r2-manifest.mjs verify public/data /tmp/lykeion-public-data-manifest.json
+node scripts/r2-manifest.mjs write public/data /tmp/exarchivo-public-data-manifest.json
+node scripts/r2-manifest.mjs verify public/data /tmp/exarchivo-public-data-manifest.json
 ```
 
 압축 사전은 배포 때 생성되므로 실제 전체 후보를 측정하려면 `web/dist/data`에 포함한 빌드 산출물로 실행한다. 테스트는 fixture 파일만 사용한다. 해시 일치는 업로드 대상의 내용 동일성을 검증할 때 사용할 수 있지만 공개 접근 제어, MIME/CORS, 캐시 또는 서비스 동작을 보장하지 않는다.
+
+### R2 저장소 어댑터 및 로컬 fixture 검증
+
+서버 측 준비 모듈 `api/src/r2-preview-storage.js`를 추가했다. 기존 Worker 진입점과 웹 앱에서는 호출하지 않으며, 실제 Wrangler 구성에 바인딩을 추가하지 않았다. 기존 Supabase Storage의 객체나 권한은 변경하지 않는다.
+
+`cd api && npm test`로 manifest 기반 JSON/GZIP fixture의 쓰기·읽기, SHA-256 비교, 조건부 덮어쓰기 방지, 잘못된 키·크기·메타데이터 거부 및 기본 비활성 상태를 검사한다. 가짜 R2 바인딩만 사용하므로 실제 파일 복사, Cloudflare 계정, 운영 비밀값은 필요하지 않다.
+
+이 단계는 25 MiB 이하의 공개 JSON/GZIP 객체에 한정된 내부 어댑터 검증이다. 향후 PDF/XML/이미지 및 큰 로우데이터의 스트리밍·multipart 처리, 서버 측 권한 확인, 메타데이터/기존 Storage 호환 검증, Wrangler 로컬 런타임 검증은 별도 단계로 남겨 둔다. 실제 버킷 연결과 데이터 이전은 별도 승인 없이는 진행하지 않는다. 비활성 바인딩 예시와 공식 문서는 [API README](../api/README.md#r2-public-data-preview-storage-disconnected-foundation)를 참고한다.

@@ -1,11 +1,14 @@
 """아직 번역이 없는 단락의 한국어 AI 초벌을 web/public/data/drafts/ 에 만든다.
 
     python pipeline/translate.py plato-apologia-socratis --limit 16
-    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 16
-모델은 LYKEION_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
+    EXARCHIVO_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 16
+모델은 EXARCHIVO_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
 아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """
+from budget import Reservation
 import argparse
+import hashlib
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -17,7 +20,7 @@ import anthropic
 import openai_api
 from common import DATA, DRAFTS, ROOT, read_json, write_json
 
-MODEL = os.environ.get("LYKEION_MODEL", "claude-opus-5-6")
+MODEL = os.getenv("EXARCHIVO_MODEL", os.getenv("LYKEION_MODEL", "claude-opus-5-6"))
 BATCH = 30  # 한 번 요청에 보내는 줄 수
 # 소형 모델이 가끔 섞는 글자(일본 가나, 아랍, 키릴, 히브리, 타이, 데바나가리). 검토자에게 알린다.
 FOREIGN = re.compile("[\u3040-\u30ff\u0400-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f]+")
@@ -91,6 +94,9 @@ def translate_batch(client, work, batch, previous):
     if missing:
         raise RuntimeError(f"번역이 빠진 단락: {missing}")
     retried = retry_reasons(client, work, batch, results, previous)
+    generated_at = datetime.now(timezone.utc).isoformat()
+    glossary = json.dumps(request["glossary"], sort_keys=True, ensure_ascii=False)
+    glossary_id = hashlib.sha256(glossary.encode()).hexdigest()
     drafts = {}
     for p in batch:
         text, notes = results[p["ref"]]["text"], results[p["ref"]]["notes"]
@@ -104,7 +110,12 @@ def translate_batch(client, work, batch, previous):
         if strange:
             print(f"::warning::{p['ref']}: 번역에 다른 글자가 섞였습니다.")
             notes = f"[자동 검사] 다른 글자가 섞였습니다: {' '.join(strange)}. {notes}".strip()
-        drafts[p["ref"]] = {"text": text, "notes": notes, "model": used}
+        prompt = SYSTEM + (RETRY if p["ref"] in retried else "")
+        drafts[p["ref"]] = {
+            "text": text, "notes": notes, "model": used, "generated_at": generated_at,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+            "glossary_sha256": glossary_id,
+        }
     return drafts
 
 
@@ -157,16 +168,18 @@ def ask_openai(system, content):
 
 
 def ask_claude(client, system, content):
+    charge = Reservation("claude:" + MODEL)
     with client.beta.messages.stream(
         model=MODEL,
-        max_tokens=64000,
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
+        max_tokens=charge.maximum,
+        **({} if charge.ticket else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}),
         system=system,
         output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
         messages=[{"role": "user", "content": content}],
     ) as stream:
         message = stream.get_final_message()
+    if charge.ticket and message.model == charge.model.split(":", 1)[1]:
+        charge.finish(message.usage.input_tokens, message.usage.output_tokens)
     if message.stop_reason != "end_turn":
         raise RuntimeError(f"번역 중단: stop_reason={message.stop_reason}")
     return next(b.text for b in reversed(message.content) if b.type == "text"), message.model
@@ -176,7 +189,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slug")
     parser.add_argument("--limit", type=int, default=120, help="이번에 번역할 최대 줄 수 (비용 조절)")
+    parser.add_argument("--plan", action="store_true", help="API 호출 없이 대상 줄 수와 묶음 수 확인")
     args = parser.parse_args()
+    maximum = int(os.getenv("EXARCHIVO_MAX_LINES", os.getenv("LYKEION_MAX_LINES", "1000")))
+    if not 1 <= args.limit <= maximum:
+        parser.error(f"--limit은 1에서 {maximum} 사이여야 합니다.")
 
     if args.slug not in {w["slug"] for w in read_json(DATA / "index.json", [])}:
         sys.exit(f"수집되지 않은 작품입니다: {args.slug}")
@@ -189,9 +206,13 @@ def main():
         print("번역할 단락이 없습니다.")
         return
 
+    batches = (len(todo) + BATCH - 1) // BATCH
+    print(f"모델 {MODEL} · {len(todo)}줄 · 원문 {sum(len(p['text']) for p in todo)}자 · {batches}묶음 (재번역 별도)")
+    if args.plan:
+        return
     if MODEL.startswith("gpt-") and not os.environ.get("OPENAI_API_KEY"):
         sys.exit("OPENAI_API_KEY를 설정하세요.")
-    client = None if MODEL.startswith("gpt-") else anthropic.Anthropic()
+    client = None if MODEL.startswith("gpt-") else anthropic.Anthropic(max_retries=0)
     for i in range(0, len(todo), BATCH):
         batch = todo[i : i + BATCH]
         before = [p for p in work["passages"] if p["seq"] < batch[0]["seq"]]

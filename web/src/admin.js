@@ -1,5 +1,6 @@
+import { assignments } from "./assignments.js";
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
-import { getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setItAdmin, setSuperadmin, setRole, unblock } from "./data.js";
+import { activityWarnings, editingPause, getPromotion, listMembers, listPermissions, setPermission, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setItAdmin, setSuperadmin, setRole, unblock } from "./data.js";
 import { restoredLinks, workRequests } from "./admin-extra.js";
 import { memberDirectory } from "./admin-members.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -126,11 +127,33 @@ function promotionForm(after) {
     } }, input, h("button", { type: "submit" }, "저장")), result);
 }
 
+function pauseControl() {
+  const status = h("p", { role: "status" });
+  let paused;
+  const button = h("button", { type: "button", disabled: true, onclick: () => {
+    if (confirm(button.textContent + "할까요?")) update(!paused);
+  } });
+  async function update(value) {
+    button.disabled = true;
+    try {
+      paused = await editingPause(value);
+      if (typeof paused !== "boolean") throw new Error();
+      status.textContent = paused ? "공동 편집 중지 중" : "공동 편집 가능";
+      button.textContent = paused ? "공동 편집 재개" : "공동 편집 중지";
+      button.disabled = false;
+    } catch { status.textContent = "편집 상태를 확인하지 못했습니다. 새로고침해 주세요."; }
+  }
+  update(null);
+  return h("details", {}, h("summary", {}, "긴급 편집 관리"),
+    h("p", {}, "관리자를 포함한 번역·검토·댓글·표기·자료 편집을 중지합니다. 신고와 관리·복구, 자동 동기화는 유지됩니다."), status, button);
+}
+
 export async function adminView() {
   if (!state.admin) return [h("p", {}, "관리자만 볼 수 있습니다.")];
   const [members, reports, works, after, granted] = await Promise.all([listMembers(), listReports(), workRequests(),
     getPromotion().catch(() => null), listPermissions().catch(() => null)]);
   const restored = await restoredLinks(members);
+  const warnings = await activityWarnings().catch(() => null);
   const reported = h("section", {}, h("h2", {}, `신고 (${reports.length})`),
     reports.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, reports.map((r) => h("li", {},
       h("div", { class: "meta" }, h("a", { href: rowLink(r.work_slug, r.ref) }, refLabel(r.ref)), h("span", {}, r.reporter), h("time", {}, when(r.created_at)),
@@ -138,7 +161,10 @@ export async function adminView() {
       h("p", { class: "body" }, r.reason)))));
   return [h("h1", {}, "관리"),
     h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
-    reported,
+    !Array.isArray(warnings) ? h("p", {}, "최근 활동을 확인하지 못했습니다.") : warnings.length > 0 &&
+      h("section", { role: "alert" }, h("h2", {}, "최근 10분간 허용량의 80% 이상 사용"),
+        warnings.map(w => h("p", {}, w.member, " · ", w.activity, " ", w.amount, "건"))),
+    pauseControl(), assignments(members), reported,
     permissionTable(granted),
     promotionForm(after),
     memberDirectory(members, memberRow),

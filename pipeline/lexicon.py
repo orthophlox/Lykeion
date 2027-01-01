@@ -9,6 +9,7 @@
     <grc|lat>/<번호>.json 사전 항목을 256조각으로 나눈 것 (dictionary.py)
     conc/<grc|lat>.json  표제어 -> 그 낱말이 나오는 줄 [[작품, ref]] (용례 검색)
 """
+from collections import Counter
 import gzip
 import json
 import os
@@ -25,7 +26,7 @@ from common import DATA, ROOT, read_json, write_json
 from dictionary import BETA_CODE, DICTIONARIES, clean_lemma, find_entries, index_dictionary, render_entry, shard
 from context import CORPUS, GOLD, RELATIONS, align, estimate, frequencies, korean, read_treebank
 
-CACHE = Path(os.environ.get("LYKEION_CACHE", ROOT / ".cache"))
+CACHE = Path(os.getenv("EXARCHIVO_CACHE", os.getenv("LYKEION_CACHE", ROOT / ".cache")))
 LEX = DATA / "lex"
 GREEK_WORD = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+[ʼ’'᾽]?")
 LATIN_WORD = re.compile(r"[^\W\d_]+")
@@ -174,7 +175,7 @@ def main():
     if not (CACHE / "morpheus" / "bin" / "cruncher").exists():
         sys.exit("먼저 pipeline/setup_lexicon.sh 를 실행하세요.")
     works = read_json(DATA / "index.json", [])
-    only = os.environ.get("LYKEION_LEX_SLUGS", "").split()  # 시험할 때 작품을 골라 만든다
+    only = os.getenv("EXARCHIVO_LEX_SLUGS", os.getenv("LYKEION_LEX_SLUGS", "")).split()  # 시험할 때 작품을 골라 만든다
     if only:
         works = [w for w in works if w["slug"] in only]
     shutil.rmtree(LEX, ignore_errors=True)
@@ -250,7 +251,7 @@ def main():
             write_context(slug, lang, table, link, uses)
         # 흔한 낱말(관사 등)은 앞의 100곳만 싣고 전체 수를 적는다.
         write_lex(LEX / "conc" / f"{lang}.json",
-                   {lemma: {"total": len(rows), "rows": list(rows)[:100]} for lemma, rows in uses.items()})
+                   {lemma: {"total": len(rows), "counts": dict(Counter(slug for slug, _ in rows)), "rows": list(rows)[:100]} for lemma, rows in uses.items()})
         for number, entries in shards.items():
             write_lex(LEX / lang / f"{number}.json", entries)
         parsed = sum(1 for w in unique if results[w])
