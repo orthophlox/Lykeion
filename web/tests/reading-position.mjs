@@ -95,6 +95,26 @@ export async function readingPositionSmoke(browser, base) {
     await page.goto(base + paragraphLink(slug));
     await page.locator(".flow > section").first().waitFor();
     assert.equal(await page.locator(".flow > section.target").count(), 0);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto(base + rowHref);
+    await line.waitFor();
+    const bar = page.locator(".reader-bar");
+    await bar.getByText("집중 읽기").click();
+    await paragraph.waitFor();
+    await bar.getByText("개념 찾기").click();
+    await page.getByLabel("본문 개념 검색").fill("ψυχη");
+    await page.locator('.reader-dict details[open] a[href="#/concepts/soul"]').first().waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => location.hash), flowHref);
+    await bar.getByText("설정", { exact: true }).click();
+    await page.locator('input[name="measure"][value="narrow"]').check();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("html").getAttribute("data-measure"), "narrow");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.goto(base + "#/search/" + encodeURIComponent("플라톤") + "//catalog");
+    const catalog = page.getByRole("region", { name: "저자·작품" });
+    await catalog.locator('a[href="#/author/plato"]').waitFor();
+    await catalog.locator('a[href^="#/work/"]').first().waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

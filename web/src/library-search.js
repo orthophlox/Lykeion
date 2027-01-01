@@ -1,3 +1,4 @@
+import { authorKey } from "./term-results.js";
 import { db } from "./data.js";
 import { h } from "./dom.js";
 import { fold } from "./original-index.js";
@@ -62,6 +63,21 @@ function group(title, search) {
 export function librarySearch(query, scope, works, target) {
   const titles = new Map(works.map(w => [w.slug, w.title_ko]));
   const result = [];
+  if (!target || target === "catalog") {
+    const words = fold(query).split(" ").filter(Boolean);
+    const matches = text => words.length && words.every(word => fold(text).includes(word));
+    const authors = new Map();
+    const books = [];
+    for (const w of works) {
+      const author = w.author_ko + " " + w.author;
+      if (matches(author)) authors.set(authorKey(w.slug), w.author_ko);
+      if (matches(author + " " + w.title_ko + " " + w.title))
+        books.push(["#/work/" + encodeURIComponent(w.slug), w.title_ko + " · " + w.author_ko]);
+    }
+    if (authors.size || books.length || target === "catalog") result.push(group("저자·작품", async () => ({
+      hits: [...Array.from(authors, ([id, name]) => ["#/author/" + encodeURIComponent(id), "저자 · " + name]), ...books],
+    })));
+  }
   if (!target || target === "concepts") result.push(group("철학 사전", async () => {
     const { pages, online } = await dictionary();
     const needle = fold(query);
