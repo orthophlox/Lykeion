@@ -8,6 +8,7 @@ test("손상 표시를 가린다", () => {
   assert.deepEqual(damageKinds("σφόδρα * * καὶ", "grc"), ["gap"]);
   assert.deepEqual(damageKinds("Δεξίππου nλατωνικοῦ", "grc"), ["garbled"]);
   assert.deepEqual(damageKinds("ὁ λόγος", "grc", "원문이 크게 깨진 곳"), ["note"]);
+  assert.deepEqual(damageKinds("ὁ λόγος", "grc", "원문 τὸ ὅδιον은 τὸ ὅσιον의 오류로 읽었다."), ["note"]);
 });
 
 test("멀쩡한 줄은 잡지 않는다", () => {
