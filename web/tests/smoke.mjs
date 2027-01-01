@@ -175,6 +175,7 @@ async function readOnly(browser, base) {
   await page.goto(`${base}#/terms`);
   await page.getByRole("heading", { name: "표기·핵심어" }).waitFor();
   await page.getByRole("heading", { name: "핵심어", exact: true }).waitFor();
+  await page.getByText("핵심어 용례는 로그인 후 이용할 수 있습니다.").waitFor();
   assert.deepEqual(page.errors, []);
   await page.close();
 }
