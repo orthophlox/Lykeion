@@ -1,8 +1,12 @@
-name: Deploy Cloudflare staging
+name: Deploy Cloudflare web
 
 on:
   workflow_dispatch:
     inputs:
+      production:
+        description: "exarchivo.com 운영 웹 배포 (웹 전용 모드 필수)"
+        type: boolean
+        default: false
       web_only:
         description: "웹 화면만 업데이트 (현재 R2 원전 유지, exarchivo.com에도 반영될 수 있음)"
         type: boolean
@@ -23,6 +27,8 @@ jobs:
     environment: cloudflare-staging
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      PRODUCTION: ${{ inputs.production }}
+      WORKER: lykeion-web-staging
       RELEASE_PREFIX: releases/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -34,6 +40,9 @@ jobs:
             echo 'Set CLOUDFLARE_ACCOUNT_ID in the cloudflare-staging environment.'
             exit 1
           }
+          if [[ "$PRODUCTION" == true && "${{ inputs.web_only }}" != true ]]; then
+            echo "::error::Production permits web-only deployment"; exit 1
+          fi
           aws --version
       - if: ${{ !inputs.web_only }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -59,7 +68,9 @@ jobs:
       - name: Save current public index before a web-only deployment
         if: inputs.web_only
         run: |
-          curl -fsS --retry 3 https://lykeion-web-staging.orthophlox.workers.dev/data/index.json -o "$RUNNER_TEMP/live-index.json"
+          site=https://lykeion-web-staging.orthophlox.workers.dev
+          if [[ "$PRODUCTION" == true ]]; then site=https://exarchivo.com; fi
+          curl -fsS --retry 3 "$site/data/index.json" -o "$RUNNER_TEMP/live-index.json"
           jq -e 'type=="array" and length>0' "$RUNNER_TEMP/live-index.json"
       - name: Build and verify public data
         env:
@@ -106,7 +117,7 @@ jobs:
           aws --region auto s3 cp dist/data/ "$target" --recursive --only-show-errors
           aws --region auto s3 cp "$target" "$downloaded/" --recursive --only-show-errors
           node scripts/r2-manifest.mjs verify "$downloaded" "$RUNNER_TEMP/exarchivo-data-manifest.json"
-      - name: Deploy the staging Worker
+      - name: Deploy the selected Worker
         working-directory: web
         env:
           WEB_ONLY: ${{ inputs.web_only }}
@@ -114,10 +125,34 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the cloudflare-staging environment}"
           if [[ "$WEB_ONLY" == true ]]; then
+            if [[ "$PRODUCTION" == true ]]; then
+              # Prefer the domain assignment. Some API tokens only allow Workers Scripts.
+              domain="$(curl -fsS --retry 2 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=exarchivo.com" |
+                jq -r '.result[] | select(.hostname=="exarchivo.com") | .service')" || domain=""
+              if [[ -z "$domain" ]]; then
+                curl -fsS --retry 3 https://exarchivo.com/ -o "$RUNNER_TEMP/exarchivo-home"
+                matches=()
+                for candidate in lykeion-web-preview lykeion-web-staging; do
+                  curl -fsS --retry 3 "https://$candidate.orthophlox.workers.dev/" -o "$RUNNER_TEMP/worker-home"
+                  if cmp -s "$RUNNER_TEMP/exarchivo-home" "$RUNNER_TEMP/worker-home"; then matches+=("$candidate"); fi
+                done
+                [[ ${#matches[@]} == 1 ]] || { echo "::error::Cannot identify a unique live Worker"; exit 1; }
+                domain="${matches[0]}"
+              fi
+              case "$domain" in
+                lykeion-web-preview|lykeion-web-staging) WORKER="$domain" ;;
+                *) echo "::error::Unexpected Worker for exarchivo.com"; exit 1 ;;
+              esac
+              curl -fsS --retry 3 "https://$WORKER.orthophlox.workers.dev/data/index.json" -o "$RUNNER_TEMP/worker-catalog"
+              cmp "$RUNNER_TEMP/live-index.json" "$RUNNER_TEMP/worker-catalog"
+              echo "WORKER=$WORKER" >> "$GITHUB_ENV"
+              echo "Verified web target: $WORKER"
+            fi
             # Only select the two public data bindings. Never print other Worker settings.
             bindings="$(curl -fsS --retry 2 \
               -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/lykeion-web-staging/settings" |
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER/settings" |
               jq -ce '.result.bindings | {
                 bucket: [.[] | select(.type=="r2_bucket" and .name=="PUBLIC_DATA") | .bucket_name],
                 prefix: [.[] | select(.type=="plain_text" and .name=="PUBLIC_DATA_PREFIX") | .text]
@@ -135,18 +170,28 @@ jobs:
             echo "RELEASE_PREFIX=$RELEASE_PREFIX" >> "$GITHUB_ENV"
           fi
           printf '\n/data/\n' >> dist/.assetsignore
-          npx --yes wrangler@4.177.0 deploy --keep-vars --config wrangler.staging.toml \
+          npx --yes wrangler@4.177.0 deploy --name "$WORKER" --keep-vars --config wrangler.staging.toml \
             --var "PUBLIC_DATA_PREFIX:$RELEASE_PREFIX"
-      - name: Verify the deployed staging site
+      - name: Verify deployed logo and catalogue
         working-directory: web
         run: |
-          site="https://lykeion-web-staging.orthophlox.workers.dev"
-          for host in "$site" https://exarchivo.com; do
-            curl -fsS --retry 4 "$host/" -o "$RUNNER_TEMP/live-home"
-            grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' "$RUNNER_TEMP/live-home" || {
-              echo "::error::Old or unexpected logo on $host. Check the Worker domain and cache."
-              exit 1
-            }
+          site="https://$WORKER.orthophlox.workers.dev"
+          hosts=("$site")
+          if [[ "$PRODUCTION" == true ]]; then hosts+=(https://exarchivo.com); fi
+          for host in "${hosts[@]}"; do
+            verified=false
+            for delay in 0 5 15 30 60; do
+              sleep "$delay"
+              if curl -fsS "$host/" -o "$RUNNER_TEMP/live-home" &&
+                grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' "$RUNNER_TEMP/live-home"; then
+                verified=true; break
+              fi
+            done
+            [[ "$verified" == true ]] || { echo "::error::Logo mismatch on $host"; exit 1; }
+            if [[ "$PRODUCTION" == true ]]; then
+              curl -fsS --retry 3 "$host/data/index.json" -o "$RUNNER_TEMP/verified-index"
+              cmp "$RUNNER_TEMP/live-index.json" "$RUNNER_TEMP/verified-index"
+            fi
           done
           curl --fail --silent --show-error --retry 4 --dump-header "$RUNNER_TEMP/staging-headers" \
             "$site/data/index.json" -o "$RUNNER_TEMP/staging-index.json"
@@ -157,4 +202,4 @@ jobs:
           status="$(curl --silent --show-error -o /dev/null --write-out '%{http_code}' \
             "$site/data/exarchivo-missing-check.json")"
           test "$status" = 404
-          printf 'Staging URL: %s\nR2 release: %s\n' "$site/" "$RELEASE_PREFIX"
+          printf 'Worker URL: %s\nR2 release: %s\n' "$site/" "$RELEASE_PREFIX"
