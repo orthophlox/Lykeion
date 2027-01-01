@@ -91,7 +91,7 @@ export async function searchView(query, scope = "", target = "") {
   const within = scope.startsWith("@") ? works.filter((w) => w.author_ko === scope.slice(1))
     : scope ? works.filter((w) => w.slug === scope) : works;
 
-  const input = h("input", { placeholder: "그리스어·라틴어(악센트 없이 가능) 또는 한국어", "aria-label": "검색어", maxlength: 100 });
+  const input = h("input", { placeholder: "저자, 작품명, 개념 또는 본문", "aria-label": "검색어", maxlength: 100 });
   input.value = query;
   const where = h("select", { "aria-label": "찾을 범위" }, h("option", { value: "" }, "전체 작품"),
     authors.map((author) => h("optgroup", { label: author }, h("option", { value: `@${author}` }, `${author} 전체`),
@@ -99,6 +99,7 @@ export async function searchView(query, scope = "", target = "") {
   where.value = scope;
   const what = h("select", { "aria-label": "검색 대상" },
     h("option", { value: "" }, "통합 검색"),
+    h("option", { value: "catalog" }, "저자·작품만"),
     h("option", { value: "concepts" }, "철학 사전만"),
     h("option", { value: "resources" }, "참고문헌만"),
     h("option", { value: "original" }, "원문만"),
@@ -134,7 +135,7 @@ export async function searchView(query, scope = "", target = "") {
   } catch { /* 저장소를 막은 브라우저에서도 검색은 계속한다. */ }
   if (!query) {
     return [...head, h("p", { class: "notes" },
-      "원문, 번역, 철학 사전, 참고문헌을 함께 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];
+      "저자, 작품명, 원문, 번역, 철학 사전, 참고문헌을 함께 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];
   }
 
   const library = librarySearch(query, scope, within, target);

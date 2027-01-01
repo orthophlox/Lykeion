@@ -1,3 +1,4 @@
+import { readerBar } from "./reader-bar.js";
 import { resultNavigation } from "./search.js";
 import { crossReferences, referenceIndex } from "./wiki-format.js";
 import { dictionary } from "./wiki-data.js";
@@ -92,6 +93,7 @@ export async function workView(slug, page, at) {
     tocBox(slug, rows, sections),
     pager(),
     h("p", { class: "notes no-print" }, "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다."),
+    readerBar(list, slug, false),
     list,
     pager(),
   ];
