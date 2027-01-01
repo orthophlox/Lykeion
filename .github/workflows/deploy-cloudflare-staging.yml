@@ -114,14 +114,24 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the cloudflare-staging environment}"
           if [[ "$WEB_ONLY" == true ]]; then
-            # Keep the live release. Stop before deployment if bindings differ from this Worker.
-            RELEASE_PREFIX="$(curl -fsS --retry 2 \
+            # Only select the two public data bindings. Never print other Worker settings.
+            bindings="$(curl -fsS --retry 2 \
               -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/lykeion-web-staging/settings" |
-              jq -er '.result.bindings
-                | select(any(.[]; .name=="PUBLIC_DATA" and .type=="r2_bucket" and .bucket_name=="lykeion-public-staging"))
-                | .[] | select(.name=="PUBLIC_DATA_PREFIX" and .type=="plain_text") | .text')"
-            [[ "$RELEASE_PREFIX" =~ ^releases/[a-zA-Z0-9._-]+$ ]] || exit 1
+              jq -ce '.result.bindings | {
+                bucket: [.[] | select(.type=="r2_bucket" and .name=="PUBLIC_DATA") | .bucket_name],
+                prefix: [.[] | select(.type=="plain_text" and .name=="PUBLIC_DATA_PREFIX") | .text]
+              }')"
+            bucket="$(jq -r '.bucket | if length==1 then .[0] // "" else "" end' <<< "$bindings")"
+            RELEASE_PREFIX="$(jq -r '.prefix | if length==1 then .[0] // "" else "" end' <<< "$bindings")"
+            [[ "$bucket" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || {
+              echo "::error::Cannot verify the running Worker's PUBLIC_DATA R2 bucket"; exit 1;
+            }
+            [[ "$RELEASE_PREFIX" =~ ^releases/[a-zA-Z0-9_-][a-zA-Z0-9._-]*$ ]] || {
+              echo "::error::Cannot verify the running Worker's PUBLIC_DATA_PREFIX release path"; exit 1;
+            }
+            sed -i "s/^bucket_name = .*/bucket_name = \"$bucket\"/" wrangler.staging.toml
+            grep -Fxq "bucket_name = \"$bucket\"" wrangler.staging.toml
             echo "RELEASE_PREFIX=$RELEASE_PREFIX" >> "$GITHUB_ENV"
           fi
           printf '\n/data/\n' >> dist/.assetsignore
