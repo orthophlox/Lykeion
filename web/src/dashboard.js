@@ -103,7 +103,7 @@ export function researchPanel(works, stats) {
       if (owner === state.user?.id && panel.isConnected) content.replaceChildren(...sections);
     } catch {
       loaded = false;
-      content.replaceChildren("연구 현황을 불러오지 못했습니다. ", h("button",{onclick:load},"다시 시도"));
+      content.replaceChildren(metric("수록 작품", works.length, "그리스어 · 라틴어 원전"), "상세 통계를 불러오지 못했습니다. ", h("button",{onclick:load},"다시 시도"));
     }
   }
   panel.ontoggle = load;

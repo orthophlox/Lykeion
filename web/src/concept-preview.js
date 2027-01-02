@@ -45,7 +45,7 @@ export function watchConcepts(root, signal) {
       const {pages,unavailable} = await pending;
       if (generation !== mine || !line.isConnected) return;
       const key = fold(text);
-      const matches = pages.filter(p => [p.name,p.slug,...terms(p)].some(s => fold(s) === key));
+      const matches = pages.filter(p => [p.name,p.slug,...p.name.split(/[·,]|(?:와|과)\s+/u),...terms(p)].some(s => fold(s) === key));
       if (!matches.length) return;
       const rect = range.getBoundingClientRect();
       card.replaceChildren(h("button",{type:"button",onclick:hide},"닫기"),

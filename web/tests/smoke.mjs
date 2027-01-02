@@ -705,9 +705,6 @@ try {
     await page.setViewportSize({width:360,height:740});
     await page.goto(plain.base);
     assert.equal(await page.locator('header a[href="#/dashboard"], header a[href="#/damaged"]').count(),0);
-    await page.getByText("연구 현황",{exact:true}).click();
-    await page.locator(".research-panel").getByText("수록 작품").waitFor();
-    await page.getByText("연구 현황",{exact:true}).click();
     await page.getByText("추천 독서 순서",{exact:true}).click();
     await page.getByLabel("추천 독서 경로").selectOption("1");
     await page.goto(plain.base + "#/w/plato-apologia-socratis/at/21b%233");
@@ -745,6 +742,9 @@ try {
     assert.equal(await page.evaluate(() => sessionStorage.getItem("exarchivo.login.return")), null);
     await page.goto(mocked.base + "#/");
     await page.locator(".personal-home progress").waitFor();
+    await page.getByText("연구 현황",{exact:true}).click();
+    await page.locator(".research-panel").getByText("수록 작품").waitFor();
+    await page.locator(".research-panel").getByText("전체 번역",{exact:true}).waitFor();
     await page.locator(".personal-home a[href='#/me']").click();
     await page.getByText("개인 데이터 관리",{exact:true}).click();
     await page.evaluate(() => {
