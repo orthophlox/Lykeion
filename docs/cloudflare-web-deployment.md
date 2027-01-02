@@ -98,3 +98,12 @@ node scripts/r2-manifest.mjs verify public/data /tmp/exarchivo-public-data-manif
 `cd api && npm test`로 manifest 기반 JSON/GZIP fixture의 쓰기·읽기, SHA-256 비교, 조건부 덮어쓰기 방지, 잘못된 키·크기·메타데이터 거부 및 기본 비활성 상태를 검사한다. 가짜 R2 바인딩만 사용하므로 실제 파일 복사, Cloudflare 계정, 운영 비밀값은 필요하지 않다.
 
 이 단계는 25 MiB 이하의 공개 JSON/GZIP 객체에 한정된 내부 어댑터 검증이다. 향후 PDF/XML/이미지 및 큰 로우데이터의 스트리밍·multipart 처리, 서버 측 권한 확인, 메타데이터/기존 Storage 호환 검증, Wrangler 로컬 런타임 검증은 별도 단계로 남겨 둔다. 실제 버킷 연결과 데이터 이전은 별도 승인 없이는 진행하지 않는다. 비활성 바인딩 예시와 공식 문서는 [API README](../api/README.md#r2-public-data-preview-storage-disconnected-foundation)를 참고한다.
+
+## 운영 원전 데이터 갱신 (새 작품을 exarchivo.com에 올리기)
+
+작품 목록·원문·사전은 운영 Worker가 가리키는 R2 release(`PUBLIC_DATA_PREFIX`)에서 읽는다. 원문을 추가했으면 DB 적재(Load texts)만으로는 사이트에 보이지 않는다.
+
+1. main에 병합한 뒤 "Load texts"를 실행한다.
+2. "Deploy Cloudflare web"을 `production=true`, `web_only=false`로 실행한다. 전체 사전을 생성해 운영 버킷의 새 폴더 `releases/<run id>-<attempt>`에 올리고, 다시 내려받아 해시를 비교한 뒤 Worker가 그 폴더를 읽게 한다.
+
+이전 release는 지우지 않는다. 되돌리려면 실행 로그의 "Previous release" 값을 `PUBLIC_DATA_PREFIX`로 다시 배포한다. R2 자격 증명(`R2_ACCESS_KEY_ID`)에 운영 버킷 쓰기 권한이 없으면 업로드 전 확인에서 멈추며 운영 사이트는 바뀌지 않는다.

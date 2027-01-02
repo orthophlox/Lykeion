@@ -322,7 +322,7 @@ KoPub의 웹 사용 승인과 웹폰트를 끄는 방법은 [docs/KOPUB.md](docs
 
 ## 저작권
 
-원문: Perseus Digital Library, Open Greek and Latin — CC BY-SA 4.0. 번역도 CC BY-SA 4.0으로 공개합니다.
+원문: Perseus Digital Library, Open Greek and Latin — CC BY-SA 4.0. 프로클로스의 일부 원문: [The Greek Library](https://thegreeklibrary.pages.lisn.upsaclay.fr/sources-and-rights/) — CC BY-SA 4.0 (원자료 CLLG Freed Corpus, Inria, CC BY). 번역도 CC BY-SA 4.0으로 공개합니다.
 저장소의 예시 초벌(『소크라테스의 변명』 일부)은 검토되지 않은 AI 번역입니다.
 
 ### 판본과 출처 확인
