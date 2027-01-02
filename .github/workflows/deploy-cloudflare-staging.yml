@@ -1,6 +1,17 @@
 name: Deploy Cloudflare web
 
 on:
+  workflow_call:
+    inputs:
+      production:
+        type: boolean
+        required: true
+      web_only:
+        type: boolean
+        required: true
+      automatic:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       production:
@@ -41,57 +52,14 @@ jobs:
             echo 'Set CLOUDFLARE_ACCOUNT_ID in the cloudflare-staging environment.'
             exit 1
           }
-          aws --version
-      - if: ${{ !inputs.web_only }}
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: "3.12"
-      - if: ${{ !inputs.web_only }}
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: .cache
-          key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
-      - name: Generate the complete lexicon
-        if: ${{ !inputs.web_only }}
-        env:
-          EXARCHIVO_LEX_SLUGS: ""
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -qq -y flex libfl-dev
-          pipeline/setup_lexicon.sh
-          python pipeline/lexicon.py
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 22
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Save current public index before deploying
-        if: inputs.web_only || inputs.production
+        if: inputs.web_only || inputs.production || inputs.automatic
         run: |
           site=https://lykeion-web-staging.orthophlox.workers.dev
           if [[ "$PRODUCTION" == true ]]; then site=https://exarchivo.com; fi
           curl -fsS --retry 3 "$site/data/index.json" -o "$RUNNER_TEMP/live-index.json"
           jq -e 'type=="array" and length>0' "$RUNNER_TEMP/live-index.json"
-      - name: Build and verify public data
-        env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-          KOPUB_WEBFONT: ${{ vars.KOPUB_WEBFONT }}
-          WEB_ONLY: ${{ inputs.web_only }}
-        working-directory: web
-        run: |
-          : "${VITE_SUPABASE_URL:?Configure the public Supabase URL first}"
-          : "${VITE_SUPABASE_ANON_KEY:?Configure the public anon key first}"
-          npm ci
-          npm run build
-          node --check r2-preview-worker.mjs
-          grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' dist/index.html
-          if [[ "$WEB_ONLY" == true ]]; then
-            node scripts/check-static-assets.mjs
-            exit 0
-          fi
-          node scripts/check-static-assets.mjs --require-lexicon
-          manifest="$RUNNER_TEMP/exarchivo-data-manifest.json"
-          node scripts/r2-manifest.mjs write public/data "$manifest"
-          node scripts/r2-manifest.mjs verify dist/data "$manifest"
       - name: Find the live Worker and its R2 location
         if: inputs.production
         env:
@@ -129,9 +97,75 @@ jobs:
             echo "::error::Cannot verify the running Worker's PUBLIC_DATA R2 bucket"; exit 1;
           }
           echo "BUCKET=$bucket" >> "$GITHUB_ENV"
-          echo "Previous release: $(jq -r '[.[] | select(.type=="plain_text" and .name=="PUBLIC_DATA_PREFIX") | .text] | .[0] // "?"' <<< "$bindings")"
+          current="$(jq -r '[.[] | select(.type=="plain_text" and .name=="PUBLIC_DATA_PREFIX") | .text] | .[0] // ""' <<< "$bindings")"
+          [[ "$current" =~ ^releases/[a-zA-Z0-9_-][a-zA-Z0-9._-]*$ ]]
+          echo "LIVE_PREFIX=$current" >> "$GITHUB_ENV"
+          echo "Previous release: $current"
+
+      - name: Compare inputs with the active R2 release
+        env:
+          AUTO: ${{ inputs.automatic }}
+          ONLY: ${{ inputs.web_only }}
+        run: |
+          set -euo pipefail
+          # Hash tracked inputs, not generated files or the previous commit.
+          git ls-tree HEAD -- web/public/data pipeline/{lexicon.py,setup_lexicon.sh,betacode.py,common.py,dictionary.py,context.py} > "$RUNNER_TEMP/data-inputs"
+          grep -q 'web/public/data$' "$RUNNER_TEMP/data-inputs"
+          digest="$(sha256sum "$RUNNER_TEMP/data-inputs" | cut -d' ' -f1)"
+          if [[ "$AUTO" == true ]]; then
+            ONLY=false
+            if [[ "${LIVE_PREFIX:-}" == "releases/"*-"$digest" ]]; then ONLY=true; fi
+          fi
+          echo "WEB_ONLY=$ONLY" >> "$GITHUB_ENV"
+          echo "RELEASE_PREFIX=$RELEASE_PREFIX-$digest" >> "$GITHUB_ENV"
+          echo "Web only: $ONLY · Data inputs: $digest" >> "$GITHUB_STEP_SUMMARY"
+      - if: env.WEB_ONLY != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - if: env.WEB_ONLY != 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .cache
+          key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
+      - name: Generate the complete lexicon
+        if: env.WEB_ONLY != 'true'
+        env:
+          EXARCHIVO_LEX_SLUGS: ""
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y flex libfl-dev
+          pipeline/setup_lexicon.sh
+          python pipeline/lexicon.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Build and verify public data
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          KOPUB_WEBFONT: ${{ vars.KOPUB_WEBFONT }}
+        working-directory: web
+        run: |
+          : "${VITE_SUPABASE_URL:?Configure the public Supabase URL first}"
+          : "${VITE_SUPABASE_ANON_KEY:?Configure the public anon key first}"
+          npm ci
+          npm run build
+          node --check r2-preview-worker.mjs
+          grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' dist/index.html
+          if [[ "$WEB_ONLY" == true ]]; then
+            node scripts/check-static-assets.mjs
+            exit 0
+          fi
+          node scripts/check-static-assets.mjs --require-lexicon
+          manifest="$RUNNER_TEMP/exarchivo-data-manifest.json"
+          node scripts/r2-manifest.mjs write public/data "$manifest"
+          node scripts/r2-manifest.mjs verify dist/data "$manifest"
+      - name: Install R2 client
+        if: env.WEB_ONLY != 'true'
+        run: python -m pip install boto3==1.38.46
       - name: Upload and verify the new R2 release
-        if: ${{ !inputs.web_only }}
+        if: env.WEB_ONLY != 'true'
         working-directory: web
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -141,22 +175,20 @@ jobs:
         run: |
           : "${AWS_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID in the cloudflare-staging environment}"
           : "${AWS_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY in the cloudflare-staging environment}"
-          export AWS_CONFIG_FILE="$RUNNER_TEMP/exarchivo-r2.awsconfig"
-          # Use the standard S3 transfer client and keep the bucket in the URL path.
-          aws configure set default.s3.preferred_transfer_client classic
-          aws configure set default.s3.addressing_style path
-          export AWS_ENDPOINT_URL_S3="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          aws --region auto s3api list-objects-v2 --bucket "$BUCKET" \
-            --prefix "$RELEASE_PREFIX/data/" --max-keys 1 --no-paginate > /dev/null
-          target="s3://$BUCKET/$RELEASE_PREFIX/data/"
-          downloaded="$(mktemp -d)"
-          aws --region auto s3 cp dist/data/ "$target" --recursive --only-show-errors
-          aws --region auto s3 cp "$target" "$downloaded/" --recursive --only-show-errors
-          node scripts/r2-manifest.mjs verify "$downloaded" "$RUNNER_TEMP/exarchivo-data-manifest.json"
+          python ../scripts/publish_r2.py dist/data "$RUNNER_TEMP/exarchivo-data-manifest.json"
+      - name: Refuse to replace production with a superseded build
+        if: inputs.production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          [[ "$latest" == "$GITHUB_SHA" ]] || {
+            echo "::error::main changed during the build. Run Deploy site again on main."
+            exit 1
+          }
       - name: Deploy the selected Worker
         working-directory: web
         env:
-          WEB_ONLY: ${{ inputs.web_only }}
           AUTH_URL: ${{ vars.SUPABASE_URL }}
           PUBLIC_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -196,11 +228,14 @@ jobs:
           site="https://$WORKER.orthophlox.workers.dev"
           hosts=("$site")
           if [[ "$PRODUCTION" == true ]]; then hosts+=(https://exarchivo.com); fi
+          bundle="$(grep -oE 'assets/index-[[:alnum:]_-]+[.]js' dist/index.html | head -1)"
+          test -n "$bundle"
           for host in "${hosts[@]}"; do
             verified=false
             for delay in 0 5 15 30 60; do
               sleep "$delay"
-              if curl -fsS "$host/" -o "$RUNNER_TEMP/live-home" &&
+              if curl -fsS "$host/?release=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o "$RUNNER_TEMP/live-home" &&
+                grep -Fq "$bundle" "$RUNNER_TEMP/live-home" &&
                 grep -Fq '<span>E</span>X <span>A</span>RCHIV<span>O</span>' "$RUNNER_TEMP/live-home"; then
                 verified=true; break
               fi
@@ -209,7 +244,7 @@ jobs:
             if [[ "$PRODUCTION" == true ]]; then
               curl -fsS --retry 3 "$host/data/index.json" -o "$RUNNER_TEMP/verified-index"
               expected="$RUNNER_TEMP/live-index.json"  # 웹 전용 배포는 원전 목록이 그대로여야 한다
-              if [[ "${{ inputs.web_only }}" != true ]]; then expected=dist/data/index.json; fi
+              if [[ "$WEB_ONLY" != true ]]; then expected=dist/data/index.json; fi
               cmp "$expected" "$RUNNER_TEMP/verified-index"
             fi
           done
@@ -217,7 +252,7 @@ jobs:
             "$site/data/index.json" -o "$RUNNER_TEMP/staging-index.json"
           grep -iq '^x-lykeion-data-source: r2' "$RUNNER_TEMP/staging-headers"
           expected=dist/data/index.json
-          if [[ "${{ inputs.web_only }}" == true ]]; then expected="$RUNNER_TEMP/live-index.json"; fi
+          if [[ "$WEB_ONLY" == true ]]; then expected="$RUNNER_TEMP/live-index.json"; fi
           cmp "$expected" "$RUNNER_TEMP/staging-index.json"
           status="$(curl --silent --show-error -o /dev/null --write-out '%{http_code}' \
             "$site/data/exarchivo-missing-check.json")"

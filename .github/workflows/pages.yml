@@ -1,90 +1,27 @@
-# 사이트 배포. 보안을 위해 두 작업으로 나눈다:
-#   build  - 외부 코드(npm 패키지)를 실행한다. 읽기 권한만 있다.
-#   deploy - 배포 권한이 있지만 아무 코드도 실행하지 않는다.
 name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ["web/**", "pipeline/**", ".github/workflows/pages.yml"]
+    paths:
+      - 'web/**'
+      - 'pipeline/**'
+      - 'scripts/publish_r2.py'
+      - '.github/workflows/pages.yml'
+      - '.github/workflows/deploy-cloudflare-staging.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "자동 판별 / 웹만 / 원전·사전 포함 전체 재배포"
+        type: choice
+        options: [auto, web, full]
+        default: auto
 permissions:
   contents: read
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  build:
-    outputs:
-      checksums: ${{ steps.health.outputs.checksums }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-      - run: npm ci && npm run build
-        working-directory: web
-        env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-          KOPUB_WEBFONT: ${{ vars.KOPUB_WEBFONT }}
-      - name: 인증 서버가 없는 정적 배포에서 원어 자료 제외
-        run: if [ -d web/dist/data/lex ]; then mv web/dist/data/lex "$RUNNER_TEMP/lex"; fi
-      - name: 배포 확인용 파일 지문 기록
-        id: health
-        working-directory: web/dist
-        run: |
-          echo "checksums=$(sha256sum index.html data/index.json assets/index-*.js assets/index-*.css | base64 -w0)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
-        with:
-          path: web/dist
-  deploy:
-    outputs:
-      site: ${{ steps.deploy.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
-        id: deploy
-
-  verify:
-    needs: [build, deploy]
-    runs-on: ubuntu-latest
-    permissions: {}
-    timeout-minutes: 8
-    steps:
-      - name: 운영 페이지와 작품 목록, JS, CSS 확인
-        env:
-          SITE: ${{ needs.deploy.outputs.site }}
-          CHECKSUMS: ${{ needs.build.outputs.checksums }}
-        run: |
-          set -euo pipefail
-          [[ "$SITE" == https://* && -n "$CHECKSUMS" ]]
-          printf '%s' "$CHECKSUMS" | base64 -d > expected
-          test "$(wc -l < expected)" -ge 4
-          check_site() {
-            while read -r digest path; do
-              [[ "$path" =~ ^(index\.html|data/index\.json|assets/index-[a-zA-Z0-9_-]+\.(js|css))$ ]] || return 1
-              echo "검사 중 $path"
-              curl --fail --silent --show-error --location --proto '=https' --max-time 20 \
-                "${SITE%/}/${path#index.html}?release=$GITHUB_SHA" -o response || return 1
-              [[ "$(sha256sum response | cut -d' ' -f1)" == "$digest" ]] || return 1
-            done < expected
-          }
-          for delay in 0 15 30 60; do
-            sleep "$delay"
-            if check_site; then
-              echo "배포 파일 일치 · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          done
-          echo "::error::운영 사이트의 응답 또는 파일이 빌드 결과와 다릅니다. 마지막 검사 경로를 확인하세요."
-          exit 1
+  production:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-cloudflare-staging.yml
+    with:
+      production: true
+      automatic: ${{ (inputs.mode || 'auto') == 'auto' }}
+      web_only: ${{ inputs.mode == 'web' }}
