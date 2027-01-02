@@ -1,3 +1,4 @@
+import { suggestions } from "./find-tools.js";
 import { estimate, estimates } from "./reading-estimate.js";
 import { discover } from "./discover.js";
 // 첫 화면: 이어서 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
@@ -8,12 +9,13 @@ import { layout } from "./layout.js";
 import { overall } from "./overall.js";
 import { readPlace, recentReading } from "./marks.js";
 import { fold } from "./search.js";
-import { canEdit } from "./state.js";
+import { personalHome } from "./personal-hub.js";
+import { state, canEdit } from "./state.js";
 import { coverControls, coverImage, percent, progressBar } from "./work.js";
 
 const OPEN = "lyceum.authors"; // 사용자가 펼치거나 접은 저자 {이름: true|false}
 const DEFAULT_OPEN = 3;
-const SUGGESTIONS = 6;
+
 const LANGS = { "": "전체", grc: "그리스어", lat: "라틴어" };
 const SORTS = { author: "저자순", progress: "번역 진행률순", recent: "최근 수정순" };
 
@@ -119,23 +121,11 @@ export async function homeView(tag) {
   }
 
   // 큰 검색창: 적는 동안 작품을 골라 주고, Enter나 단추는 본문 전체 검색으로 간다.
-  const suggest = h("ul", { class: "suggest", hidden: true });
-  const fulltext = (q) => `#/search/${encodeURIComponent(q)}`;
-  const offer = () => {
-    const q = view.query.trim();
-    const needle = fold(q);
-    suggest.hidden = !needle;
-    if (!needle) return suggest.replaceChildren();
-    const hits = works.filter((w) => fold(`${w.title_ko} ${w.title} ${w.author_ko} ${w.author}`).includes(needle));
-    suggest.replaceChildren(...hits.slice(0, SUGGESTIONS).map((w) => h("li", {},
-      h("a", { href: `#/work/${encodeURIComponent(w.slug)}` }, h("span", {}, w.title_ko, " ", h("i", { lang: w.lang }, w.title)), h("small", {}, w.author_ko)))),
-      h("li", {}, h("a", { href: fulltext(q) }, h("span", {}, `본문과 번역에서 “${q}” 찾기`),
-        h("small", {}, hits.length > SUGGESTIONS ? `작품 ${hits.length}편은 아래 목록에` : ""))));
-  };
+  const fulltext = q => "#/search/" + encodeURIComponent(q);
   const search = h("input", { type: "search", placeholder: "작품, 저자, 또는 본문의 낱말", "aria-label": "작품·저자·본문 찾기", maxlength: 100,
-    oninput: () => { view.query = search.value; offer(); draw(); } });
+    oninput: () => { view.query = search.value; draw(); } });
   search.value = view.query;
-  offer();
+  const suggest = suggestions(search, works, fulltext);
   const finder = h("form", { class: "hero-search", role: "search", onsubmit: (event) => {
     event.preventDefault();
     const q = search.value.trim();
@@ -155,9 +145,10 @@ export async function homeView(tag) {
   draw();
 
   return [h("div", { class: "hero" }, h("h1", {}, layout.title), h("p", { class: "lead" }, layout.lead), finder),
-    overall(done, works) ?? h("p", { class: "notes" }, "번역 진행률을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."),
+    !tag && state.user && personalHome(works),
     quick.length > 0 && h("div", { class: "cards" }, quick),
     recentReading(works),
+    overall(done, works) ?? h("p", { class: "notes" }, "번역 진행률을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."),
     !tag && discover(works),
     h("h2", { class: "shelf-head" }, "작품 목록"),
     h("a", { href: "#/author" }, "저자별 작품"),

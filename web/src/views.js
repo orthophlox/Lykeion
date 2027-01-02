@@ -1,3 +1,4 @@
+import { pathFor } from "./reader-navigation.js";
 import { readerBar } from "./reader-bar.js";
 import { resultNavigation } from "./search.js";
 import { crossReferences, referenceIndex } from "./wiki-format.js";
@@ -74,10 +75,6 @@ export async function workView(slug, page, at) {
   };
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
-    if (target?.ref === p.ref) {
-      const nav = resultNavigation();
-      if (nav) article.append(nav);
-    }
     const columns = {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
@@ -88,10 +85,14 @@ export async function workView(slug, page, at) {
     article.append(...[
       ...layout.columns.order.map((id) => columns[id]),
     ].filter(Boolean));
+    if (target?.ref === p.ref) {
+      const nav = resultNavigation(article);
+      if (nav) article.prepend(nav);
+    }
     return article;
   }));
   return [
-    h("h1", {}, work.title_ko),
+    pathFor(work, "줄 보기"), h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · `, h("i", { lang: work.lang }, `${work.author}, ${work.title}`), " · ",
       h("a", { href: `#/work/${encodeURIComponent(work.slug)}` }, "작품 개요"), 
       /^https?:\/\//.test(work.source_url) ? [" (", h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본"), ")"] : ""),
@@ -101,7 +102,7 @@ export async function workView(slug, page, at) {
     tocBox(slug, rows, sections),
     pager(),
     h("p", { class: "notes no-print" }, state.user ? "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다." : "로그인하면 원어 사전과 문법 분석을 이용할 수 있습니다. 철학 사전은 누구나 열 수 있습니다."),
-    readerBar(list, slug, false),
+    readerBar(list, slug, false, rows),
     list,
     pager(),
   ];
