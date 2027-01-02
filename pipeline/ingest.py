@@ -407,6 +407,14 @@ def scrub(passages):
     return kept
 
 
+def cut_after(passages, ref):
+    """ref 줄에서 끊는다(sources.json의 last_ref). 본문 뒤에 표시 없이 붙은 색인·정오표를 뺀다."""
+    for i, passage in enumerate(passages):
+        if passage["ref"] == ref:
+            return passages[: i + 1]
+    raise ValueError(f"last_ref 줄이 없습니다: {ref}")
+
+
 def ingest(source):
     if source.get("parts"):
         url, passages = read_parts(source)
@@ -425,6 +433,8 @@ def ingest(source):
     # 근대 편집자가 붙인 색인·정오표·사본 기호(와 sources.json의 drop에 적은 구역)는 본문이 아니다.
     skip = ["indices", "index_\\w+", "addenda", "sigla", *source.get("drop", [])]
     passages = [p for p in passages if not re.match(rf"(?:{'|'.join(skip)})(?:[.#]|$)", p["ref"])]
+    if source.get("last_ref"):
+        passages = cut_after(passages, source["last_ref"])
     if source.get("scrub"):
         passages = scrub(passages)
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
