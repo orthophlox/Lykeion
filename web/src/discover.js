@@ -58,5 +58,5 @@ export function readingPaths(works) {
   choice.onchange = () => list.replaceChildren(...paths[choice.selectedIndex][1].map(([slug,guide]) =>
     h("li",{}, h("a",{href:"#/work/"+slug},catalog.get(slug).title_ko), " · ", guide)));
   choice.onchange();
-  return h("details",{class:"discover"}, h("summary",{},"추천 독서 순서"),choice,list);
+  return h("details",{class:"reading-paths"}, h("summary",{},"추천 독서 순서"),choice,list);
 }
