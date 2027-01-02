@@ -125,14 +125,6 @@ export function research(work, rows, list) {
         () => h("li", {}, h("details", {}, h("summary", {}, label + " · " + hits.length + "줄"),
           h("ol", {}, hits.map(r => line(r.ref, r.text, h("p", {}, r.rev?.body))))))));
     } }, source, variants, h("button", {}, "후보별 대조")));
-  const mode = h("select", { "aria-label": "본문 표시 방식", onchange: e => {
-    if (e.target.value === "source" && list.querySelector(".translation form")) {
-      toast("편집을 마친 뒤 번역을 숨길 수 있습니다.");
-      e.target.value = "both";
-    }
-    list.dataset.mode = e.target.value;
-  } }, h("option", { value: "both" }, "원문과 번역 함께"), h("option", { value: "source" }, "원문만 읽기"),
-  h("option", { value: "translation" }, "번역만 읽기"));
   const focus = button("집중 읽기", () => {
     const active = list.classList.toggle("focused");
     focus.textContent = active ? "편집 도구 표시" : "집중 읽기";
@@ -142,7 +134,7 @@ export function research(work, rows, list) {
     " · ", h("a", { href: "#/parallel/" + encodeURIComponent(slug) + "/" +
       encodeURIComponent((list.querySelector(".target") ?? list.firstElementChild)?.dataset.ref ?? "") }, "원전 병렬 읽기"),
     h("p", {}, "낱말을 누르면 사전이 열립니다. 줄 번호로 공유하고, 수정할 때 Ctrl+Enter로 저장하세요."),
-    h("div", { class: "inline" }, mode, focus,
+    h("div", { class: "inline" }, focus,
       button("어형 빈도", () => run(() => frequencies(rows).map(([word, count]) =>
         () => h("li", {}, h("a", { href: "#/search/" + encodeURIComponent(word) + "/" + encodeURIComponent(slug) }, word), " · " + count + "회")))),
       button("번역 점검", () => run(async () => {

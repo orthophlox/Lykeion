@@ -60,6 +60,13 @@ export function journal(works) {
       const selected = h("div", { "aria-live": "polite" });
       const last = new Date(month.getFullYear(), month.getMonth()+1, 0).getDate();
       const days = new Set(data.days.map(r => r.day));
+      const titles = new Set(data.days.map(r => r.slug)).size;
+      let longest = 0, streak = 0;
+      for (let i = 1; i <= last; i++) {
+        streak = days.has(key.slice(0,8) + pad(i)) ? streak + 1 : 0;
+        longest = Math.max(longest, streak);
+      }
+      const stats = h("p", {class:"notes"}, "이달 기록 · " + titles + "작품 · 최장 연속 " + longest + "일 · 기록일 비율 " + Math.round(days.size / last * 100) + "%");
       const goal = h("select", { "aria-label": "매월 독서 일수 목표" },
         h("option", { value: 0 }, "목표 없음"),
         Array.from({ length: 31 }, (_, i) => h("option", { value: i + 1 }, (i + 1) + "일")));
@@ -96,7 +103,7 @@ export function journal(works) {
       const next = button("다음 달", () => load(1));
       next.disabled = key.slice(0,7) >= dayKey(new Date()).slice(0,7);
       body.replaceChildren(h("label", {}, "매월 목표 ", goal, goalText), h("div", { class: "shelf-control" }, button("이전 달", () => load(-1)),
-        h("strong", {}, key.slice(0,7) + " · " + days.size + "일 독서"), next), grid,
+        h("strong", {}, key.slice(0,7) + " · " + days.size + "일 독서"), next), stats, grid,
         days.size ? selected : "이번 달에 표시한 기록이 없습니다.",
         h("h3", {}, "작품별 진행률"), ...data.progress.map(entry));
     } catch {

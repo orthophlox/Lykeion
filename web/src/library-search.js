@@ -1,3 +1,4 @@
+import { marked } from "./find-tools.js";
 import { authorKey } from "./term-results.js";
 import { db } from "./data.js";
 import { h } from "./dom.js";
@@ -32,7 +33,7 @@ async function references(scope, active, query, titles) {
   return rows;
 }
 
-function group(title, search) {
+function group(query, title, search) {
   const start = location.hash;
   const active = () => start === location.hash;
   const panel = h("section", { "aria-label": title });
@@ -45,7 +46,7 @@ function group(title, search) {
       const items = h("ul");
       const more = h("button", { type: "button", onclick: append }, title + " 다음 10건 표시");
       function append() {
-        items.append(...hits.slice(offset, offset + 10).map(([href, text]) => h("li", {}, h("a", { href }, text))));
+        items.append(...hits.slice(offset, offset + 10).map(([href, text]) => h("li", {}, h("a", { href }, marked(text, query)))));
         offset += 10;
         more.hidden = offset >= hits.length;
       }
@@ -74,11 +75,11 @@ export function librarySearch(query, scope, works, target) {
       if (matches(author + " " + w.title_ko + " " + w.title))
         books.push(["#/work/" + encodeURIComponent(w.slug), w.title_ko + " · " + w.author_ko]);
     }
-    if (authors.size || books.length || target === "catalog") result.push(group("저자·작품", async () => ({
+    if (authors.size || books.length || target === "catalog") result.push(group(query, "저자·작품", async () => ({
       hits: [...Array.from(authors, ([id, name]) => ["#/author/" + encodeURIComponent(id), "저자 · " + name]), ...books],
     })));
   }
-  if (!target || target === "concepts") result.push(group("철학 사전", async () => {
+  if (!target || target === "concepts") result.push(group(query, "철학 사전", async () => {
     const { pages, online } = await dictionary();
     const needle = fold(query);
     const hits = pages.filter(p => needle && fold([p.name,p.terms,p.slug,...(p.aliases ?? []),p.body].join(" ")).includes(needle)
@@ -86,7 +87,7 @@ export function librarySearch(query, scope, works, target) {
       .map(p => [address(p), p.name + " · " + p.terms]);
     return { hits, notice: [!online && "초기 수록본을 검색했습니다.", scope && "선택한 작품의 원전 링크가 있는 문서만 표시합니다."].filter(Boolean).join(" ") };
   }));
-  if (!target || target === "resources") result.push(group("참고문헌", async active => {
+  if (!target || target === "resources") result.push(group(query, "참고문헌", async active => {
     const rows = await references(scope, active, query, titles);
     return { hits: rows.map(r => [
       "#/reading/" + encodeURIComponent(r.work_slug) + "/" + encodeURIComponent(query),

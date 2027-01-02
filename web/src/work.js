@@ -1,3 +1,4 @@
+import { pathFor } from "./reader-navigation.js";
 import { estimate, estimates } from "./reading-estimate.js";
 import { readingState } from "./bookshelf.js";
 import { followWork } from "./personal.js";
@@ -7,7 +8,8 @@ import { authorKey } from "./term-results.js";
 import { contributors, db, listWorks, progress, saveEdition, saveWorkAbout, saveWorkCover, workInfo } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
-import { readPlace } from "./marks.js";
+import { paragraphLink } from "./reading-position.js";
+import { workPosition, readPlace } from "./marks.js";
 import { state, when } from "./state.js";
 
 const MAX_WIDTH = 360;
@@ -104,13 +106,15 @@ export async function overviewView(slug) {
   const cover = info?.cover ?? "";
   const about = info?.about ?? "";
   const id = encodeURIComponent(slug);
-  const place = await readPlace();
+  const latest = await readPlace();
+  const saved = workPosition(slug);
+  const place = latest?.slug === slug && (!saved || Date.parse(latest.at) > Date.parse(saved.at)) ? latest : saved;
   const link = (href, label) => h("a", { href }, label);
   const fact = (label, value) => value !== null && value !== undefined && [h("dt", {}, label), h("dd", {}, value)];
   const share = (part) => `${part} / ${row.total}줄 (${percent(part, row.total)}%)`;
 
   return [
-    h("div", { class: "overview" },
+    pathFor(work), h("div", { class: "overview" },
       h("div", { class: "overview-cover" }, coverImage(work, cover), coverControls(work, cover)),
       h("div", {},
         h("h1", {}, work.title_ko),
@@ -122,7 +126,7 @@ export async function overviewView(slug) {
         h("div", { class: "toolbar" },
           link(`#/w/${id}`, "본문 읽기"),
           link(`#/parallel/${id}`, "원전 병렬 읽기"),
-          place?.slug === slug && link(rowLink(slug, place.ref), `이어서 읽기 ${refLabel(place.ref)}`),
+          place?.slug === slug && link((place.flow ? paragraphLink : rowLink)(slug, place.ref), `이어서 읽기 ${refLabel(place.ref)}`),
           link(`#/read/${id}`, "문단 단위로 읽기"),
           link(`#/reading/${id}`, "국역본·읽을거리")))),
     editionPanel(work,info?.edition), followWork(slug), community(slug),

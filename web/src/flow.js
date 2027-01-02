@@ -1,3 +1,4 @@
+import { pathFor } from "./reader-navigation.js";
 import { readerBar } from "./reader-bar.js";
 // 문단 단위 보기: 번역문을 절(17a …)이나 장 단위의 문단으로 이어 보여 준다. 고치는 화면이 아니다.
 import { allRows, movedRef } from "./data.js";
@@ -31,14 +32,12 @@ export async function flowView(slug, at = "") {
       // 번역이 빠진 줄이 있으면 …로 표시해 이어진 글로 오해하지 않게 한다.
       translated ? h("p", {}, g.rows.map((r) => `${r.speaker ? `${speakerName(slug, r.speaker)}: ` : ""}${r.rev?.body ?? "…"}`).join(" ")) : h("p", { class: "missing" }, "(아직 번역이 없습니다)"));
   }));
-  const toggle = h("button", { type: "button", "aria-pressed": "false" }, "원문 함께");
-  toggle.addEventListener("click", () => toggle.setAttribute("aria-pressed", String(article.classList.toggle("show-src"))));
   return [
-    h("div", { class: "toolbar no-print" }, h("a", { href: target ? rowLink(slug, target.ref) : `#/w/${encodeURIComponent(slug)}` }, "← 줄(행) 단위"), toggle),
+    pathFor(work, "문단 보기"), h("div", { class: "toolbar no-print" }, h("a", { href: target ? rowLink(slug, target.ref) : `#/w/${encodeURIComponent(slug)}` }, "← 줄(행) 단위")),
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · 번역 ${done}/${rows.length}줄 · AI 초벌과 검토 전 번역이 섞여 있을 수 있습니다.`),
     at && !target && h("p", { class: "error", role: "status" }, `${at} 줄을 찾지 못했습니다.`),
-    readerBar(article, slug, true),
+    readerBar(article, slug, true, rows),
     article,
   ];
 }

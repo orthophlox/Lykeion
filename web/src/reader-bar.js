@@ -1,3 +1,5 @@
+import { workFinder } from "./work-finder.js";
+import { activeReference, readerControls } from "./reader-navigation.js";
 import { checkpoint } from "./journal.js";
 import { h, rowLink } from "./dom.js";
 import { paragraphLink, readingReference } from "./reading-position.js";
@@ -5,10 +7,10 @@ import { dictionary } from "./wiki-data.js";
 import { address, renderBody, terms } from "./wiki-format.js";
 import { fold } from "./original-index.js";
 
-export function readerBar(root, slug, flow) {
+export function readerBar(root, slug, flow, rows) {
   const action = (label, onclick) => h("button", { type: "button", onclick }, label);
   const mode = action(flow ? "줄 보기" : "집중 읽기", () => {
-    const ref = readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight);
+    const ref = activeReference(root) ?? readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight);
     location.hash = flow ? (ref ? rowLink(slug, ref) : "#/w/" + encodeURIComponent(slug)) : paragraphLink(slug, ref);
   });
   const input = h("input", { type: "text", maxlength: 100, "aria-label": "본문 개념 검색", placeholder: "예: 영혼, ψυχή" });
@@ -62,6 +64,6 @@ export function readerBar(root, slug, flow) {
     draw();
   });
   return h("div", { class: "reader-bar no-print", role: "group", "aria-label": "독서 도구" },
-    mode, lookup, checkpoint(slug, () => readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight)), action("설정", () => document.querySelector("#prefs-button").click()),
-    action("맨 위", () => window.scrollTo(0, 0)), dialog);
+    mode, lookup, workFinder(root, rows, flow), checkpoint(slug, () => activeReference(root) ?? readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight)), action("설정", () => document.querySelector("#prefs-button").click()),
+    action("맨 위", () => window.scrollTo(0, 0)), dialog, readerControls(root, rows, flow));
 }

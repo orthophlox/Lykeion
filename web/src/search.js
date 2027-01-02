@@ -1,3 +1,4 @@
+import { suggestions, highlightPassage } from "./find-tools.js";
 import { librarySearch } from "./library-search.js";
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
 // 낱말 하나를 찾으면 사전 항목(dictionary.js)을 본문 결과 위에 함께 보인다.
@@ -64,11 +65,13 @@ export function enterSearchLink() {
   catch { /* 브라우저 기록을 쓸 수 없어도 본문은 연다. */ }
 }
 
-export function resultNavigation() {
+export function resultNavigation(article) {
   const position = history.state?.searchHit;
   if (!trail || trail.owner !== state.user?.id || position?.id !== trail.id ||
       trail.links[position.index] !== location.hash) return null;
   const { index } = position;
+  const original = trail.kind === "original";
+  highlightPassage(article.querySelector(original ? ".original" : ".translation .body"), trail.query, original);
   const { links, hash, id, kind, limit } = trail;
   function link(href, label, data) {
     return href && h("a", { href, onclick: event => {
@@ -118,11 +121,20 @@ export async function searchView(query, scope = "", target = "") {
     class: "jump search",
     onsubmit: (event) => { event.preventDefault(); location.hash = address(); },
   }, input, where, what, h("button", { type: "submit" }, "검색"));
-  const head = [h("h1", {}, "검색·사전"), form];
+  const hints = suggestions(input, within, q => {
+    const parts = [q];
+    if (where.value || what.value) parts.push(where.value);
+    if (what.value) parts.push(what.value);
+    return "#/search/" + parts.map(encodeURIComponent).join("/");
+  }, Boolean(query));
+  const head = [h("nav", { class: "crumbs", "aria-label": "현재 경로" },
+    h("a", { href: "#/" }, "작품"), " › ", h("a", { href: "#/search" }, "통합 검색"),
+    scope && " › " + (where.selectedOptions[0]?.textContent || scope), query && " › " + query),
+    h("h1", {}, "검색·사전"), form, hints];
   // 공유 브라우저를 고려해 현재 탭에만 보관한다.
   try {
-    const key = "lykeion.search.v1";
-    const recent = JSON.parse(sessionStorage.getItem(key) || "[]");
+    const key = "lykeion.search.v1" + (state.user ? "." + state.user.id : "");
+    const recent = JSON.parse(sessionStorage.getItem(key) || "[]").filter(r => typeof r?.label === "string" && typeof r.href === "string" && r.href.startsWith("#/search/"));
     const history = query ? [{ label: query, href: address() }, ...recent.filter(item => item.href !== address())].slice(0, 10) : recent;
     sessionStorage.setItem(key, JSON.stringify(history));
     if (history.length) {
@@ -164,7 +176,7 @@ export async function searchView(query, scope = "", target = "") {
     const list = kind === "original" ? originalList : translationList;
     const anchors = [...list.querySelectorAll("a")];
     const id = (trail?.id ?? 0) + 1;
-    trail = { id, owner: state.user?.id, hash: location.hash, kind, limit,
+    trail = { query, id, owner: state.user?.id, hash: location.hash, kind, limit,
       links: anchors.map(a => a.getAttribute("href")) };
     const href = event.currentTarget.getAttribute("href");
     pending = { href, data: { searchHit: { id, index: anchors.indexOf(event.currentTarget) } } };

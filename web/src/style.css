@@ -629,3 +629,30 @@ html[data-measure="wide"] .flow { max-width:56rem; }
 .word-review { padding:1rem; border:1px solid var(--line); border-radius:.6rem; margin-block:.5rem; }
 .word-review strong { font-size:1.4rem; }
 .word-review p { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.crumbs { font-size:.9rem; color:var(--muted); margin:1rem 0; overflow-wrap:anywhere; }
+.reader-bar { flex-wrap:wrap; z-index:2; gap:.2rem .4rem; }
+.reader-step { display:flex; align-items:center; justify-content:center; gap:.4rem; flex-wrap:wrap; width:100%; }
+.reader-step progress { display:block; width:100%; height:.35rem; accent-color:var(--accent); }
+.reader-step :is(button,select), .back-reader { font-size:.85rem; padding:.25rem .45rem; min-height:2.3rem; }
+.reader-step span { font-size:.8rem; font-variant-numeric:tabular-nums; }
+.back-reader { display:inline-flex; align-items:center; }
+.flow:is([data-mode="both"],[data-mode="source"]) .original { display:block; }
+.flow[data-mode="source"] .original { color:var(--fg); }
+.flow[data-mode="source"] > section > p:not(.original) { display:none; }
+.rows article[data-ref], .flow > section.target { scroll-margin-top:8rem; }
+#lexicon { z-index:5; }
+@media(max-width:540px) {
+  .reader-step { gap:.15rem; }
+  .reader-step :is(button,select), .reader-step .back-reader { padding:.15rem .28rem; font-size:.78rem; }
+  .reader-bar { gap:.1rem .2rem; }
+  .reader-step .back-reader { order:1; min-height:1.8rem; }
+  .reader-step progress { order:2; }
+  .flow > section.target, .rows article[data-ref] { scroll-margin-top:10rem; }
+}
+.personal-home { margin-block:1.5rem; padding:1rem; border:1px solid var(--line); border-radius:.6rem; overflow-wrap:anywhere; }
+.personal-home h2 { margin:0; }
+.personal-home progress { display:block; margin-top:.5rem; width:100%; height:.5rem; accent-color:var(--accent); }
+.reading-paths { margin-block:1rem; padding:.8rem 1rem; border:1px solid var(--line); border-radius:.6rem; }
+.reading-paths select { max-width:100%; margin-top:.75rem; }
+.reading-paths li { margin-block:.6rem; }

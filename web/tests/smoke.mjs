@@ -701,6 +701,77 @@ try {
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
   {
+    const page = await open(browser);
+    await page.setViewportSize({width:360,height:740});
+    await page.goto(plain.base);
+    await page.getByText("추천 독서 순서",{exact:true}).click();
+    await page.getByLabel("추천 독서 경로").selectOption("1");
+    await page.goto(plain.base + "#/w/plato-apologia-socratis/at/21b%233");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("exarchivo.positions.guest"))?.[0]?.ref === "21b#3");
+    await page.goto(plain.base + "#/w/plato-crito/at/44a%231");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("exarchivo.positions.guest"))?.length === 2);
+    await page.goto(plain.base + "#/work/plato-apologia-socratis");
+    await page.reload();
+    await page.getByText("이어서 읽기 21b").click();
+    await page.locator('article.target[data-ref="21b#3"]').waitFor();
+    await page.getByText("작품 검색",{exact:true}).click();
+    await page.getByLabel("작품 안에서 검색").fill("ανδρες");
+    await page.getByRole("button",{name:"찾기",exact:true}).click();
+    await page.getByText("다음 일치 문장").click();
+    await page.locator("article.target .original mark").first().waitFor();
+    await page.evaluate(() => localStorage.setItem("lykeion.notes.v1.guest", JSON.stringify([
+      {slug:"plato-crito",ref:"44a#1",word:"λόγος",note:"시험 기록",color:"노랑"}])));
+    await page.goto(plain.base + "#/marks");
+    await page.getByLabel("개인 기록 통합 검색").fill("시험 기록");
+    await page.getByLabel("기록 종류").selectOption({label:"단어장"});
+    await page.getByText("1건",{exact:true}).first().waitFor();
+    assert.deepEqual(page.errors,[]);
+    await page.close();
+  }
+  {
+    const {page} = await reviewer(browser, mocked.base, "light");
+    await page.addInitScript(() => sessionStorage.setItem("exarchivo.login.return",
+      JSON.stringify({ href:"#/w/plato-crito/at/1a%231", at:Date.now() })));
+    await page.route("**/rpc/reading_month", route => route.fulfill({
+      headers: {"access-control-allow-origin":"*", "access-control-allow-headers":"*"},
+      json: {days:[], progress:[], goal:5}
+    }));
+    await page.goto(mocked.base);
+    await page.locator('article.target[data-ref="1a#1"]').waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("exarchivo.login.return")), null);
+    await page.goto(mocked.base + "#/");
+    await page.locator(".personal-home progress").waitFor();
+    await page.locator(".personal-home a[href='#/me']").click();
+    await page.getByText("개인 데이터 관리",{exact:true}).click();
+    await page.evaluate(() => {
+      sessionStorage.setItem("lykeion.search.v1.u1","[]");
+      sessionStorage.setItem("lykeion.search.v1.u2","[]");
+    });
+    const file = page.waitForEvent("download");
+    await page.getByText("내 독서 데이터 다운로드 (JSON)").click();
+    assert.match((await file).suggestedFilename(), /^exarchivo-/);
+    await page.getByText("최근 검색 지우기").click();
+    assert.deepEqual(await page.evaluate(() => ["u1","u2"].map(id => sessionStorage.getItem("lykeion.search.v1."+id))), [null,"[]"]);
+    await page.close();
+  }
+  {
+    const page = await open(browser);
+    await page.setViewportSize({width:360,height:700});
+    const url = plain.base + "#/w/plato-apologia-socratis/at/21b%233";
+    await page.goto(url);
+    await page.locator("article.target").waitFor();
+    await page.getByLabel("본문 표시 방식").selectOption("source");
+    await page.getByText("다음 문단",{exact:true}).click();
+    await page.locator('article.target[data-ref^="21c"]').waitFor();
+    assert.ok(await page.locator(".reader-step progress").evaluate(p => p.value > 0));
+    await page.getByText("이전 독서 위치로").click();
+    await page.locator('article.target[data-ref="21b#3"]').waitFor();
+    await page.goto(plain.base + "#/search/" + encodeURIComponent("플라툰"));
+    await page.getByText("혹시 ‘플라톤’인가요?").first().click();
+    await page.locator(".crumbs").filter({hasText:"플라톤"}).waitFor();
+    await page.close();
+  }
+  {
     const settings = {};
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
     for (const device of [1, 2]) {
