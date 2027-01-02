@@ -24,6 +24,12 @@ class SecurityRules(unittest.TestCase):
     def test_actions_are_pinned_to_commits(self):
         for path in (ROOT / ".github" / "workflows").glob("*.yml"):
             for used in re.findall(r"uses:\s*(\S+)", path.read_text(encoding="utf-8")):
+                # Local reusable workflows are resolved at the caller's exact commit.
+                if re.fullmatch(r"\./\.github/workflows/[a-zA-Z0-9_-]+\.ya?ml", used):
+                    target = ROOT / used
+                    self.assertTrue(target.is_file() and not target.is_symlink(), used)
+                    self.assertIn("  workflow_call:", target.read_text(encoding="utf-8"), used)
+                    continue
                 self.assertRegex(used, r"@[0-9a-f]{40}$", path.name)
 
     def test_auto_merge_waits_for_all_checks_and_exact_head(self):
