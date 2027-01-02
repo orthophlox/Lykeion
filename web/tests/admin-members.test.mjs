@@ -51,14 +51,14 @@ test("account display distinguishes all operating and editorial roles", () => {
   assert.equal(accountRoleLabel({ role: "reviewer", itAdmin: true }), "IT 관리자 · 검토자");
   assert.equal(accountRoleLabel({ role: "reviewer" }), "검토자");
   assert.equal(accountRoleLabel({ role: "editor" }), "기여자");
-  assert.equal(accountRoleLabel({ role: "pending" }), "승인 대기 (읽기)");
+  assert.equal(accountRoleLabel({ role: "pending" }), "읽기 전용");
   assert.equal(accountRoleLabel({ role: "unknown" }), "역할 정보 없음");
   assert.equal(accountRoleLabel({ blocked: true, role: "reviewer", superadmin: true, admin: true, itAdmin: true }), "수정 제한");
 });
 
 test("account notice does not confuse IT-only access with editorial approval", () => {
-  assert.equal(accountStatusNotice({ role: "pending" }), "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다.");
-  assert.equal(accountStatusNotice({ role: "pending", itAdmin: true }), "IT 관리자 계정입니다. 번역 기여는 별도의 승인이 필요합니다.");
+  assert.equal(accountStatusNotice({ role: "pending" }), "읽기 전용 계정입니다. 편집 권한은 관리자에게 문의하세요.");
+  assert.equal(accountStatusNotice({ role: "pending", itAdmin: true }), "IT 관리자 계정입니다. 편집 권한은 별도로 지정합니다.");
   for (const account of [
     { role: "pending", admin: true },
     { role: "pending", superadmin: true, admin: true, itAdmin: true },

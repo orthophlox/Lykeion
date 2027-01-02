@@ -50,14 +50,33 @@ function sessions() {
     end("others", "다른 기기 로그아웃"), end("global", "모든 기기 로그아웃"), status);
 }
 
+function clearPrivateCopies(owner) {
+  const keys = ["lykeion.notes.v1.", "exarchivo.connections.", "exarchivo.base.v2.notes.",
+    "exarchivo.base.v2.connections.", "exarchivo.snapshot.", "lyceum.place.", "lyceum.seen."];
+  for (const prefix of keys) localStorage.removeItem(prefix + owner);
+  for (const key of Object.keys(localStorage)) {
+    if (["lyceum.draft.", "wiki.draft."].some(prefix => key.startsWith(prefix + owner + "."))) localStorage.removeItem(key);
+  }
+  sessionStorage.removeItem("exarchivo.recent.v1." + owner);
+}
+
 function leave() {
+  const owner = state.user.id;
+  const clean = h("input",{type:"checkbox"});
   const result = h("p", { class: "notes", role: "status" });
   return h("details", {}, h("summary", {}, "탈퇴하기"),
     h("p", {}, "로그인 계정과 이메일, 책갈피를 지우고 이름을 \"탈퇴한 사용자\"로 바꿉니다. 함께 만든 번역과 댓글은 남으며, 되돌릴 수 없습니다. 이미 만든 백업의 과거 기록에는 옛 이름이 남을 수 있습니다."),
+    h("label",{},clean," 탈퇴가 완료되면 이 브라우저의 내 연구 기록·연결·임시 글·읽기 위치도 삭제합니다. 필요하면 먼저 백업하세요."),
     h("button", { type: "button", class: "danger", onclick: async () => {
       if (prompt("탈퇴하려면 '탈퇴'라고 적으세요.")?.trim() !== "탈퇴") return;
       try {
+        if (owner !== state.user?.id) throw Error("계정이 바뀌었습니다.");
+        const erase = clean.checked;
         await deleteAccount();
+        if (erase) {
+          try { clearPrivateCopies(owner); }
+          catch { alert("탈퇴했지만 기기 기록을 모두 지우지 못했습니다. 사이트 데이터를 확인하세요."); }
+        }
         await db.auth.signOut({ scope: "local" }); // 계정이 이미 없으므로 이 브라우저의 로그인만 지운다
         location.hash = "#/";
         alert("탈퇴했습니다.");

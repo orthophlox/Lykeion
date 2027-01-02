@@ -7,7 +7,7 @@ import { can, state } from "./state.js";
 
 // 주소: #/glossary, 핵심어를 고르면 #/terms/<표제어>
 export async function glossaryView(lemma = "") {
-  const [terms, found] = await Promise.all([listGlossary(), concordanceSection(lemma)]);
+  const [terms, found] = await Promise.all([listGlossary(), state.user ? concordanceSection(lemma) : [h("h2", {}, "핵심어"), h("p", {}, "핵심어 용례는 로그인 후 이용할 수 있습니다.")]]);
   const editable = Boolean(db && state.user && can("glossary"));
   const lang = h("select", { "aria-label": "언어" }, h("option", { value: "grc" }, "그리스어"), h("option", { value: "lat" }, "라틴어"));
   const term = h("input", { placeholder: "원어", required: true, maxlength: 80, "aria-label": "원어" });

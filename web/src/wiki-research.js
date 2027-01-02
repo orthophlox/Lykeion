@@ -47,21 +47,29 @@ export function graph(page, pages) {
   function draw() {
     const selected = edges.filter(e => filter.value === "both" ? e.incoming && e.outgoing :
       filter.value === "all" || e[filter.value]);
-    output.replaceChildren(selected.length ? diagram(page, selected) : h("p", {}, "이 유형의 연결이 없습니다."));
+    if (!selected.length) return output.replaceChildren(h("p", {}, "이 유형의 연결이 없습니다."));
+    const view = h("div");
+    const switcher = h("select", { "aria-label": "관계도 표시 범위" },
+      Array.from({ length: Math.ceil(selected.length / 10) }, (_, index) =>
+        h("option", { value: index }, (index * 10 + 1) + "–" + Math.min(selected.length, index * 10 + 10) + "번째 연결")));
+    const paint = () => view.replaceChildren(diagram(page, selected, Number(switcher.value) * 10));
+    switcher.onchange = paint;
+    paint();
+    output.replaceChildren(...(selected.length > 10 ? [switcher] : []), view);
   }
   filter.addEventListener("change", draw);
   draw();
   return h("details", {}, h("summary", {}, "개념 관계도 및 역링크 · " + edges.length), edges.length > 0 && [filter, output], sources.length > 0 && panel);
 }
 
-function diagram(page, edges) {
+function diagram(page, edges, start) {
   const svg = (tag, attrs, text) => {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
     if (text) el.textContent = text;
     return el;
   };
-  const shown = edges.slice(0, 10);
+  const shown = edges.slice(start, start + 10);
   const height = Math.max(100, shown.length * 43);
   const pic = svg("svg", { viewBox: "0 0 490 " + height, width: "100%", "aria-hidden": "true" });
   const short = s => s.length > 10 ? s.slice(0, 9) + "…" : s;
@@ -108,6 +116,19 @@ export function compareSources(readBody, pages) {
     const body = readBody();
     output.textContent = "인용을 대조하고 있습니다.";
     const warnings = checkText(body, pages);
+    const definitions = new Set();
+    const used = new Set([...body.matchAll(/\[\^([\w-]+)\](?!:)/g)].map(m => m[1]));
+    body.split("\n").forEach((line,index) => {
+      const def = /^\[\^([\w-]+)\]:/.exec(line.trim());
+      if (def) {
+        if (definitions.has(def[1])) warnings.push("중복 각주 · " + def[1]);
+        if (!used.has(def[1])) warnings.push("연결되지 않은 각주 · " + def[1]);
+        definitions.add(def[1]);
+      } else if (line.trim() && !/^\s*#/.test(line) && !links(line).some(l => l.slug)
+          && !/\[\^[\w-]+\]/.test(line)) {
+        warnings.push((index+1) + "행 · 출처 확인 권장 · " + line.trim().slice(0,50));
+      }
+    });
     const grouped = new Map();
     for (const ref of links(body).filter(l => l.slug)) {
       if (!grouped.has(ref.slug)) grouped.set(ref.slug, new Set());

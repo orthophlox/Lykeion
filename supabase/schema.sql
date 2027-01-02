@@ -84,7 +84,7 @@ alter table public.revisions add column if not exists restored_from bigint refer
 --   AI 초벌(is_ai) / 수정됨 / 검토 완료(reviewed_at이 있음)
 alter table public.revisions add column if not exists reviewed_by uuid references public.profiles (id);
 alter table public.revisions add column if not exists reviewed_at timestamptz;
--- 역할: pending(승인 대기, 읽기만) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
+-- 역할: pending(읽기 전용) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
 alter table public.profiles add column if not exists role text not null default 'pending'
   check (role in ('pending', 'editor', 'reviewer'));
 -- 관리자가 숨긴 판: 개인정보, 욕설, 저작권 있는 글. 원문은 아무도 직접 읽을 수 없는 표로 옮기고
@@ -230,7 +230,7 @@ begin
   elsif problem is not null then
     v := '이용자 ' || left(md5(uid::text), 6);
   end if;
-  insert into public.profiles (id, display_name) values (uid, v) on conflict (id) do nothing;
+  insert into public.profiles (id, display_name, role) values (uid, v, 'editor') on conflict (id) do nothing;
 end $$;
 
 -- 화면 배치 설정: 한 줄짜리 표. 누구나 읽고 save_layout(관리자)만 쓴다. 해석은 web/src/layout.js.
@@ -289,6 +289,123 @@ grant select on public.reading_places to authenticated;
 grant all on public.reading_places to service_role;
 drop policy if exists own_read on public.reading_places;
 create policy own_read on public.reading_places for select to authenticated using (user_id = auth.uid());
+
+-- 삭제 표시도 남겨 이전 브라우저의 목록이 삭제된 작품을 되살리지 않도록 한다.
+create table if not exists public.reading_shelf (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  slug text not null references public.works(slug) on update cascade on delete cascade,
+  status text not null check (status in ('want','reading','done','')),
+  version bigint not null default 1,
+  primary key(user_id, slug)
+);
+alter table public.reading_shelf enable row level security;
+revoke all on public.reading_shelf from public, anon, authenticated;
+grant all on public.reading_shelf to service_role;
+
+create or replace function public.sync_shelf(p_user uuid, p_seed jsonb default '{}',
+  p_slug text default null, p_status text default null, p_base bigint default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  perform pg_advisory_xact_lock(hashtext('reading_shelf'), hashtext(uid::text));
+  if p_slug is null then
+    if jsonb_typeof(p_seed) is distinct from 'object' or octet_length(p_seed::text)>500000 then
+      raise exception 'invalid_shelf';
+    end if;
+    insert into public.reading_shelf(user_id,slug,status)
+      select uid,w.slug,s.value from jsonb_each_text(p_seed) s join public.works w on w.slug=s.key
+      where s.value in ('want','reading','done')
+      on conflict do nothing;
+  else
+    if p_status is null or p_status not in ('want','reading','done','') then raise exception 'invalid_shelf'; end if;
+    if p_base=0 then
+      insert into public.reading_shelf(user_id,slug,status) values(uid,p_slug,p_status) on conflict do nothing;
+    else
+      update public.reading_shelf set status=p_status,version=version+1
+        where user_id=uid and slug=p_slug and version=p_base;
+    end if;
+    if not found then raise exception 'shelf_conflict'; end if;
+  end if;
+  return (select coalesce(jsonb_object_agg(slug,jsonb_build_object('status',status,'version',version)), '{}')
+    from public.reading_shelf where user_id=uid);
+end $$;
+revoke execute on function public.sync_shelf(uuid,jsonb,text,text,bigint) from public,anon;
+grant execute on function public.sync_shelf(uuid,jsonb,text,text,bigint) to authenticated;
+
+-- 사용자가 직접 확인한 독서 지점만 남긴다. 하루에 작품별로 가장 먼 위치 한 건.
+create table if not exists public.reading_days (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  slug text not null references public.works(slug) on update cascade on delete cascade,
+  ref text not null,
+  reached integer not null,
+  total integer not null,
+  primary key(user_id,day,slug)
+);
+alter table public.reading_days enable row level security;
+revoke all on public.reading_days from public,anon,authenticated;
+grant all on public.reading_days to service_role;
+
+-- 월별 목표는 해당 계정에만 보이며, 0을 지정하면 해제한다.
+create table if not exists public.reading_goals (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  days integer not null check (days between 1 and 31)
+);
+alter table public.reading_goals enable row level security;
+revoke all on public.reading_goals from public,anon,authenticated;
+grant all on public.reading_goals to service_role;
+
+create or replace function public.reading_goal(p_user uuid,p_days integer)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_user then raise exception 'login_required'; end if;
+  if p_days=0 then delete from public.reading_goals where user_id=p_user;
+  else
+    insert into public.reading_goals values(p_user,p_days)
+      on conflict(user_id) do update set days=p_days;
+  end if;
+end $$;
+create or replace function public.remove_reading_day(p_user uuid,p_day date)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_user then raise exception 'login_required'; end if;
+  delete from public.reading_days where user_id=p_user and day=p_day;
+end $$;
+revoke execute on function public.reading_goal(uuid,integer), public.remove_reading_day(uuid,date) from public,anon;
+grant execute on function public.reading_goal(uuid,integer), public.remove_reading_day(uuid,date) to authenticated;
+create or replace function public.log_reading(p_user uuid,p_day date,p_slug text,p_ref text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); pos integer; size integer; saved public.reading_days;
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  if p_day is null or p_day not between current_date-1 and current_date+1 then raise exception 'bad_reading_time'; end if;
+  select count(*) filter(where p.seq<=target.seq),count(*) into pos,size
+    from public.passages target join public.passages p on p.work_slug=target.work_slug and not p.retired
+    where target.work_slug=p_slug and target.ref=p_ref and not target.retired;
+  if pos=0 then raise exception 'no_passage'; end if;
+  insert into public.reading_days as d values(uid,p_day,p_slug,p_ref,pos,size)
+  on conflict(user_id,day,slug) do update set ref=p_ref,reached=pos,total=size
+    where excluded.reached::bigint*d.total>=d.reached::bigint*excluded.total;
+  select * into saved from public.reading_days where user_id=uid and day=p_day and slug=p_slug;
+  return to_jsonb(saved)-'user_id';
+end $$;
+
+create or replace function public.reading_month(p_user uuid,p_month date)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if uid is null or uid is distinct from p_user then raise exception 'login_required'; end if;
+  return jsonb_build_object(
+    'goal',(select days from public.reading_goals where user_id=uid),
+    'days',(select coalesce(jsonb_agg(to_jsonb(d)-'user_id' order by day desc,slug),'[]') from public.reading_days d
+      where user_id=uid and day>=p_month and day<p_month+interval '1 month'),
+    'progress',(select coalesce(jsonb_agg(to_jsonb(b)-'user_id' order by day desc,slug),'[]') from
+      (select distinct on (slug) * from public.reading_days where user_id=uid
+       order by slug,reached::numeric/total desc,day desc) b));
+end $$;
+revoke execute on function public.log_reading(uuid,date,text,text), public.reading_month(uuid,date) from public,anon;
+grant execute on function public.log_reading(uuid,date,text,text), public.reading_month(uuid,date) to authenticated;
 
 -- 관리자가 요청한 새 작품. pipeline/works.py(Actions)가 처리한다. 클라이언트는 함수로만 다룬다.
 -- 값은 파일 경로와 다운로드 주소가 되므로 모양을 여기서 엄격히 제한한다(works.py도 다시 검사한다).
@@ -569,13 +686,16 @@ language sql stable security definer set search_path = '' as $$
      and reviewed_at is not null and reviewed_by is distinct from p_user
 $$;
 
--- 역할별 권한. 관리자는 언제나 모두 할 수 있고, 승인 대기는 읽기만 한다.
+-- 역할별 권한. 관리자는 언제나 모두 할 수 있고, 읽기 전용 역할에는 권한을 부여하지 않는다.
 -- 회원 관리, 차단·롤백, 작품 관리, 화면 배치는 관리자 전용이며 여기서 열 수 없다.
 create table if not exists public.role_permissions (
   role text not null check (role in ('editor', 'reviewer')),
-  perm text not null check (perm in ('edit', 'comment', 'report', 'resource', 'review', 'glossary', 'sections')),
+  perm text not null,
   primary key (role, perm)
 );
+alter table public.role_permissions drop constraint if exists role_permissions_perm_check;
+alter table public.role_permissions add constraint role_permissions_perm_check
+  check (perm in ('edit', 'wiki_edit', 'comment', 'report', 'resource', 'review', 'glossary', 'sections'));
 alter table public.role_permissions enable row level security;
 revoke all on public.role_permissions from anon, authenticated;
 grant all on public.role_permissions to service_role;
@@ -589,6 +709,14 @@ select d.role, d.perm from (values
  where not (select perms_seeded from public.settings)
 on conflict do nothing;
 update public.settings set perms_seeded = true where id and not perms_seeded;
+
+-- 기존 번역 편집 설정을 한 번만 복사하고 이후에는 사전 권한을 따로 관리한다.
+alter table public.settings add column if not exists wiki_perms_seeded boolean not null default false;
+insert into public.role_permissions (role, perm)
+select role, 'wiki_edit' from public.role_permissions where perm = 'edit'
+  and not (select wiki_perms_seeded from public.settings where id)
+on conflict do nothing;
+update public.settings set wiki_perms_seeded = true where id and not wiki_perms_seeded;
 
 alter table public.settings add column if not exists editing_paused boolean not null default false;
 
@@ -689,7 +817,22 @@ begin
   update public.comments set author_name = null where author_id = uid;
   update public.resources set added_name = null where added_by = uid;
   update public.resource_comments set author_name = null where author_id = uid;
+  update public.revisions set author_old=null where author_id=uid and author_old is not null;
+  update public.comments set author_old=null where author_id=uid and author_old is not null;
+  update public.resources set added_old=null where added_by=uid and added_old is not null;
+  update public.resource_comments set author_old=null where author_id=uid and author_old is not null;
+  update public.wiki_notes set restored_name=null where author_id=uid and restored_name is not null;
+  update public.wiki_versions set restored_name=null where author_id=uid and restored_name is not null;
   delete from auth.users where id = uid;
+  if exists(select from public.research_notes where member=uid)
+    or exists(select from public.research_connections where member=uid)
+    or exists(select from public.work_following where member=uid)
+    or exists(select from public.wiki_following where member=uid)
+    or exists(select from public.assignments where assignee=uid)
+    or exists(select from public.bookmarks where user_id=uid)
+    or exists(select from public.reading_places where user_id=uid)
+    or exists(select from public.reading_shelf where user_id=uid)
+  then raise exception 'private_data_remaining'; end if;
 end $$;
 
 -- 돌려주는 열이 늘어 다시 만든다.
@@ -1353,6 +1496,7 @@ begin
               item ->> 'author', (item ->> 'author_id')::uuid, item ->> 'reviewer',
               (item ->> 'reviewed_at')::timestamptz, coalesce((item ->> 'created_at')::timestamptz, now()))
       returning id into new_id;
+      update public.revisions set source_at_save=nullif(item->'source_at_save','null'::jsonb) where id=new_id;
       ids := ids || jsonb_build_object(item ->> 'id', new_id);
       done := true;
     end loop;
@@ -2108,7 +2252,12 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
   return query
-  with recent as (
+  with posts as (
+    select author_id,body from public.comments where created_at>now()-interval '10 minutes'
+    union all select author_id,body from public.resource_comments where created_at>now()-interval '10 minutes'
+    union all select author_id,body from public.wiki_notes where not report and created_at>now()-interval '10 minutes'
+    union all select author_id,body from public.work_posts where created_at>now()-interval '10 minutes'
+  ), recent as (
     select author_id as uid, '수정' as kind, count(*) as n from public.revisions
       where created_at > now() - interval '10 minutes' and author_id is not null
       group by author_id having count(*) >= 120
@@ -2118,6 +2267,16 @@ begin
     union all
     select reporter_id, '신고', count(*) from public.reports
       where created_at > now() - interval '10 minutes' group by reporter_id having count(*) >= 4
+    union all
+    select author_id,'여러 게시판 합산',count(*) from posts group by author_id having count(*)>=16
+    union all
+    select author_id,'동일 내용 반복',max(n) from (
+      select author_id,count(*) n from posts where length(trim(body))>=8
+      group by author_id,lower(regexp_replace(normalize(body,NFKC),'[[:space:]]','','g')) having count(*)>=4
+    ) repeated group by author_id
+    union all
+    select author_id,'1분간 집중 수정',count(*) from public.revisions
+      where not is_ai and created_at>now()-interval '1 minute' group by author_id having count(*)>=30
   )
   select p.display_name, r.kind, r.n from recent r join public.profiles p on p.id = r.uid;
 end $$;
@@ -2272,7 +2431,7 @@ declare
   n integer;
 begin
   perform 1 from public.profiles where id=uid for update;
-  if not public.can('edit') then raise exception 'not_approved'; end if;
+  if not public.can('wiki_edit') then raise exception 'not_approved'; end if;
   if (select count(*) from public.wiki_versions where author_id=uid and created_at>now()-interval '10 minutes')>=20
     then raise exception 'rate_limited'; end if;
   if p_slug is null or p_slug !~ '^[a-z0-9][a-z0-9-]{0,79}$' then raise exception 'bad_slug'; end if;
@@ -2658,3 +2817,139 @@ create or replace view public.public_contributions with (security_invoker=false)
   group by a.id,e.kind,e.slug;
 revoke all on public.goal_progress,public.public_contributions from public,anon,authenticated;
 grant select on public.goal_progress,public.public_contributions to anon,authenticated,service_role;
+
+create table if not exists public.research_connections (
+  member uuid primary key references auth.users(id) on delete cascade,
+  version bigint not null default 1,
+  entries jsonb not null check (jsonb_typeof(entries)='array' and octet_length(entries::text)<=2000000)
+);
+alter table public.research_connections enable row level security;
+revoke all on public.research_connections from public,anon,authenticated;
+grant select on public.research_connections to authenticated;
+drop policy if exists private_connections on public.research_connections;
+create policy private_connections on public.research_connections for select to authenticated using(member=auth.uid());
+
+create or replace function public.sync_connections(p_member uuid,p_version bigint,p_entries jsonb)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare next_version bigint;
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_member then raise exception 'login_required'; end if;
+  if p_version=0 then
+    insert into public.research_connections(member,entries) values(p_member,p_entries)
+    on conflict do nothing returning version into next_version;
+  else
+    update public.research_connections set entries=p_entries,version=version+1
+    where member=p_member and version=p_version returning version into next_version;
+  end if;
+  if next_version is null then raise exception 'version_conflict'; end if;
+  return next_version;
+end $$;
+
+revoke execute on function public.sync_connections(uuid,bigint,jsonb) from public,anon;
+grant execute on function public.sync_connections(uuid,bigint,jsonb) to authenticated;
+
+-- The caller's resource policies still apply. No anonymous function grants.
+create or replace view public.resource_search with (security_invoker=true) as
+select r.id,r.work_slug,r.title,r.kind,r.author,r.publisher,r.year,r.isbn,r.grp,r.note,r.url,
+  lower(translate(regexp_replace(normalize(concat_ws(' ',r.title,r.author,r.publisher,r.year,r.isbn,
+    regexp_replace(r.isbn,'[-[:space:]]','','g'),r.grp,r.note,r.url),NFKD),
+    U&'[\0300-\036F\1AB0-\1AFF\1DC0-\1DFF\20D0-\20FF\FE20-\FE2F]','','g'),
+    'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ','αβγδεζηθικλμνξοπρστυφχψω')) as searchable
+from public.resources r where r.hidden_at is null;
+grant select on public.resource_search to anon,authenticated;
+
+alter table public.work_info add column if not exists edition jsonb not null default '{}';
+create or replace function public.save_edition(p_slug text,p_editor text,p_year text,p_base text)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if length(p_editor)>200 or length(p_base)>500 or p_year !~ '^([0-9]{1,4})?$' then raise exception 'bad_edition'; end if;
+  insert into public.work_info(slug,edition) values(p_slug,jsonb_build_object(
+    'editor',trim(p_editor),'year',p_year,'base',trim(p_base)))
+    on conflict(slug) do update set edition=excluded.edition;
+end $$;
+revoke execute on function public.save_edition(text,text,text,text) from public,anon;
+grant execute on function public.save_edition(text,text,text,text) to authenticated;
+
+-- Never reconstruct the original of a historical translation from today's text.
+alter table public.revisions add column if not exists source_at_save jsonb;
+create or replace function public.capture_source() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  select jsonb_build_object('slug',p.work_slug,'ref',p.ref,'text',p.text,'urn',w.urn,'edition',i.edition)
+    into new.source_at_save from public.passages p join public.works w on w.slug=p.work_slug
+    left join public.work_info i on i.slug=w.slug where p.id=new.passage_id;
+  return new;
+end $$;
+revoke execute on function public.capture_source() from public,anon,authenticated;
+drop trigger if exists capture_source on public.revisions;
+create trigger capture_source before insert on public.revisions for each row execute function public.capture_source();
+
+-- Only operational metadata; never copy free text, email, draft content or private notes.
+create table if not exists public.admin_events (
+  id bigint generated always as identity primary key,
+  actor uuid not null,
+  action text not null,
+  target text not null,
+  created_at timestamptz not null default clock_timestamp()
+);
+alter table public.admin_events enable row level security;
+revoke all on public.admin_events from public,anon,authenticated;
+grant select on public.admin_events to authenticated;
+drop policy if exists admin_only on public.admin_events;
+create policy admin_only on public.admin_events for select to authenticated using(public.is_admin());
+create or replace function public.record_admin_event() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  label text;
+  subject text;
+begin
+  if not public.is_admin() then return null; end if;
+  case tg_table_name
+    when 'profiles' then
+      subject:=new.id::text;
+      label:=concat_ws(' · ',
+        case when old.role<>new.role then old.role||' → '||new.role end,
+        case when old.is_blocked<>new.is_blocked then case when new.is_blocked then '차단' else '차단 해제' end end,
+        case when old.is_admin<>new.is_admin then '관리자 '||new.is_admin::text end,
+        case when old.is_it_admin<>new.is_it_admin then 'IT 관리자 '||new.is_it_admin::text end,
+        case when old.is_superadmin<>new.is_superadmin then '수퍼어드민 '||new.is_superadmin::text end);
+    when 'role_permissions' then
+      subject:=coalesce(new.role,old.role)||' / '||coalesce(new.perm,old.perm);
+      label:=case when tg_op='INSERT' then '권한 부여' else '권한 회수' end;
+    when 'settings' then
+      subject:='운영 설정';
+      label:='편집 중지 '||new.editing_paused::text||' · 승격 기준 '||new.promote_after;
+    when 'revisions' then
+      subject:='번역판 '||new.id;
+      label:=case when new.hidden_at is null then '숨김 취소' else '숨김' end;
+    when 'work_posts' then
+      subject:='작품 토론 '||new.id;
+      label:=case when new.hidden then '숨김' else '숨김 취소' end;
+    when 'work_info' then
+      subject:=new.slug;
+      label:='작품 정보 변경';
+    else return null;
+  end case;
+  if label<>'' then
+    insert into public.admin_events(actor,action,target) values(auth.uid(),label,subject);
+  end if;
+  return null;
+end $$;
+revoke execute on function public.record_admin_event() from public,anon,authenticated;
+drop trigger if exists audit_members on public.profiles;
+create trigger audit_members after update of role,is_blocked,is_admin,is_it_admin,is_superadmin on public.profiles
+  for each row execute function public.record_admin_event();
+drop trigger if exists audit_permissions on public.role_permissions;
+create trigger audit_permissions after insert or delete on public.role_permissions for each row execute function public.record_admin_event();
+drop trigger if exists audit_settings on public.settings;
+create trigger audit_settings after update of editing_paused,promote_after on public.settings for each row execute function public.record_admin_event();
+drop trigger if exists audit_visibility on public.revisions;
+create trigger audit_visibility after update of hidden_at on public.revisions for each row
+  when (old.hidden_at is distinct from new.hidden_at) execute function public.record_admin_event();
+drop trigger if exists audit_posts on public.work_posts;
+create trigger audit_posts after update of hidden on public.work_posts for each row
+  when (old.hidden is distinct from new.hidden) execute function public.record_admin_event();
+drop trigger if exists audit_works on public.work_info;
+create trigger audit_works after insert or update of edition,about,cover,title_ko,tags on public.work_info
+  for each row execute function public.record_admin_event();

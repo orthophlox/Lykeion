@@ -17,16 +17,23 @@ insert into auth.identities values
   ('00000000-0000-0000-0000-00000000000a', 'google', '{"full_name":"갑"}'),
   ('00000000-0000-0000-0000-00000000000b', 'google', '{"name":"을"}'),
   ('00000000-0000-0000-0000-00000000000c', 'email', '{}');
--- 승인제: 승인 전에는 저장할 수 없다.
+-- 첫 로그인은 기여자, 관리자가 지정한 읽기 전용은 로그인해도 유지된다.
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select ensure_profile();
+do $$ begin
+  assert my_status()->>'role' = 'editor' and my_status()->'perms' ? 'wiki_edit';
+  assert not (my_status()->'perms' ? 'review');
+end $$;
 reset role;
+update profiles set role='pending' where id=auth.uid();
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
 begin;
 set local role authenticated;
+select sync_connections(auth.uid(),0,'[]');
+select pg_temp.must_fail('select sync_connections(auth.uid(),0,''[]'')','version_conflict');
 select sync_notes(auth.uid(),0,'[{"note":"비공개"}]');
 select pg_temp.must_fail('select sync_notes(auth.uid(),0,''[]'')','version_conflict');
 select sync_notes(auth.uid(),1,'[]');
@@ -36,11 +43,22 @@ do $$ begin assert exists(select from work_following); end $$;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 do $$ begin
   assert not exists(select from research_notes);
+  assert not exists(select from research_connections);
   assert not exists(select from work_following);
 end $$;
 select pg_temp.must_fail('select sync_notes(''00000000-0000-0000-0000-00000000000a'',2,''[]'')','login_required');
 set local role anon;
 select pg_temp.must_fail('select * from research_notes','permission denied');
+rollback;
+
+begin;
+insert into resources(id,work_slug,kind,title,hidden_at) overriding system value values (98001,'w','further','Café 철학',null),(98002,'w','further','Café 철학 숨김',now());
+set local role anon;
+select pg_temp.must_fail('select * from research_connections','permission denied');
+do $$ begin
+  assert (select count(*) from resource_search where searchable like '%cafe%' and searchable like '%'||normalize('철학',NFKD)||'%' and work_slug='w')=1;
+  assert not exists(select from resource_search where work_slug='missing');
+end $$;
 rollback;
 
 -- 읽던 자리는 계정마다 하나이며 늦게 도착한 옛 기록을 무시한다.
@@ -49,6 +67,29 @@ insert into passages (id, work_slug, ref, seq, text) overriding system value val
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select save_reading_place(auth.uid(), 'w', '2', now());
+do $$ begin
+  assert log_reading(auth.uid(),current_date,'w','1')->>'reached'='1';
+  assert log_reading(auth.uid(),current_date,'w','2')->>'reached'='2';
+  assert log_reading(auth.uid(),current_date,'w','1')->>'ref'='2';
+  assert jsonb_array_length(reading_month(auth.uid(),current_date)->'days')=1;
+  perform reading_goal(auth.uid(),12);
+  assert reading_month(auth.uid(),current_date)->>'goal'='12';
+  perform remove_reading_day(auth.uid(),current_date);
+  assert reading_month(auth.uid(),current_date)->'days'='[]'::jsonb;
+  perform log_reading(auth.uid(),current_date,'w','1');
+end $$;
+select pg_temp.must_fail('select * from reading_days','permission denied');
+select pg_temp.must_fail('select log_reading(auth.uid(),current_date+5,''w'',''1'')','bad_reading_time');
+do $$ begin
+  assert sync_shelf(auth.uid(),'{"w":"want"}')->'w'->>'status' = 'want';
+  assert sync_shelf(auth.uid(),'{"w":"done"}')->'w'->>'status' = 'want';
+  assert sync_shelf(auth.uid(),'{}','w','reading',1)->'w'->>'version' = '2';
+  assert sync_shelf(auth.uid(),'{}','w','',2)->'w'->>'status' = '';
+  assert sync_shelf(auth.uid(),'{"w":"done"}')->'w'->>'status' = '';
+end $$;
+select pg_temp.must_fail('select sync_shelf(auth.uid(),''{}'',''w'',''done'',1)', 'shelf_conflict');
+select pg_temp.must_fail('select sync_shelf(''00000000-0000-0000-0000-00000000000b'')','login_required');
+select pg_temp.must_fail('select * from reading_shelf','permission denied');
 select save_reading_place(auth.uid(), 'w', '1', now() - interval '1 minute');
 do $$ begin
   assert (select p.ref from reading_places r join passages p on p.id = r.passage_id) = '2';
@@ -59,12 +100,17 @@ select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''없는 
 select pg_temp.must_fail('delete from reading_places', 'permission denied');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 do $$ begin assert not exists (select 1 from reading_places); end $$;
+do $$ begin assert sync_shelf(auth.uid()) = '{}'::jsonb; end $$;
+do $$ begin assert reading_month(auth.uid(),current_date)->'progress'='[]'::jsonb; end $$;
 set local role anon;
 select pg_temp.must_fail('select * from reading_places', 'permission denied');
+select pg_temp.must_fail('select sync_shelf(auth.uid())', 'permission denied');
+select pg_temp.must_fail('select reading_month(auth.uid(),current_date)','permission denied');
 select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''1'', now())', 'permission denied');
 reset role;
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
 do $$ begin assert not exists (select 1 from reading_places); end $$;
+do $$ begin assert not exists (select from reading_shelf); end $$;
 rollback;
 
 set role service_role;
@@ -111,6 +157,7 @@ select pg_temp.must_fail('select ensure_profile()', 'google_required');
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select ensure_profile();
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select ensure_profile();
 select pg_temp.must_fail('select save_translation(1,''x'','''','''',1)', 'not_approved');
 select pg_temp.must_fail('select set_role(''00000000-0000-0000-0000-00000000000a'', ''reviewer'')', 'admin_required');
 select pg_temp.must_fail('select * from list_members()', 'admin_required');
@@ -129,6 +176,7 @@ do $$ begin assert not exists(select from my_activity() where body='구독 번�
 rollback;
 set role authenticated;
 select pg_temp.must_fail('select editing_pause(true)', 'admin_required');
+select pg_temp.must_fail('select save_edition(''w'','''','''','''')','admin_required');
 select pg_temp.must_fail('select * from activity_warnings()', 'admin_required');
 select pg_temp.must_fail('select request_changes(1,''수정'')', 'reviewer_required');
 select save_translation(1, '갑의 수정', '', '어미 수정', 1);
@@ -155,8 +203,25 @@ reset role;
 
 update profiles set is_admin = true where display_name = '갑';
 set role authenticated;
+begin;
+select save_edition('w','편집자','1912','시험 판본');
+do $$ begin assert (select edition->>'year'='1912' from work_info where slug='w'); end $$;
+reset role;
+update passages set text='바뀐 원문' where id=1;
+do $$ begin assert (select source_at_save->>'text'='Gallia est' from revisions where id=2); end $$;
+rollback;
 select set_blocked('00000000-0000-0000-0000-00000000000b', true);
+do $$ begin assert exists(select from admin_events where action like '%차단%'); end $$;
+select pg_temp.must_fail('delete from admin_events','permission denied');
+begin;
+reset role;
+insert into work_posts(slug,author_id,body)
+  select 'w','00000000-0000-0000-0000-00000000000b','반복 게시물 테스트' from generate_series(1,4);
+set local role authenticated;
+do $$ begin assert exists(select from activity_warnings() where activity='동일 내용 반복'); end $$;
+rollback;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin assert not exists(select from admin_events); end $$;
 select pg_temp.must_fail('select save_translation(1,''x'','''','''',2)', 'blocked');
 reset role;
 
@@ -480,6 +545,17 @@ reset role;
 update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'wiki_edit', false);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin assert my_status()->'perms' ? 'edit'; end $$;
+select pg_temp.must_fail('select wiki_save(''rights'',0,''권한'','''',''본문'','''')','not_approved');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'wiki_edit', true);
+select set_permission('editor', 'edit', false);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select wiki_save('rights',0,'권한','','본문','');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'edit', true);
 select set_permission('editor', 'glossary', true);
 select set_permission('editor', 'comment', false);
 select pg_temp.must_fail('select set_permission(''pending'', ''edit'', true)', 'check');
@@ -511,7 +587,15 @@ select pg_temp.must_fail('select delete_account()', 'blocked');
 reset role;
 update profiles set is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
 set local role authenticated;
+select sync_notes(auth.uid(),0,'[]');
+select sync_connections(auth.uid(),0,'[]');
+select follow_work(auth.uid(),'w',true);
 select delete_account();
+do $$ begin
+  assert not exists(select from research_notes);
+  assert not exists(select from research_connections);
+  assert not exists(select from work_following);
+end $$;
 select pg_temp.must_fail('select ensure_profile()', 'google_required');
 reset role;
 do $$ begin
@@ -744,14 +828,14 @@ insert into passages (work_slug, ref, seq, text) values ('w', 'r1', 90, 'x');
 set role service_role;
 do $$ begin
   assert restore_history('w', 'r1',
-    '[{"id":902,"parent_id":901,"body":"둘째","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111","reviewer":"옛검토","reviewed_at":"2025-01-02T00:00:00Z","created_at":"2025-01-01T00:00:00Z"},
+    '[{"id":902,"parent_id":901,"source_at_save":{"text":"원래 원문"},"body":"둘째","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111","reviewer":"옛검토","reviewed_at":"2025-01-02T00:00:00Z","created_at":"2025-01-01T00:00:00Z"},
       {"id":901,"body":"초벌","is_ai":true,"ai_model":"m"}]', 902,
     '[{"kind":"grammar","body":"옛 주석","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111"}]');
 end $$;
 reset role;
 do $$ begin
   assert (select r.body = '둘째' and r.author_name = '옛사람' and r.reviewer_name = '옛검토' and r.reviewed_at is not null
-            and q.body = '초벌' and q.is_ai and r.created_at = '2025-01-01T00:00:00Z'
+            and r.source_at_save->>'text'='원래 원문' and q.source_at_save is null and q.body = '초벌' and q.is_ai and r.created_at = '2025-01-01T00:00:00Z'
           from passages p join revisions r on r.id = p.current_revision_id join revisions q on q.id = r.parent_id
           where p.ref = 'r1'), 'history, parent links and review mark survive';
 end $$;

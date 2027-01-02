@@ -5,13 +5,15 @@ import { paragraphLink, readingReference } from "./reading-position.js";
 
 // [저장하는 값, 화면에 보이는 이름]. 첫 항목이 아니라 DEFAULT가 기본값이다.
 const CHOICES = {
+  measure: { title: "본문 너비", default: "normal", options: [["narrow", "좁은 본문"], ["normal", "기본"], ["wide", "넓은 본문"]] },
   font: { title: "글꼴", default: "serif", options: [["serif", "세리프 (EB Garamond · KoPub 바탕)"], ["sans", "산세리프 (KoPub 돋움)"]] },
   size: { title: "글자 크기", default: "normal", options: [["small", "작게"], ["normal", "보통"], ["large", "크게"], ["xlarge", "아주 크게"]] },
   leading: { title: "줄 간격", default: "normal", options: [["tight", "좁게"], ["normal", "보통"], ["loose", "넓게"], ["wide", "아주 넓게"]] },
 };
 
 const read = (name) => {
-  const saved = localStorage.getItem(`lyceum.${name}`);
+  let saved;
+  try { saved = localStorage.getItem(`lyceum.${name}`); } catch { return CHOICES[name].default; }
   return CHOICES[name].options.some(([value]) => value === saved) ? saved : CHOICES[name].default;
 };
 const apply = (name, value) => { document.documentElement.dataset[name] = value; };
@@ -49,7 +51,7 @@ export function setupPrefs(button, ...extra) {
     return h("fieldset", {}, h("legend", {}, choice.title), choice.options.map(([value, label]) => h("label", {},
       h("input", {
         type: "radio", name, value, checked: value === current,
-        onchange: () => { localStorage.setItem(`lyceum.${name}`, value); apply(name, value); },
+        onchange: () => { apply(name, value); try { localStorage.setItem(`lyceum.${name}`, value); } catch { /* 이번 화면에만 적용 */ } },
       }), label)));
   });
   const view = h("fieldset", {});

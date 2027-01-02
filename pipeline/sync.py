@@ -153,7 +153,7 @@ def export():
         passages = select_all("passages", select="id,ref,current_revision_id", work_slug=f"eq.{work['slug']}", order="seq")
         history = select_all(
             "revisions",
-            select="id,passage_id,parent_id,body,notes,comment,author_id,author_old,author_name,reviewer_name,is_ai,ai_model,restored_from,created_at,reviewed_at,"
+            select="id,passage_id,parent_id,source_at_save,body,notes,comment,author_id,author_old,author_name,reviewer_name,is_ai,ai_model,restored_from,created_at,reviewed_at,"
                    "profiles!revisions_author_id_fkey(display_name),"
                    "reviewer:profiles!revisions_reviewed_by_fkey(display_name),passages!revisions_passage_id_fkey!inner(work_slug)",
             **{"passages.work_slug": f"eq.{work['slug']}"}, order="id")
@@ -194,7 +194,7 @@ def export():
             for talk in book["talk"]:
                 keep_author(talk)
         sections = select_all("sections", select="ref,title", work_slug=f"eq.{work['slug']}", order="id")
-        info = select_all("work_info", select="about,cover", slug=f"eq.{work['slug']}", order="slug")
+        info = select_all("work_info", select="about,cover,edition", slug=f"eq.{work['slug']}", order="slug")
         write_json(ROOT / "translations" / f"{work['slug']}.json",
                    {**work, "passages": rows, "resources": books, "sections": sections,
                     **({"info": info[0]} if info else {}),

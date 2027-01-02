@@ -1,3 +1,4 @@
+import { bookshelf, noteList, wordReview } from "./bookshelf.js";
 // 로그인하면 읽던 자리와 책갈피를 계정에 보관한다. 로그인 전에는 이 브라우저에만 남긴다.
 import { db, listMarks, listWorks, setMark } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
@@ -153,8 +154,20 @@ export function starButton(slug, p, marks) {
 const normalized = (value) => String(value ?? "").normalize("NFKC").toLocaleLowerCase();
 
 export async function marksView() {
-  if (!canMark()) return [h("h1", {}, "책갈피"), h("p", {}, "로그인하면 책갈피를 쓸 수 있습니다.")];
-  const { marks, catalogUnavailable, workName } = await loadMarkList(listMarks, listWorks);
+  const user = currentReader();
+  const enabled = canMark();
+  let failed = false;
+  const { marks, works, catalogUnavailable, workName } = await loadMarkList(async () => {
+    if (!enabled) return [];
+    try { return await listMarks(); }
+    catch { failed = true; return []; }
+  }, listWorks);
+  if (user !== currentReader()) return [];
+  const top = [h("h1", {}, "내 서재"),
+    catalogUnavailable ? h("p", {}, "작품 제목을 불러오지 못해 독서 목록을 표시할 수 없습니다.") : bookshelf(works, recentPlaces(user)),
+    wordReview(), noteList(), h("h2", {}, "책갈피")];
+  if (!enabled) return [...top, h("p", {}, "로그인하면 책갈피를 쓸 수 있습니다.")];
+  if (failed) return [...top, h("p", { role: "alert" }, "책갈피를 불러오지 못했습니다. 새로고침해 주세요.")];
   const work = h("select", { "aria-label": "책갈피 작품" });
   const search = h("input", { type: "search", "aria-label": "책갈피 검색", placeholder: "제목·판본 번호·메모 검색" });
   const reset = h("button", { type: "button" }, "필터 초기화");
@@ -236,9 +249,8 @@ export async function marksView() {
     search.focus();
   });
   return [
-    h("h1", {}, "책갈피"),
+    ...top,
     h("p", { class: "lead" }, db ? "책갈피와 메모는 본인만 볼 수 있습니다." : "읽기 전용 미리보기입니다. 책갈피는 이 브라우저에만 저장됩니다."),
-    catalogUnavailable && h("p", { class: "notes" }, "작품 제목을 불러오지 못해 작품 식별자로 표시합니다. 제목을 보려면 페이지를 새로고침해 주세요."),
     h("div", { class: "jump search" }, work, search, reset),
     status, empty, list,
   ];

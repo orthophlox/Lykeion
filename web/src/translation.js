@@ -26,7 +26,20 @@ export function translationView(passage, refresh, speaker = "", cite = () => nul
     if (!state.user || !canReview()) return null;
     if (rev.reviewed_at) return h("button", { onclick: () => review(false) }, "검토 취소");
     if (!state.admin && rev.author?.id === state.user.id) return null;
-    return [h("button", { onclick: () => review(true) }, "검토 완료"),
+    const checks = ["누락·첨가", "의미·오역", "고유명사·용어", "문법·구문"];
+    const progress = h("button", { type:"button", "aria-expanded":"false" }, "검토 체크리스트 · 0/4");
+    const inputs = checks.map(() => h("input",{type:"checkbox", onchange:() => {
+      progress.textContent = "검토 체크리스트 · " + inputs.filter(x => x.checked).length + "/4";
+    }}));
+    const panel = h("fieldset", { class:"notes" }, h("legend", {}, "이 판 검토 메모 · 화면을 닫으면 초기화됩니다"),
+      checks.map((text,i) => h("label",{},inputs[i]," " + text + " ")));
+    progress.onclick = () => {
+      if (panel.isConnected) panel.remove();
+      else box.append(panel);
+      progress.setAttribute("aria-expanded", String(panel.isConnected));
+    };
+    return [progress,
+      h("button", { onclick: () => review(true) }, "검토 완료"),
       !rev.changes_requested_at && rev.author?.id !== state.user.id && h("button", { onclick: async () => {
         const reason = prompt("수정 요청 사유를 입력하세요. 공개 토론에 남습니다.")?.trim();
         if (!reason) return;
@@ -43,7 +56,10 @@ export function translationView(passage, refresh, speaker = "", cite = () => nul
       rev ? h("p", { class: "body" }, rev.body) : h("p", { class: "empty" }, "—"),
       rev?.notes ? h("p", { class: "notes" }, rev.notes) : "",
       h("div", { class: "meta" },
-        rev && h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]),
+        rev ? h("span", { class: statusOf(rev)[1] },
+          (rev.is_ai ? "AI 초벌" : "사람 수정") + " · " +
+          (rev.changes_requested_at ? "수정 요청" : rev.reviewed_at ? "검토 완료" : "미검토"))
+          : h("span", {class:"badge"}, "미번역"),
         rev && !rev.is_ai && h("span", {}, who(rev)),
         rev?.created_at && h("time", {}, when(rev.created_at)),
         rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`),

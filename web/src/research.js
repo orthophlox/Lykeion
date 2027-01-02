@@ -151,7 +151,7 @@ export function research(work, rows, list) {
           () => line(row.ref, warnings.join(" · "), h("p", {}, row.text), h("p", {}, row.rev?.body)));
       }))),
     h("p", { class: "notes" }, "번역 점검은 누락·중복·숫자·표기 후보를 찾습니다. 문맥을 직접 확인하세요. 형태 검색은 가능한 분석을 모두 포함합니다."),
-    inspect, search, h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
+    inspect, state.user ? search : h("p", {}, "형태 검색은 로그인 후 이용할 수 있습니다."), h("label", {}, "이전 판과 대조 · 같은 작품의 JSON 선택 (20MB 이하, 파일은 이 기기에서만 처리)", compare),
     output, downloads(slug), connections(work, list), notebook(work, list, rows), citationTool(work, list));
 }
 
@@ -227,6 +227,17 @@ function notebook(work, list, rows) {
       toast("이 기기에 저장했습니다.");
     }
   } }, ref, color, group, word, note, h("button", { type: "submit" }, "강조·메모 저장"));
+  list.addEventListener("notebook-entry", event => {
+    const detail = event.detail;
+    if (owner !== (state.user?.id ?? "guest")) return;
+    if ((word.value || note.value) && !confirm("입력 중인 단어와 메모를 바꿀까요?")) return;
+    ref.value = detail.ref;
+    word.value = (detail.word || "").slice(0, 100);
+    note.value = (detail.text || "").slice(0, 2000);
+    for (let el = save.parentElement; el; el = el.parentElement) if (el.tagName === "DETAILS") el.open = true;
+    save.scrollIntoView({ block: "center" });
+    note.focus({ preventScroll: true });
+  });
   const anki = button("Anki 단어장 내보내기", () => {
     const cell = s => s.replace(/[\r\n\t]+/g, " ").replace(/^\s*[=+@-]/, s => "'" + s);
     const lines = read().filter(e => e.word).map(e => [cell(e.word), cell(e.note)].join("\t"));
@@ -239,6 +250,6 @@ function notebook(work, list, rows) {
     h("p", {}, "기본적으로 이 브라우저에 저장됩니다. 공용 기기에서는 민감한 정보를 적지 마세요. 탈퇴 후에도 남습니다."),
     save, syncPanel(owner, read, change), filter, anki, button("복습할 단어", () => paint(read().filter(e => e.word && e.due <= Date.now()))),
     button("전체 기록", () => { filter.value = ""; paint(read()); }), button("기기 기록 지우기", () => {
-      if (confirm("현재 계정의 이 브라우저 연구 노트와 단어장을 모두 지울까요?")) change(() => []);
+      if (confirm("기기 노트와 단어장을 모두 지울까요? 이후 올리기를 하면 계정에서도 삭제됩니다.")) change(() => []);
     }), panel);
 }

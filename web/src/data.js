@@ -76,10 +76,10 @@ export async function loadWork(slug, page) {
   }
   const [work, passages] = await Promise.all([
     db.from("works").select("*").eq("slug", slug).single().then(r => named(check(r).data)),
-    optionalColumn("changes_requested_at", extra => db.from("passages")
-    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${extra}${REV}),talk:comments!comments_passage_id_fkey(count)`,
+    optionalColumn("source_at_save", source => optionalColumn("changes_requested_at", extra => db.from("passages")
+    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${source}${extra}${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
-      .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1)).then(check),
+      .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1))).then(check),
   ]);
   return { work, passages: passages.data, total: passages.count };
 }
@@ -205,8 +205,11 @@ export async function listGlossary() {
 }
 
 // 압축해 둔 낱말 분석 파일. 서버가 이미 풀어 보냈을 수도 있어 첫 바이트로 가린다. 없으면 null.
-async function packed(path) {
-  const response = await fetch(`${path}.gz`);
+async function packed(path, token) {
+  const response = await fetch(`${path}.gz`, {
+    headers: { Authorization: "Bearer " + token }, redirect: "error", cache: "no-store",
+  });
+  if (response.status === 401 || response.status === 403) throw Error("로그인 상태를 확인해 주세요.");
   if (response.status === 404 || response.headers.get("content-type")?.includes("html")) return null;
   if (!response.ok) throw new Error(`불러오지 못했습니다: ${path}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -220,7 +223,11 @@ function cached(path, read = () => json(path, null)) {
   if (!cache.has(path)) cache.set(path, read().catch((error) => { cache.delete(path); throw error; }));
   return cache.get(path);
 }
-const analysis = (path) => cached(path, () => packed(path));
+const analysis = async path => {
+  const session = db && (await db.auth.getSession()).data.session;
+  if (!session?.access_token) throw Error("로그인 후 이용할 수 있습니다.");
+  return cached(session.user.id + ":" + path, () => packed(path, session.access_token));
+};
 export const wordForms = (slug) => analysis(`data/lex/forms/${encodeURIComponent(slug)}.json`);
 export const wordContext = (slug) => analysis(`data/lex/context/${encodeURIComponent(slug)}.json`);
 export const dictionaryShard = (lang, number) => analysis(`data/lex/${lang}/${Number(number)}.json`);
@@ -252,11 +259,16 @@ export async function history(passageId) {
 
 export async function loadPublicRevision(slug, ref, revisionId) {
   // RLS가 공개된 원문 줄을 정한다. 숨긴 판은 로그인 여부에 상관없이 인용 화면에서 제외한다.
-  const revision = check(await db.from("revisions")
-    .select(`${REV},passage:passages!revisions_passage_id_fkey!inner(work_slug,ref,text,current_revision_id)`)
-    .eq("id", revisionId).eq("passage.work_slug", slug).eq("passage.ref", ref)
-    .is("hidden_at", null).maybeSingle()).data;
+  const revision = check(await optionalColumn("source_at_save", extra => db.from("revisions")
+    .select(`${extra}${REV},passage:passages!revisions_passage_id_fkey(work_slug,ref,text,current_revision_id)`)
+    .eq("id", revisionId).is("hidden_at", null).maybeSingle())).data;
   if (!revision) return null;
+  const source = revision.source_at_save;
+  if (revision.passage) {
+    if (revision.passage.work_slug !== slug || revision.passage.ref !== ref) return null;
+  } else if (source?.slug === slug && source.ref === ref) {
+    revision.passage = { ref, current_revision_id: null };
+  } else return null;
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   return { work: await named(work), revision };
 }
@@ -288,8 +300,10 @@ export const saveWorkAbout = (slug, about) => rpc("save_work_about", { p_work: s
 export const saveWorkCover = (slug, cover) => rpc("save_work_cover", { p_work: slug, p_cover: cover });
 
 // 작품 개요와 표지, 기여자. DB가 없으면 비어 있다.
+export const saveEdition = (slug,editor,year,base) => rpc("save_edition",
+  {p_slug:slug,p_editor:editor,p_year:year,p_base:base});
 export async function workInfo(slug) {
-  return db ? check(await db.from("work_info").select("about,cover").eq("slug", slug)).data[0] ?? null : null;
+  return db ? check(await db.from("work_info").select("*").eq("slug", slug)).data[0] ?? null : null;
 }
 export async function covers() {
   if (!db) return new Map();

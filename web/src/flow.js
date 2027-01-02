@@ -1,3 +1,4 @@
+import { readerBar } from "./reader-bar.js";
 // 문단 단위 보기: 번역문을 절(17a …)이나 장 단위의 문단으로 이어 보여 준다. 고치는 화면이 아니다.
 import { allRows, movedRef } from "./data.js";
 import { h, rowLink } from "./dom.js";
@@ -37,6 +38,7 @@ export async function flowView(slug, at = "") {
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · 번역 ${done}/${rows.length}줄 · AI 초벌과 검토 전 번역이 섞여 있을 수 있습니다.`),
     at && !target && h("p", { class: "error", role: "status" }, `${at} 줄을 찾지 못했습니다.`),
+    readerBar(article, slug, true),
     article,
   ];
 }

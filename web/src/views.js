@@ -1,3 +1,4 @@
+import { readerBar } from "./reader-bar.js";
 import { resultNavigation } from "./search.js";
 import { crossReferences, referenceIndex } from "./wiki-format.js";
 import { dictionary } from "./wiki-data.js";
@@ -99,7 +100,8 @@ export async function workView(slug, page, at) {
     research(work, rows, list),
     tocBox(slug, rows, sections),
     pager(),
-    h("p", { class: "notes no-print" }, "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다."),
+    h("p", { class: "notes no-print" }, state.user ? "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다." : "로그인하면 원어 사전과 문법 분석을 이용할 수 있습니다. 철학 사전은 누구나 열 수 있습니다."),
+    readerBar(list, slug, false),
     list,
     pager(),
   ];

@@ -3,7 +3,7 @@ const MESSAGES = {
   wiki_locked: "보호된 문서입니다.",
   bad_slug: "주소는 영문 소문자나 숫자로 시작하고 붙임표를 포함할 수 있습니다.",
   login_required: "로그인이 필요합니다.",
-  not_approved: "이 작업을 할 권한이 없습니다. 승인 전이라면 관리자의 승인이 필요합니다.",
+  not_approved: "이 작업을 할 권한이 없습니다. 역할별 권한을 관리자에게 확인하세요.",
   reviewer_required: "이 작업을 할 권한이 없습니다.",
   not_yours: "지울 수 없는 글입니다.",
   duplicate: "이미 목록에 있는 항목입니다(숨긴 항목일 수 있습니다).",

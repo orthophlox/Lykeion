@@ -2,7 +2,8 @@
 // 검색 화면(search.js)에서 쓴다.
 import { headwords, listGlossary } from "./data.js";
 import { h } from "./dom.js";
-import { dictionaries, usages } from "./lexicon.js";
+import { state } from "./state.js";
+import { dictionaries, usages, languageNotice } from "./lexicon.js";
 import { fold } from "./search.js";
 
 const key = (text) => fold(text).replace(/\s/g, "");
@@ -22,6 +23,7 @@ export async function lookup(query) {
     if (!terms.length) out.push(h("p", {}, "표기집에 없는 말입니다. 그리스어나 라틴어 낱말로 찾아보세요."));
     return out;
   }
+  if (!state.user) return [...out, languageNotice()];
   const shard = wanted && await headwords(lang, wanted.codePointAt(0).toString(16));
   const found = Object.entries(shard?.[wanted] ?? {});
   if (!found.length) {
