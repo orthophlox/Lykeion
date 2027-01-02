@@ -40,8 +40,8 @@ export async function authorView(key) {
   }
   const link = id => h("a", { href: "#/author/" + encodeURIComponent(id) }, catalog.get(id)[0].author_ko);
   const works = catalog.get(key);
-  if (!works) return [h("h1", {}, "저자별 작품"), h("ul", {}, [...catalog].map(([id, books]) =>
-    h("li", {}, link(id), " · " + books.length + "편")))];
+  if (!works) return [h("h1", {}, "저자별 작품"), h("ul", {class:"author-index"}, [...catalog].map(([id, books]) =>
+    h("li", {}, link(id), h("small",{},books.length + "편"))))];
   const [bio, terms, related] = authors[key] ?? [];
   const peers = related?.split(" ").filter(id => catalog.has(id)) ?? [];
   return [h("a", { href: "#/author" }, "전체 저자"), h("h1", {}, works[0].author_ko),
@@ -51,5 +51,5 @@ export async function authorView(key) {
       h("a", { href: "#/terms/" + encodeURIComponent(t) }, t))),
     peers.length > 0 && h("div", { class: "links" }, h("strong", {}, "관련 저자"), peers.map(link)),
     h("h2", {}, "수록 작품 · " + works.length + "편"),
-    h("ul", {}, works.map(w => h("li", {}, h("a", { href: "#/work/" + encodeURIComponent(w.slug) }, w.title_ko), " · ", w.title)))];
+    h("ul", {class:"author-books"}, works.map(w => h("li", {class:"book-entry"}, h("a", { href: "#/work/" + encodeURIComponent(w.slug) }, w.title_ko), h("i",{lang:w.lang},w.title))))];
 }

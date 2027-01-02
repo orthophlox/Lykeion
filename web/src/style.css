@@ -661,7 +661,7 @@ html[data-measure="wide"] .flow { max-width:56rem; }
 
 @media screen {
   :root {
-    --ui:"KoPubWorld Dotum",sans-serif;
+    --ui:"KoPubWorld Batang",serif;
     --tint:color-mix(in srgb,var(--accent) 7%,var(--card));
     --lift:0 2px 6px #17130c07;
     --radius:.3rem;
@@ -874,3 +874,93 @@ html[data-measure="wide"] .flow { max-width:56rem; }
   .figures { border-bottom:0; padding:0; }
   .legend,.langs { grid-column:1/-1; border-top:1px solid var(--line); margin:0; padding-top:.65rem; }
 }
+
+@media screen {
+  :root[data-font="sans"] { --ui:"KoPubWorld Dotum",sans-serif; }
+  #app { overflow-wrap:anywhere; }
+  #app :is(input,select,textarea) { max-width:100%; }
+  #app > h1,.wiki > h1,.overview h1 { line-height:1.45; font-size:clamp(1.5rem,3vw,2rem); margin:.6rem 0 1rem; text-wrap:balance; }
+  #app > h2,#app > section > h2 { margin:1.65rem 0 .8rem; line-height:1.55; }
+  .shelf li { gap:1.25rem; padding:1.1rem .25rem; }
+  .book-entry,.work-byline { display:grid; justify-items:start; gap:.5rem; line-height:1.55; }
+  .book-entry > a { font-size:1.06rem; }
+  .book-entry i,.work-byline i { color:var(--fg); font:italic 1.1rem/1.45 var(--serif); }
+  .book-entry small { color:var(--muted); font-size:.86rem; }
+  .book-entry .tags { margin:0; }
+  .overview { gap:2rem; padding:1.75rem; }
+  .overview .cover { box-shadow:2px 4px 10px #201a1014; }
+  .overview .cover.none { background:var(--tint); outline:3px double var(--line); outline-offset:-.55rem; }
+  .overview h1 { margin-top:0; margin-bottom:.45rem; }
+  .work-byline { margin:.25rem 0 1.2rem; gap:.75rem; }
+  .work-byline a { text-decoration:underline; text-underline-offset:.2em; }
+  .reading-facts { border-block:1px solid var(--line); padding:.9rem 0; font-size:.91rem; }
+  .reading-facts details { border:0; margin:0; padding:0; }
+  .reading-facts summary { color:var(--muted); font-size:.82rem; }
+  .reading-facts output { font-weight:bold; }
+  .overview .about,.wiki-body p,.concept-comment p { line-height:1.95; max-width:43rem; }
+  .overview .toolbar { margin-bottom:0; }
+  .account { grid-template-columns:minmax(4.5rem,max-content) minmax(0,1fr); gap:.65rem 1.5rem; padding-block:.8rem; border-block:1px solid var(--line); }
+  .author-books,.author-index { list-style:none; padding:0; }
+  .author-index { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)); gap:.7rem; }
+  .author-index li { display:flex; align-items:center; gap:.5rem; background:var(--card); border:1px solid var(--line); border-radius:.35rem; padding:0 1rem; }
+  .author-index a { padding:.85rem 0; flex:1; }
+  .author-index small { white-space:nowrap; color:var(--muted); }
+  .author-books li { border-top:1px solid var(--line); padding:.9rem 0; }
+  .author-books a,#app[data-view="author"] > a,#app[data-view="me"] > a,.wiki > a { padding:.35rem .75rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); display:inline-block; }
+  .rows .line { padding:.95rem .4rem; }
+  .rows .line + .line { border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent); }
+  .rows .line > * { min-width:0; }
+  .rows .line.target,.flow section.target { background:var(--tint); padding-inline:.85rem; }
+  .flow > section { padding-block:.65rem; }
+  .flow > section h2 { margin:.3rem 0 .65rem; }
+  .flow > section .original { margin-bottom:.8rem; }
+  .wiki { max-width:48rem; }
+  .wiki > input[type=search],.wiki-form :is(input,textarea) { padding:.75rem; border-radius:.45rem; }
+  .wiki .dash-section { padding:1.15rem 0; }
+  .wiki .dash-section .badge { color:var(--muted); display:inline-block; }
+  .wiki .dash-section p:first-of-type { font-style:italic; color:var(--muted); }
+  .wiki-body h3 { margin-top:1.6rem; padding-top:.85rem; border-top:1px solid var(--line); }
+  .wiki-body li { margin:.55rem 0; }
+  .wiki-form { margin-top:1rem; padding:1rem; border:1px solid var(--line); background:var(--card); }
+  .jump.search { gap:.5rem; margin:1rem 0; }
+  .jump.search > :is(input,button,select) { min-height:2.75rem; border-radius:.35rem; padding-inline:.7rem; }
+  #app:is([data-view="search"],[data-view="dict"]) .recent li { padding:1.15rem 0; }
+  #app .recent li > a:first-child { display:inline-block; background:var(--tint); padding:.3rem .6rem; border-radius:.3rem; margin-bottom:.5rem; }
+  #app mark { color:var(--fg); background:color-mix(in srgb,#d4a539 33%,var(--bg)); border-radius:.12rem; }
+  #app:is([data-view="marks"],[data-view="me"],[data-view="admin"],[data-view="it-admin"]) > :is(section,details,.account) {
+    border:1px solid var(--line); border-radius:.5rem; background:var(--card); margin:1rem 0; padding:.8rem 1.1rem;
+  }
+  #app:is([data-view="marks"],[data-view="me"],[data-view="admin"],[data-view="it-admin"]) > section > h2 { margin:.3rem 0 1rem; }
+  .shelf-book > a,.shelf-note > a { font-weight:bold; }
+  .my-shelf > details { margin-top:1rem; }
+  #app[data-view="admin"] :is(th,td) { padding:.7rem; }
+  #app[data-view="admin"] .recent li { padding:1rem 0; }
+  .section-jump { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
+  .section-jump button { min-height:2.5rem; }
+  #app .danger { border-color:color-mix(in srgb,var(--danger) 60%,var(--line)); }
+}
+@media screen and (max-width:48rem) {
+  .shelf li { gap:.85rem; align-items:flex-start; }
+  .shelf .prog { flex-basis:100%; }
+  .overview { padding:1.1rem; gap:1rem; }
+  .overview-cover { margin:auto; width:7rem; }
+  .overview h1,.overview .work-byline { text-align:center; justify-items:center; }
+  .overview .toolbar > a { flex:1 1 7rem; }
+  .overview .shelf-control { gap:.55rem; }
+  .jump.search > input[type=search] { flex-basis:100%; max-width:100%; }
+  .jump.search > select { max-width:100%; min-width:0; flex:1 1 7rem; }
+  .rows .line { padding:.9rem .25rem; gap:.55rem; }
+  .rows .line.target { padding-inline:.65rem; }
+  .reader-bar { max-height:42dvh; overflow-y:auto; }
+  .wiki-form { padding:.7rem; }
+  .book-entry i { font-size:1rem; }
+  .side { flex-wrap:wrap; }
+}
+
+.guide-note { border-inline-start:3px solid var(--accent); padding:.2rem 1rem; background:var(--tint); margin-block:1.5rem; }
+.guide-note h3 { font-size:1rem; }
+.guide-editor fieldset { min-width:0; margin:.8rem 0; border:1px solid var(--line); }
+.guide-editor :is(textarea,select) { display:block; box-sizing:border-box; width:100%; margin:.5rem 0; }
+.guide-editor textarea { min-height:7rem; }
+:is(.discover,.reading-paths) select { max-width:100%; }
+:is(.discover,.reading-paths) li p { margin:.4rem 0 1.25rem; }

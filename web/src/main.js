@@ -111,6 +111,7 @@ async function render() {
     }
     setTitle();
     const section = location.hash.split("/")[1] || "";
+    app.dataset.view = section || "home";
     const group = { dict:"search", terms:"glossary", me:"marks", mine:"marks", inbox:"marks",
       work:"", w:"", read:"", reading:"", dashboard:"", tag:"", author:"", parallel:"", catalog:"" };
     const current = "#/" + (Object.hasOwn(group, section) ? group[section] : section);
