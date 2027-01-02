@@ -1,3 +1,4 @@
+import { estimate, estimates } from "./reading-estimate.js";
 import { discover } from "./discover.js";
 // 첫 화면: 이어서 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
 import { tagCounts } from "./catalog.js";
@@ -39,7 +40,7 @@ export async function homeView(tag) {
   if (tag !== undefined) view.tag = tag;
   // 진행률을 못 읽어도(예: schema.sql을 다시 실행하기 전) 목록은 보여 준다.
   const soft = (promise, fallback) => promise.catch((error) => { console.warn(error.message); return fallback; });
-  const [works, done, art, place] = await Promise.all([listWorks(), soft(progress(), []), soft(covers(), new Map()), readPlace()]);
+  const [works, done, art, place, stats] = await Promise.all([listWorks(), soft(progress(), []), soft(covers(), new Map()), readPlace(), estimates()]);
   const of = new Map(done.map((p) => [p.slug, p]));
   const share = (w) => percent(of.get(w.slug)?.translated, of.get(w.slug)?.total);
 
@@ -55,10 +56,13 @@ export async function homeView(tag) {
   ].filter(Boolean);
 
   const item = (w, withAuthor) => {
+    const readingInfo = estimate(stats[w.slug]);
     const href = `#/work/${encodeURIComponent(w.slug)}`;
     return h("li", {},
       h("a", { href, tabindex: -1, "aria-hidden": "true" }, coverImage(w, art.get(w.slug))),
       h("div", { class: "shelf-title" }, h("div", {}, h("a", { href }, w.title_ko), " ", h("i", { lang: w.lang }, w.title),
+        readingInfo && h("small", { title: "원문 분당 50단어 기준 · 작품 개요에서 속도 변경" },
+          "문장 난이도 " + readingInfo.level + " · 약 " + readingInfo.duration),
         withAuthor && h("small", {}, ` · ${w.author_ko}`),
         w.tags.map((t) => h("button", { type: "button", class: "tag", onclick: () => pick(t) }, t))), coverControls(w, art.get(w.slug))),
       bar(of.get(w.slug)));

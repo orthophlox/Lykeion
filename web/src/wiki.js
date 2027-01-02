@@ -5,7 +5,7 @@ import { diffWords } from "./diff.js";
 import { explain } from "./messages.js";
 import { fold } from "./original-index.js";
 import { address, terms, renderBody, currentSlug, sections, replaceSection, contributors, threads } from "./wiki-format.js";
-import { dictionary, wikiRows, wikiCall, wikiVersion } from "./wiki-data.js";
+import { dictionary, wikiRows, wikiCall, wikiVersion, recentVersions } from "./wiki-data.js";
 
 const button = (text, onclick) => h("button", { type: "button", onclick }, text);
 const status = page => page.protected ? "보호됨" : page.latest === page.approved ? "검토 완료"
@@ -254,6 +254,51 @@ function historyPanels(latest, edit) {
   return [history, stats];
 }
 
+function recentChanges(pages) {
+  const catalog = new Map(pages.map(p => [p.slug, p]));
+  const list = h("ol");
+  const notice = h("p", { role: "status" });
+  const more = button("이전 변경 20건", () => load(false));
+  const reload = button("변경 내역 새로고침", () => load(true));
+  more.hidden = true;
+  const panel = h("details", {}, h("summary", {}, "최근 변경 내역"), reload, notice, list, more);
+  let offset = 0, through;
+  const text = v => [v.name, v.terms, v.body].join("\n");
+  function item(v) {
+    const prev = v.version - 1;
+    const page = catalog.get(v.slug);
+    return h("li", {}, h("a", { href: address(page ?? v) }, v.name), " · " + v.version + "판 · ",
+      h("span", { class: "badge" }, v.reviewed_at ? "검토 완료" : "검토 대기"),
+      h("div", {}, v.writer?.display_name || v.restored_name || "초기 수록", " · ", when(v.created_at)),
+      v.summary && h("p", {}, v.summary),
+      deferredPanel(prev ? "직전 판과 비교" : "첫 판 보기", () => Promise.all([
+        wikiVersion(v.slug, v.version), prev ? wikiVersion(v.slug, prev) : null,
+      ]), ([current, before]) => h("pre", {}, before ? diffWords(text(before), text(current)).map(d =>
+        h(d.type === "del" ? "del" : d.type === "add" ? "ins" : "span", {}, d.text)) : text(current))));
+  }
+  async function load(reset) {
+    if (reload.disabled) return;
+    reload.disabled = more.disabled = true;
+    notice.textContent = "변경 내역을 불러오는 중…";
+    try {
+      const rows = await recentVersions(reset ? 0 : offset, reset ? null : through);
+      if (reset) {
+        list.replaceChildren();
+        offset = 0;
+        through = rows[0]?.created_at;
+      }
+      const entries = rows.slice(0, 20);
+      list.append(...entries.map(item));
+      offset += entries.length;
+      more.hidden = rows.length <= 20;
+      notice.textContent = offset ? "최신순 · " + offset + "건 표시" : "변경 내역이 없습니다.";
+    } catch { notice.textContent = "변경 내역을 읽지 못했습니다. 다시 시도하세요."; }
+    finally { reload.disabled = more.disabled = false; }
+  }
+  panel.ontoggle = () => { if (panel.open && !offset) load(true); };
+  return panel;
+}
+
 export async function conceptView(id) {
   const { pages, online, unavailable } = await dictionary();
   const page = pages.find(p => p.slug === id || p.aliases?.includes(id));
@@ -288,6 +333,7 @@ export async function conceptView(id) {
     }
     input.addEventListener("input", draw);
     draw();
+    if (online) root.append(recentChanges(pages));
     root.append(input);
     if (pages.length) root.append(button("무작위 개념 읽기", () => {
       if (state.dirty) return toast("편집을 마친 뒤 이동하세요.");

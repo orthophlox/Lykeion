@@ -701,6 +701,64 @@ try {
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
   {
+    const settings = {};
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+    for (const device of [1, 2]) {
+      const { page } = await reviewer(browser, mocked.base, "light");
+      await page.route("http://sb.test/**/reader_settings", route => {
+        if (route.request().method() === "OPTIONS") return route.fulfill({ headers, json: {} });
+        const args = route.request().postDataJSON();
+        assert.equal(args.p_user, "u1");
+        Object.assign(settings, args.p_patch);
+        return route.fulfill({ headers, json: settings });
+      });
+      await page.goto(mocked.base + "#/work/plato-crito");
+      const speed = page.getByLabel("원문 읽기 속도");
+      await speed.waitFor();
+      await page.click("#prefs-button");
+      await page.locator("#prefs").getByText(device === 1 ? "설정을 바꾸면 계정에 저장됩니다." : "계정과 동기화했습니다.").waitFor();
+      if (device === 1) {
+        await page.getByLabel("세피아").check();
+        await page.getByLabel("아주 크게").check();
+        await page.locator("#prefs").getByText("계정과 동기화했습니다.").waitFor();
+        assert.equal(settings.size, "xlarge");
+      } else {
+        assert.equal(await page.locator("html").getAttribute("data-theme"), "sepia");
+        assert.ok(await page.getByLabel("아주 크게").isChecked());
+      }
+      await page.keyboard.press("Escape");
+      const duration = page.locator(".overview output");
+      const before = await duration.textContent();
+      await speed.selectOption("100");
+      assert.notEqual(await duration.textContent(), before);
+      await page.close();
+    }
+    const publicPage = await open(browser);
+    let bodies = 0;
+    await publicPage.route("http://sb.test/**", route => {
+      const url = new URL(route.request().url());
+      let json = [];
+      const v = { slug: "soul", version: 2, name: "영혼", summary: "설명 보완", writer: { display_name: "기여자" } };
+      if (url.pathname.endsWith("/wiki_dictionary")) json = [{ ...v, terms: "ψυχή", body: "첫판" }];
+      if (url.pathname.endsWith("/wiki_versions")) {
+        if (url.searchParams.get("select") === "*") {
+          bodies++;
+          const version = Number(url.searchParams.get("version").slice(3));
+          json = [{ ...v, version, terms: "ψυχή", body: version === 1 ? "첫판" : "수정판" }];
+        } else json = [v];
+      }
+      return route.fulfill({ headers, json });
+    });
+    await publicPage.goto(mocked.base + "#/concepts");
+    await publicPage.getByText("최근 변경 내역", { exact: true }).click();
+    await publicPage.getByText("설명 보완").waitFor();
+    assert.equal(bodies, 0);
+    await publicPage.getByText("직전 판과 비교").click();
+    await publicPage.locator(".wiki ins").filter({ hasText: "수정판" }).waitFor();
+    assert.equal(bodies, 2);
+    await publicPage.close();
+  }
+  {
     const guest = await open(browser);
     await guest.route("http://sb.test/**", route => route.fulfill({ json: [], headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
     await guest.goto(mocked.base + "#/dict/" + encodeURIComponent("λογου"));

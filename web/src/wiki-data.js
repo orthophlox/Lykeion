@@ -47,3 +47,15 @@ export async function wikiVersion(slug, version) {
   }
   return data[0];
 }
+
+// 본문은 변경 내용을 펼칠 때만 요청한다. 새 편집은 새로고침 이후에 포함한다.
+export async function recentVersions(offset, through) {
+  let query = db.from("wiki_versions")
+    .select("slug,version,name,summary,created_at,reviewed_at,restored_name,writer:profiles!wiki_versions_author_id_fkey(display_name)");
+  if (through) query = query.lte("created_at", through);
+  const { data, error } = await query.order("created_at", { ascending: false })
+    .order("slug").order("version", { ascending: false }).range(offset, offset + 20)
+    .abortSignal(AbortSignal.timeout(15000));
+  if (error || !Array.isArray(data)) throw Error();
+  return data;
+}

@@ -68,6 +68,15 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select save_reading_place(auth.uid(), 'w', '2', now());
 do $$ begin
+  assert reader_settings(auth.uid())='{}'::jsonb;
+  perform reader_settings(auth.uid(),'{"size":"large","theme":"dark"}');
+  assert reader_settings(auth.uid(),'{"theme":"system"}')='{"size":"large","theme":"system"}'::jsonb;
+end $$;
+select pg_temp.must_fail('select reader_settings(auth.uid(),''{"font":null}'')','invalid_preferences');
+select pg_temp.must_fail('select reader_settings(auth.uid(),''{"role":"admin"}'')','invalid_preferences');
+select pg_temp.must_fail('select reader_settings(''00000000-0000-0000-0000-00000000000b'')','login_required');
+select pg_temp.must_fail('select * from reader_preferences','permission denied');
+do $$ begin
   assert log_reading(auth.uid(),current_date,'w','1')->>'reached'='1';
   assert log_reading(auth.uid(),current_date,'w','2')->>'reached'='2';
   assert log_reading(auth.uid(),current_date,'w','1')->>'ref'='2';
@@ -101,16 +110,19 @@ select pg_temp.must_fail('delete from reading_places', 'permission denied');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 do $$ begin assert not exists (select 1 from reading_places); end $$;
 do $$ begin assert sync_shelf(auth.uid()) = '{}'::jsonb; end $$;
+do $$ begin assert reader_settings(auth.uid())='{}'::jsonb; end $$;
 do $$ begin assert reading_month(auth.uid(),current_date)->'progress'='[]'::jsonb; end $$;
 set local role anon;
 select pg_temp.must_fail('select * from reading_places', 'permission denied');
 select pg_temp.must_fail('select sync_shelf(auth.uid())', 'permission denied');
+select pg_temp.must_fail('select reader_settings(auth.uid())','permission denied');
 select pg_temp.must_fail('select reading_month(auth.uid(),current_date)','permission denied');
 select pg_temp.must_fail('select save_reading_place(auth.uid(), ''w'', ''1'', now())', 'permission denied');
 reset role;
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
 do $$ begin assert not exists (select 1 from reading_places); end $$;
 do $$ begin assert not exists (select from reading_shelf); end $$;
+do $$ begin assert not exists (select from reader_preferences); end $$;
 rollback;
 
 set role service_role;
