@@ -1,3 +1,5 @@
+import { resetReader, mountReader, savePrevious, previousLink } from "./reader-navigation.js";
+import { restoreLogin, clearLogin } from "./login-return.js";
 import { contributorView } from "./community.js";
 import { authorView } from "./authors.js";
 import { parallelView } from "./parallel.js";
@@ -103,6 +105,10 @@ async function render() {
     if (mine !== ticket) return; // 늦게 도착한 이전 화면은 버린다
     state.dirty = 0;
     app.replaceChildren(...view.flat().filter(Boolean));
+    if (!app.querySelector(".reader-step") && !location.hash.startsWith("#/print/")) {
+      const back = previousLink();
+      if (back) app.prepend(back);
+    }
     setTitle();
     // 주소가 바뀌었을 때만 화면을 옮긴다. 저장 뒤 다시 그릴 때는 읽던 자리를 지킨다.
     if (shown !== location.hash) {
@@ -114,6 +120,7 @@ async function render() {
       } else if (target) target.scrollIntoView({ block: "center" });
       else window.scrollTo(0, 0);
     }
+    mountReader();
   } catch (error) {
     const [, name, slug] = location.hash.split("/");
     // 없는 작품의 주소면 파일 이름이 섞인 오류 대신 안내를 보인다.
@@ -146,6 +153,7 @@ function navigate() {
     history.replaceState(null, "", shown || location.pathname); // hashchange를 다시 일으키지 않는다
     return;
   }
+  savePrevious();
   enterSearchLink();
   closeLexicon();
   render();
@@ -195,6 +203,9 @@ if (db) {
   db.auth.onAuthStateChange((_event, session) => {
     const next = session?.user ?? null;
     const changed = next?.id !== state.user?.id;
+    if (changed) resetReader();
+    if (changed && next) restoreLogin();
+    if (_event === "SIGNED_OUT") clearLogin();
     state.user = next;
     renderAuth();
     if (changed) {

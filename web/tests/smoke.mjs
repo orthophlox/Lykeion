@@ -701,6 +701,49 @@ try {
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
   {
+    const {page} = await reviewer(browser, mocked.base, "light");
+    await page.addInitScript(() => sessionStorage.setItem("exarchivo.login.return",
+      JSON.stringify({ href:"#/w/plato-crito/at/1a%231", at:Date.now() })));
+    await page.route("**/rpc/reading_month", route => route.fulfill({
+      headers: {"access-control-allow-origin":"*", "access-control-allow-headers":"*"},
+      json: {days:[], progress:[], goal:5}
+    }));
+    await page.goto(mocked.base);
+    await page.locator('article.target[data-ref="1a#1"]').waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("exarchivo.login.return")), null);
+    await page.goto(mocked.base + "#/");
+    await page.locator(".personal-home progress").waitFor();
+    await page.locator(".personal-home a[href='#/me']").click();
+    await page.getByText("개인 데이터 관리",{exact:true}).click();
+    await page.evaluate(() => {
+      sessionStorage.setItem("lykeion.search.v1.u1","[]");
+      sessionStorage.setItem("lykeion.search.v1.u2","[]");
+    });
+    const file = page.waitForEvent("download");
+    await page.getByText("내 독서 데이터 다운로드 (JSON)").click();
+    assert.match((await file).suggestedFilename(), /^exarchivo-/);
+    await page.getByText("최근 검색 지우기").click();
+    assert.deepEqual(await page.evaluate(() => ["u1","u2"].map(id => sessionStorage.getItem("lykeion.search.v1."+id))), [null,"[]"]);
+    await page.close();
+  }
+  {
+    const page = await open(browser);
+    await page.setViewportSize({width:360,height:700});
+    const url = plain.base + "#/w/plato-apologia-socratis/at/21b%233";
+    await page.goto(url);
+    await page.locator("article.target").waitFor();
+    await page.getByLabel("본문 표시 방식").selectOption("source");
+    await page.getByText("다음 문단",{exact:true}).click();
+    await page.locator('article.target[data-ref^="21c"]').waitFor();
+    assert.ok(await page.locator(".reader-step progress").evaluate(p => p.value > 0));
+    await page.getByText("이전 독서 위치로").click();
+    await page.locator('article.target[data-ref="21b#3"]').waitFor();
+    await page.goto(plain.base + "#/search/" + encodeURIComponent("플라툰"));
+    await page.getByText("혹시 ‘플라톤’인가요?").first().click();
+    await page.locator(".crumbs").filter({hasText:"플라톤"}).waitFor();
+    await page.close();
+  }
+  {
     const settings = {};
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
     for (const device of [1, 2]) {

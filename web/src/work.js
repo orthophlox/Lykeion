@@ -1,3 +1,4 @@
+import { pathFor } from "./reader-navigation.js";
 import { estimate, estimates } from "./reading-estimate.js";
 import { readingState } from "./bookshelf.js";
 import { followWork } from "./personal.js";
@@ -110,7 +111,7 @@ export async function overviewView(slug) {
   const share = (part) => `${part} / ${row.total}줄 (${percent(part, row.total)}%)`;
 
   return [
-    h("div", { class: "overview" },
+    pathFor(work), h("div", { class: "overview" },
       h("div", { class: "overview-cover" }, coverImage(work, cover), coverControls(work, cover)),
       h("div", {},
         h("h1", {}, work.title_ko),
