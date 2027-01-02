@@ -2832,6 +2832,42 @@
   "count": 8399
  },
  {
+  "slug": "proclus-in-timaeum",
+  "urn": "urn:cts:greekLit:tlg4036.tlg010",
+  "lang": "grc",
+  "author": "Πρόκλος",
+  "author_ko": "프로클로스",
+  "title": "In Platonis Timaeum Commentaria",
+  "title_ko": "티마이오스 주석",
+  "source_url": "https://raw.githubusercontent.com/open-greek/open-greek-corpus/f2125a2e0471b9332b64f32c113c71b8d3571076/data/corpus/proclus.in-platonis-timaeum-commentaria.jsonl",
+  "license": "CC BY-SA 4.0",
+  "count": 12504
+ },
+ {
+  "slug": "proclus-institutio-physica",
+  "urn": "urn:cts:greekLit:tlg4036.tlg006",
+  "lang": "grc",
+  "author": "Πρόκλος",
+  "author_ko": "프로클로스",
+  "title": "Institutio Physica",
+  "title_ko": "자연학 원론",
+  "source_url": "https://raw.githubusercontent.com/open-greek/open-greek-corpus/f2125a2e0471b9332b64f32c113c71b8d3571076/data/corpus/proclus.institutio-physica.jsonl",
+  "license": "CC BY-SA 4.0",
+  "count": 650
+ },
+ {
+  "slug": "proclus-institutio-theologica",
+  "urn": "urn:cts:greekLit:tlg4036.tlg005",
+  "lang": "grc",
+  "author": "Πρόκλος",
+  "author_ko": "프로클로스",
+  "title": "Institutio Theologica",
+  "title_ko": "신학 원론",
+  "source_url": "https://raw.githubusercontent.com/open-greek/open-greek-corpus/f2125a2e0471b9332b64f32c113c71b8d3571076/data/corpus/proclus.institutio-theologica.jsonl",
+  "license": "CC BY-SA 4.0",
+  "count": 1896
+ },
+ {
   "slug": "simplicius-in-categorias",
   "urn": "urn:cts:greekLit:tlg4013.tlg003.1st1K-grc1",
   "lang": "grc",
