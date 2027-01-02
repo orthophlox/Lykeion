@@ -1,3 +1,4 @@
+import { activeReference } from "./reader-navigation.js";
 import { bookshelf, noteList, wordReview } from "./bookshelf.js";
 // 로그인하면 읽던 자리와 책갈피를 계정에 보관한다. 로그인 전에는 이 브라우저에만 남긴다.
 import { db, listMarks, listWorks, setMark } from "./data.js";
@@ -95,7 +96,7 @@ window.addEventListener("scroll", () => {
     if (currentReader() !== user || location.hash !== route) return;
     const list = document.querySelector(".rows[data-slug], .flow[data-slug]");
     if (!list || window.scrollY === 0) return;
-    const ref = readingReference(list.querySelectorAll("article[data-ref], section[data-ref]"), window.innerHeight);
+    const ref = activeReference(list) ?? readingReference(list.querySelectorAll("article[data-ref], section[data-ref]"), window.innerHeight);
     const slug = list.dataset.slug;
     const previous = localPlace(user);
     if (!ref) return;

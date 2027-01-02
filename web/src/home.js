@@ -63,11 +63,11 @@ export async function homeView(tag) {
     const href = `#/work/${encodeURIComponent(w.slug)}`;
     return h("li", {},
       h("a", { href, tabindex: -1, "aria-hidden": "true" }, coverImage(w, art.get(w.slug))),
-      h("div", { class: "shelf-title" }, h("div", {}, h("a", { href }, w.title_ko), " ", h("i", { lang: w.lang }, w.title),
+      h("div", { class: "shelf-title" }, h("div", {class:"book-entry"}, h("a", { href }, w.title_ko), h("i", { lang: w.lang }, w.title),
         readingInfo && h("small", { title: "원문 분당 50단어 기준 · 작품 개요에서 속도 변경" },
           "문장 난이도 " + readingInfo.level + " · 약 " + readingInfo.duration),
-        withAuthor && h("small", {}, ` · ${w.author_ko}`),
-        w.tags.map((t) => h("button", { type: "button", class: "tag", onclick: () => pick(t) }, t))), coverControls(w, art.get(w.slug))),
+        withAuthor && h("small", {}, w.author_ko),
+        w.tags.length > 0 && h("div", {class:"tags"}, w.tags.map((t) => h("button", { type: "button", class: "tag", onclick: () => pick(t) }, t)))), coverControls(w, art.get(w.slug))),
       bar(of.get(w.slug)));
   };
 

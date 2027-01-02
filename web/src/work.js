@@ -1,3 +1,4 @@
+import introductions from "./work-intros.json";
 import { pathFor } from "./reader-navigation.js";
 import { estimate, estimates } from "./reading-estimate.js";
 import { readingState } from "./bookshelf.js";
@@ -104,7 +105,7 @@ export async function overviewView(slug) {
     soft(workInfo(slug), null), soft(progress(), []), soft(contributors(slug), []), estimates()]);
   const row = done.find((p) => p.slug === slug);
   const cover = info?.cover ?? "";
-  const about = info?.about ?? "";
+  const about = info?.about?.trim() || (Object.hasOwn(introductions, slug) ? introductions[slug] : "");
   const id = encodeURIComponent(slug);
   const latest = await readPlace();
   const saved = workPosition(slug);
@@ -118,7 +119,7 @@ export async function overviewView(slug) {
       h("div", { class: "overview-cover" }, coverImage(work, cover), coverControls(work, cover)),
       h("div", {},
         h("h1", {}, work.title_ko),
-        h("p", { class: "lead" }, link("#/author/" + authorKey(slug), work.author_ko), " · ", h("i", { lang: work.lang }, `${work.author}, ${work.title}`)),
+        h("p", { class: "lead work-byline" }, h("i", {lang:work.lang},work.title), h("span",{},link("#/author/" + authorKey(slug), work.author_ko), " · ", work.author)),
         estimatePanel(stats[slug]),
         about ? h("p", { class: "about" }, about) : h("p", { class: "notes" }, "아직 설명이 없습니다."),
         db && state.admin && aboutEditor(work, about),
@@ -152,7 +153,7 @@ function estimatePanel(stats) {
     [20, 30, 50, 80, 100, 150].map(n => h("option", { value: n, selected: n === 50 }, "분당 " + n + "단어")));
   speed.onchange = () => { output.textContent = "약 " + estimate(stats, Number(speed.value)).duration; };
   speed.onchange();
-  return h("div", {}, h("strong", {}, "원문 문장 난이도 · " + info.level),
+  return h("div", {class:"reading-facts"}, h("strong", {}, "원문 문장 난이도 · " + info.level),
     h("div", { class: "shelf-control" }, "예상 독서 시간 ", output, speed),
     h("details", {}, h("summary", {}, "계산 기준"),
       h("p", {}, "수록 원문 " + stats.words.toLocaleString("ko-KR") + "단어를 선택한 속도로 읽는 시간입니다. 사전 조회와 필기 시간은 제외합니다."),

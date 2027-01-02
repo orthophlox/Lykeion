@@ -1,3 +1,4 @@
+import { notes as commentary } from "./guide-notes.js";
 import { graph, compareSources, checkText } from "./wiki-research.js";
 import { h, toast } from "./dom.js";
 import { state, can, canReview, when } from "./state.js";
@@ -324,7 +325,7 @@ export async function conceptView(id) {
   if (!id) {
     const input = h("input", { type: "search", placeholder: "예: 지혜, σοφία, memoria", "aria-label": "철학 개념 검색" });
     const results = h("div"), count = h("p", { role: "status" });
-    const searchText = new Map(pages.map(c => [c, fold([c.name, c.terms, c.slug, ...(c.aliases ?? []), c.body].join(" "))]));
+    const searchText = new Map(pages.map(c => [c, fold([c.name, c.terms, c.slug, ...(c.aliases ?? []), c.body, ...(commentary.get(c.slug) ?? [])].join(" "))]));
     const onlyFollowing = h("input", { type: "checkbox" });
     onlyFollowing.addEventListener("change", draw);
     function draw() {
@@ -406,6 +407,7 @@ export async function conceptView(id) {
     display.replaceChildren(h("div", {}, h("h2", {}, v.name), h("p", {}, v.version + "판 · " + (v.version === page.approved ? "검토 완료" : "검토 대기")),
       h("div", { class: "links" }, terms(v).map(t => h("a", { href: "#/terms/" + encodeURIComponent(t) }, t + " 용례"))),
       renderBody(v.body, pages),
+      commentary.has(page.slug) && h("aside", {class:"guide-note"}, h("h3", {}, "함께 읽기 · 사전 본문과 별도인 해설"), commentary.get(page.slug).map(line => h("p", {}, line))),
       parts && parts.length > 1 && h("details", {}, h("summary", {}, "문단별 편집"),
         h("ol", {}, parts.map(part => h("li", {}, button("이 문단 편집", () =>
           editor(host, pages, page, v, part)), part.value.slice(0, 100))))),

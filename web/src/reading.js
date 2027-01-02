@@ -136,7 +136,7 @@ export function toolbar({ work, passages, list, meter }) {
   const first = (id) => id === "jump" || id === "next";
   const exported = (id) => id === "print" || id === "epub";
   const files = build(shown.filter(exported));
-  return h("div", {},
+  return h("div", {class:"reading-tools"},
     h("div", { class: "toolbar" }, build(shown.filter(first))),
     h("div", { class: "toolbar" }, build(shown.filter((id) => !first(id) && !exported(id))),
       files.length > 0 && h("details", { class: "dropdown" }, h("summary", {}, "인쇄"), h("div", {}, files))));

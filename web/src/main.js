@@ -114,6 +114,15 @@ async function render() {
       if (back) app.prepend(back);
     }
     setTitle();
+    const section = location.hash.split("/")[1] || "";
+    app.dataset.view = section || "home";
+    const group = { dict:"search", terms:"glossary", me:"marks", mine:"marks", inbox:"marks",
+      work:"", w:"", read:"", reading:"", dashboard:"", tag:"", author:"", parallel:"", catalog:"" };
+    const current = "#/" + (Object.hasOwn(group, section) ? group[section] : section);
+    for (const link of document.querySelectorAll("header nav a")) {
+      if (link.hash === current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
     // 주소가 바뀌었을 때만 화면을 옮긴다. 저장 뒤 다시 그릴 때는 읽던 자리를 지킨다.
     if (shown !== location.hash) {
       shown = location.hash;
