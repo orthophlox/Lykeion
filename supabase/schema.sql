@@ -356,6 +356,40 @@ alter table public.reading_goals enable row level security;
 revoke all on public.reading_goals from public,anon,authenticated;
 grant all on public.reading_goals to service_role;
 
+create table if not exists public.reader_preferences (
+  member uuid primary key references auth.users(id) on delete cascade,
+  prefs jsonb not null default '{}'
+);
+alter table public.reader_preferences enable row level security;
+revoke all on public.reader_preferences from public, anon, authenticated;
+grant all on public.reader_preferences to service_role;
+
+-- 항목 단위로 병합해 다른 기기의 나머지 설정을 보존한다.
+create or replace function public.reader_settings(p_user uuid, p_patch jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare saved jsonb;
+begin
+  if auth.uid() is null or auth.uid() is distinct from p_user then raise exception 'login_required'; end if;
+  if p_patch = '{}'::jsonb then
+    return coalesce((select prefs from public.reader_preferences where member=p_user), '{}'::jsonb);
+  end if;
+  if jsonb_typeof(p_patch) is distinct from 'object' or octet_length(p_patch::text)>512 then
+    raise exception 'invalid_preferences';
+  end if;
+  if exists(select from jsonb_each_text(p_patch) x where x.value is null or not case x.key
+    when 'theme' then x.value in ('system','light','dark','sepia')
+    when 'measure' then x.value in ('normal','narrow','wide')
+    when 'font' then x.value in ('serif','sans')
+    when 'size' then x.value in ('small','normal','large','xlarge')
+    when 'leading' then x.value in ('tight','normal','loose','wide')
+    else false end) then raise exception 'invalid_preferences'; end if;
+  insert into public.reader_preferences as r(member,prefs) values(p_user,p_patch)
+    on conflict(member) do update set prefs=r.prefs || excluded.prefs returning prefs into saved;
+  return saved;
+end $$;
+revoke execute on function public.reader_settings(uuid,jsonb) from public,anon;
+grant execute on function public.reader_settings(uuid,jsonb) to authenticated;
+
 create or replace function public.reading_goal(p_user uuid,p_days integer)
 returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -2402,6 +2436,7 @@ create table if not exists public.wiki_versions (
   primary key(slug,version)
 );
 create index if not exists wiki_author on public.wiki_versions(author_id, created_at);
+create index if not exists wiki_recent_edits on public.wiki_versions(created_at desc,slug,version desc);
 alter table public.wiki_pages enable row level security;
 alter table public.wiki_versions enable row level security;
 revoke all on public.wiki_pages,public.wiki_versions from public,anon,authenticated;
