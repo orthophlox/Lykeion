@@ -24,7 +24,7 @@ from align_bekker import letters
 from bekker import mark_bekker
 from common import ROOT, read_json, save_work
 from meter import write_meter
-import ogc
+import tgl
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
 # 문장 끝: 구두점(뒤에 닫는 따옴표·괄호가 올 수 있다) 다음의 공백. 그리스어는 원본에 공백이 빠진 곳에서도 끊는다.
@@ -417,8 +417,8 @@ def cut_after(passages, ref):
 
 
 def ingest(source):
-    if source["repo"] == "open-greek/open-greek-corpus":
-        url, passages = ogc.url(source), ogc.read(source, split_sentences)
+    if source["repo"] == "thegreeklibrary":
+        url, passages = tgl.url(source), tgl.read(source, split_sentences)
     elif source.get("parts"):
         url, passages = read_parts(source)
     else:

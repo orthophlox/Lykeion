@@ -194,6 +194,23 @@ class CompareRetryTest(unittest.TestCase):
                 self.assertEqual(opened.call_count, 1)
 
 
+class RefreshStatsTest(unittest.TestCase):
+    def test_timeout_shrinks_the_batch_instead_of_failing(self):
+        import sync
+
+        seen = []
+
+        def api(method, path, body):
+            seen.append(body["p_limit"])
+            if body["p_limit"] > 1:
+                sys.exit('POST rpc/refresh_work_stats: 500 {"code":"57014"}')
+            return 0
+
+        with patch.object(sync, "api", api):
+            sync.refresh_stats()
+        self.assertEqual(seen, [20, 5, 1])
+
+
 class SyncTest(unittest.TestCase):
     def run_replace(self, current, attached=()):
         calls = []

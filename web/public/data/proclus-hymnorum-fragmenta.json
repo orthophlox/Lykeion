@@ -1,0 +1,23 @@
+{
+ "slug": "proclus-hymnorum-fragmenta",
+ "urn": "urn:cts:greekLit:tlg4036.tlg016",
+ "lang": "grc",
+ "author": "Πρόκλος",
+ "author_ko": "프로클로스",
+ "title": "Hymnorum Fragmenta",
+ "title_ko": "찬가 단편",
+ "source_url": "https://thegreeklibrary.pages.lisn.upsaclay.fr/works/tlg4036.tlg016.local001/",
+ "license": "CC BY-SA 4.0",
+ "passages": [
+  {
+   "ref": "1.1",
+   "seq": 1,
+   "text": "ὅσς' εἶδον τεκέεσσιν ἐφημίξαντο τοκῆες."
+  },
+  {
+   "ref": "2.1",
+   "seq": 2,
+   "text": "μονάδα γάρ σε τριοῦχον ἰδὼν ἐσεβάσσατο κόσμος."
+  }
+ ]
+}
