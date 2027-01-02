@@ -200,7 +200,11 @@ class SyncTest(unittest.TestCase):
 
         def api(method, path, body=None, prefer=None, **params):
             calls.append((method, path))
-            return current if path == "passages" and method == "GET" else [{}] if path in attached else []
+            if path != "passages" or method != "GET":
+                return []
+            if "!inner" not in params["select"]:
+                return current
+            return [{}] if params["select"].split(",")[1].split("!")[0] in attached else []
 
         with patch("sync.api", api), patch("builtins.print"):
             sync.replace_changed("x", [{"ref": "1", "seq": 1, "text": "α"}, {"ref": "2", "seq": 2, "text": "β"}])

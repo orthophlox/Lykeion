@@ -88,8 +88,9 @@ def replace_changed(slug, rows):
     if current <= {line_key(row) for row in rows}:  # 그대로이거나, 넣다가 만 작품
         return current
     for table in ATTACHED:
-        found = api("GET", table, select=f"passage_id,passages!{table}_passage_id_fkey!inner(work_slug)", limit=1,
-                    **{"passages.work_slug": f"eq.{slug}"})
+        # 작품의 줄에서부터 찾는다. 달린 쪽에서 찾으면 테이블 전체를 훑어 시간 제한에 걸린다.
+        found = api("GET", "passages", select=f"id,{table}!{table}_passage_id_fkey!inner(passage_id)",
+                    work_slug=f"eq.{slug}", limit=1)
         if found:
             print(f"::warning::{slug}: 본문이 바뀌었지만 {table}에 달린 것이 있어 그대로 둡니다.")
             return current
