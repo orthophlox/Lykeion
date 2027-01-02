@@ -67,7 +67,8 @@ export function dataManager() {
       if (state.user?.id !== owner) return;
       const tab = Object.fromEntries(keys.map(([label,key]) => [label,JSON.parse(sessionStorage.getItem(key) || "[]")]));
       const notes = JSON.parse(localStorage.getItem("lykeion.notes.v1." + owner) || "[]");
-      const json = JSON.stringify({month,journal,shelf,marks,tab,notes},null,2);
+      const positions = JSON.parse(localStorage.getItem("exarchivo.positions." + owner) || "[]");
+      const json = JSON.stringify({positions,month,journal,shelf,marks,tab,notes},null,2);
       const href = URL.createObjectURL(new Blob([json], {type:"application/json"}));
       h("a", {href, download:"exarchivo-" + month.slice(0,7) + ".json"}).click();
       setTimeout(() => URL.revokeObjectURL(href), 30000);
@@ -76,8 +77,15 @@ export function dataManager() {
     finally { download.disabled = false; }
   }}, "내 독서 데이터 다운로드 (JSON)");
   return h("details", {}, h("summary", {}, "개인 데이터 관리"),
-    h("p", {}, "계정의 책갈피·서재·이번 달 독서 기록과 진행률, 이 브라우저의 메모·단어장, 이 탭의 최근 검색·읽은 위치가 파일에 포함됩니다."),
+    h("p", {}, "계정의 책갈피·서재·이번 달 독서 기록과 진행률, 이 브라우저의 작품별 위치·메모·단어장, 이 탭의 최근 검색·읽은 위치가 파일에 포함됩니다."),
     download, h("p", {}, h("a", {href:"#/marks"}, "내 서재에서 책갈피와 날짜별 독서 기록 관리")),
-    h("p", {}, "아래 버튼은 이 탭의 기록만 지웁니다. 계정의 이어 읽기 위치는 유지됩니다."),
-    h("div", {class:"links"}, keys.map(clear)), status);
+    h("p", {}, "최근 검색과 최근 읽은 위치는 이 탭에서만 지웁니다. 계정의 이어 읽기 위치는 유지됩니다."),
+    h("div", {class:"links"}, keys.map(clear)),
+    h("button",{onclick:() => {
+      if (owner !== state.user?.id || !confirm("이 브라우저의 작품별 위치를 모두 지울까요?")) return;
+      try {
+        localStorage.removeItem("exarchivo.positions." + owner);
+        status.textContent = "작품별 위치를 지웠습니다.";
+      } catch { status.textContent = "기록을 지우지 못했습니다."; }
+    }},"이 브라우저의 작품별 위치 지우기"), status);
 }

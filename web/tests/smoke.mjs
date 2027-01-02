@@ -701,6 +701,34 @@ try {
   assert.deepEqual(conceptsPage.errors, []);
   await conceptsPage.close();
   {
+    const page = await open(browser);
+    await page.setViewportSize({width:360,height:740});
+    await page.goto(plain.base);
+    await page.getByText("추천 독서 순서",{exact:true}).click();
+    await page.getByLabel("추천 독서 경로").selectOption("1");
+    await page.goto(plain.base + "#/w/plato-apologia-socratis/at/21b%233");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("exarchivo.positions.guest"))?.[0]?.ref === "21b#3");
+    await page.goto(plain.base + "#/w/plato-crito/at/44a%231");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("exarchivo.positions.guest"))?.length === 2);
+    await page.goto(plain.base + "#/work/plato-apologia-socratis");
+    await page.reload();
+    await page.getByText("이어서 읽기 21b").click();
+    await page.locator('article.target[data-ref="21b#3"]').waitFor();
+    await page.getByText("작품 검색",{exact:true}).click();
+    await page.getByLabel("작품 안에서 검색").fill("ανδρες");
+    await page.getByRole("button",{name:"찾기",exact:true}).click();
+    await page.getByText("다음 일치 문장").click();
+    await page.locator("article.target .original mark").first().waitFor();
+    await page.evaluate(() => localStorage.setItem("lykeion.notes.v1.guest", JSON.stringify([
+      {slug:"plato-crito",ref:"44a#1",word:"λόγος",note:"시험 기록",color:"노랑"}])));
+    await page.goto(plain.base + "#/marks");
+    await page.getByLabel("개인 기록 통합 검색").fill("시험 기록");
+    await page.getByLabel("기록 종류").selectOption({label:"단어장"});
+    await page.getByText("1건",{exact:true}).first().waitFor();
+    assert.deepEqual(page.errors,[]);
+    await page.close();
+  }
+  {
     const {page} = await reviewer(browser, mocked.base, "light");
     await page.addInitScript(() => sessionStorage.setItem("exarchivo.login.return",
       JSON.stringify({ href:"#/w/plato-crito/at/1a%231", at:Date.now() })));

@@ -52,7 +52,7 @@ function sessions() {
 }
 
 function clearPrivateCopies(owner) {
-  const keys = ["lykeion.notes.v1.", "exarchivo.connections.", "exarchivo.base.v2.notes.",
+  const keys = ["exarchivo.positions.", "lykeion.notes.v1.", "exarchivo.connections.", "exarchivo.base.v2.notes.",
     "exarchivo.base.v2.connections.", "exarchivo.snapshot.", "lyceum.place.", "lyceum.seen."];
   for (const prefix of keys) localStorage.removeItem(prefix + owner);
   for (const key of Object.keys(localStorage)) {

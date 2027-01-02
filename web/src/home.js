@@ -1,6 +1,6 @@
 import { suggestions } from "./find-tools.js";
 import { estimate, estimates } from "./reading-estimate.js";
-import { discover } from "./discover.js";
+import { discover, readingPaths } from "./discover.js";
 // 첫 화면: 이어서 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
 import { tagCounts } from "./catalog.js";
 import { covers, db, listWorks, progress } from "./data.js";
@@ -149,6 +149,7 @@ export async function homeView(tag) {
     quick.length > 0 && h("div", { class: "cards" }, quick),
     recentReading(works),
     overall(done, works) ?? h("p", { class: "notes" }, "번역 진행률을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."),
+    !tag && readingPaths(works),
     !tag && discover(works),
     h("h2", { class: "shelf-head" }, "작품 목록"),
     h("a", { href: "#/author" }, "저자별 작품"),
