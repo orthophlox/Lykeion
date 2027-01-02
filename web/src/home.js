@@ -1,3 +1,4 @@
+import { researchPanel } from "./dashboard.js";
 import { suggestions } from "./find-tools.js";
 import { estimate, estimates } from "./reading-estimate.js";
 import { discover, readingPaths } from "./discover.js";
@@ -149,6 +150,7 @@ export async function homeView(tag) {
     quick.length > 0 && h("div", { class: "cards" }, quick),
     recentReading(works),
     overall(done, works) ?? h("p", { class: "notes" }, "번역 진행률을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."),
+    !tag && researchPanel(works, done),
     !tag && readingPaths(works),
     !tag && discover(works),
     h("h2", { class: "shelf-head" }, "작품 목록"),

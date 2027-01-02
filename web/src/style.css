@@ -656,3 +656,10 @@ html[data-measure="wide"] .flow { max-width:56rem; }
 .reading-paths { margin-block:1rem; padding:.8rem 1rem; border:1px solid var(--line); border-radius:.6rem; }
 .reading-paths select { max-width:100%; margin-top:.75rem; }
 .reading-paths li { margin-block:.6rem; }
+.concept-preview { position:fixed; z-index:6; box-sizing:border-box; width:min(24rem,calc(100vw - 1rem)); max-height:42dvh; overflow:auto; overscroll-behavior:contain; padding:1rem; background:var(--card); border:1px solid var(--line); border-radius:.7rem; box-shadow:0 .5rem 2rem #0003; overflow-wrap:anywhere; }
+.concept-preview > button { float:right; margin-inline-start:.6rem; }
+.concept-definition small { display:block; color:var(--muted); }
+.concept-definition p { margin:.45rem 0; }
+.concept-preview section + section { border-top:1px solid var(--line); margin-top:.75rem; padding-top:.75rem; }
+.research-panel { margin-block:1rem; border-block:1px solid var(--line); padding:.65rem 0; }
+.research-panel > summary { font-weight:700; cursor:pointer; padding:.4rem; }

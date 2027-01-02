@@ -82,6 +82,7 @@ export async function wikiSmoke(browser, base, reviewer) {
     await page.getByRole("button", { name: "문서 다시 불러오기" }).click();
     await page.getByRole("button", { name: "최신 판 편집" }).click();
     const body = page.getByLabel("본문", { exact: true });
+    assert.equal(await body.inputValue(), "첫판");
     const draft = "## 개념\n**영혼** <img src=x> [[soul|관련 문서]] [^1]\n[^1]: 출처";
     await body.fill(draft);
     const retryNotes = page.getByRole("button", { name: "토론 다시 불러오기" });
@@ -111,6 +112,8 @@ export async function wikiSmoke(browser, base, reviewer) {
     await body.waitFor({ state: "detached" });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), key), other);
     await page.getByRole("button", { name: "최신 편집판" }).waitFor();
+    await page.getByText("2판 · 검토 대기", {exact:true}).waitFor();
+    await page.getByRole("button", { name: "승인판", exact:true }).click();
     await page.getByText("첫판", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "최신 편집판" }).click();
     await page.getByRole("link", { name: "관련 문서" }).waitFor();

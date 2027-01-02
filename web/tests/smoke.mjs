@@ -704,6 +704,7 @@ try {
     const page = await open(browser);
     await page.setViewportSize({width:360,height:740});
     await page.goto(plain.base);
+    assert.equal(await page.locator('header a[href="#/dashboard"], header a[href="#/damaged"]').count(),0);
     await page.getByText("추천 독서 순서",{exact:true}).click();
     await page.getByLabel("추천 독서 경로").selectOption("1");
     await page.goto(plain.base + "#/w/plato-apologia-socratis/at/21b%233");
@@ -741,6 +742,9 @@ try {
     assert.equal(await page.evaluate(() => sessionStorage.getItem("exarchivo.login.return")), null);
     await page.goto(mocked.base + "#/");
     await page.locator(".personal-home progress").waitFor();
+    await page.getByText("연구 현황",{exact:true}).click();
+    await page.locator(".research-panel").getByText("수록 작품").waitFor();
+    await page.locator(".research-panel").getByText("전체 번역",{exact:true}).waitFor();
     await page.locator(".personal-home a[href='#/me']").click();
     await page.getByText("개인 데이터 관리",{exact:true}).click();
     await page.evaluate(() => {
@@ -878,6 +882,27 @@ try {
     await page.getByText("내일 다시").click();
     await page.getByText(/다음 복습일/).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.close();
+  }
+  {
+    const {page} = await reviewer(browser,mocked.base,"light");
+    await page.setViewportSize({width:360,height:740});
+    await page.route("**/wiki_dictionary*", route => route.fulfill({
+      headers: {"access-control-allow-origin":"*", "access-control-allow-headers":"*"},
+      json:[{slug:"origin", name:"근원", terms:"ἀρχή", version:2, approved:2, latest:3,
+        body:"사물의 시작을 뜻합니다.\n[[soul]]"}, {slug:"soul",name:"영혼",terms:"ψυχή",body:"삶의 주체"}]
+    }));
+    await page.goto(mocked.base+"#/w/plato-crito/at/1a%231");
+    const word = page.locator(".original .w").filter({hasText:"ἀρχὴ"}).first();
+    await word.scrollIntoViewIfNeeded();
+    await word.selectText();
+    const popup = page.locator(".concept-preview");
+    await popup.getByText("사물의 시작을 뜻합니다.").waitFor();
+    await popup.locator('a[href="#/concepts/soul"]').waitFor();
+    await popup.locator('a[href="#/concepts/origin"]').waitFor();
+    await page.keyboard.press("Escape");
+    await popup.waitFor({state:"hidden"});
+    assert.deepEqual(page.errors,[]);
     await page.close();
   }
   await wikiSmoke(browser, mocked.base, reviewer);

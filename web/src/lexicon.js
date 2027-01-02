@@ -1,3 +1,4 @@
+import { definition } from "./concept-preview.js";
 // 원문의 단어를 누르면 형태 분석과 사전 항목을 옆 창에 보여 준다.
 import { state } from "./state.js";
 import { allRows, db, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
@@ -21,7 +22,11 @@ export function originalText(passage, work, pages = []) {
   // split의 홀수 번째 조각이 단어다. 단락 안 순번으로 문맥 분석을 찾는다.
   return h("p", { class: "original", lang: work.lang }, parts.map((part, i) => {
     if (!(i % 2)) return part;
-    const open = () => lookup(work, part, passage.ref, (i - 1) / 2, pages);
+    const open = event => {
+      const selection = window.getSelection();
+      if (event?.detail && !selection?.isCollapsed && event.currentTarget.contains(selection?.focusNode)) return;
+      lookup(work, part, passage.ref, (i - 1) / 2, pages);
+    };
     return h("span", {
       class: "w", role: "button", tabindex: 0, onclick: open,
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
@@ -163,7 +168,7 @@ async function lookup(work, word, ref, index, pages) {
   panel.scrollTop = 0;
   if (!state.user) {
     content.replaceChildren(languageNotice(), ...pages.filter(p => terms(p).some(t => fold(t) === fold(word)))
-      .map(p => h("p", {}, h("a", { href: address(p), onclick: closeLexicon }, "철학 사전 · " + p.name))));
+      .map(p => h("section", {}, h("strong", {}, "철학 사전 · " + p.name), definition(p,pages))));
     return;
   }
   try {

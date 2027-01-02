@@ -1,3 +1,4 @@
+import { watchConcepts } from "./concept-preview.js";
 import { h, rowLink, refLabel, toast } from "./dom.js";
 import { paragraphGroups, paragraphLink } from "./reading-position.js";
 import { authorKey } from "./term-results.js";
@@ -72,6 +73,7 @@ export function readerControls(root, rows, flow) {
     if (!nodes.length) return;
     const controller = new AbortController();
     const signal = controller.signal;
+    watchConcepts(root, signal);
     stop = () => controller.abort();
     let scheduled = false;
     function update() {

@@ -15,10 +15,10 @@ function metric(label, value, note, href) {
     : h("div", { class: "dash-card" }, content);
 }
 
-export async function dashboardView() {
+export async function dashboardView(catalog, counts) {
   const [works, stats, own, admin] = await Promise.all([
-    listWorks(),
-    progress(),
+    catalog ?? listWorks(),
+    counts ?? progress(),
     state.user ? myLines() : Promise.resolve([]),
     state.admin && db ? badges().catch(() => null) : Promise.resolve(null),
   ]);
@@ -87,4 +87,25 @@ export async function dashboardView() {
   }
   panels.push(h("p", { class: "dash-footnote" }, "진행률은 현재 저장된 번역 자료를 기준으로 계산합니다. 자동 분석 결과와 사람의 검토 결과는 구분됩니다."));
   return panels;
+}
+
+export function researchPanel(works, stats) {
+  const content = h("div");
+  const panel = h("details", {class:"research-panel"}, h("summary",{}, "연구 현황"), content);
+  const owner = state.user?.id;
+  let loaded = false;
+  async function load() {
+    if (loaded || !panel.open || owner !== state.user?.id) return;
+    loaded = true;
+    content.textContent = "현황을 불러오는 중…";
+    try {
+      const [, ...sections] = await dashboardView(works, stats.length ? stats : undefined);
+      if (owner === state.user?.id && panel.isConnected) content.replaceChildren(...sections);
+    } catch {
+      loaded = false;
+      content.replaceChildren(metric("수록 작품", works.length, "그리스어 · 라틴어 원전"), "상세 통계를 불러오지 못했습니다. ", h("button",{onclick:load},"다시 시도"));
+    }
+  }
+  panel.ontoggle = load;
+  return panel;
 }
