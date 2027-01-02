@@ -59,6 +59,8 @@ export const saveAuthorName = (author, name) => rpc("save_author_name", { p_auth
 export const setAuthorOrder = (authors) => rpc("set_author_order", { p_authors: authors });
 export const setWorkOrder = (slugs) => rpc("set_work_order", { p_works: slugs });
 
+export const damagedRows = () => json("search/damaged.json", []);
+
 export async function loadWork(slug, page) {
   const from = (page - 1) * PAGE_SIZE;
   if (!db) {

@@ -15,6 +15,7 @@ import { itAdminView } from "./it-admin.js";
 import { dashboardView } from "./dashboard.js";
 import { catalogView } from "./catalog-admin.js";
 import { checkView } from "./check.js";
+import { damagedView } from "./damaged.js";
 import { marksView } from "./marks.js";
 import { mineView } from "./mine.js";
 import { meView } from "./me.js";
@@ -52,7 +53,7 @@ const app = document.querySelector("#app");
 document.querySelector(".skip-main").addEventListener("click", () => { app.focus(); app.scrollIntoView(); });
 const WORK_PAGES = ["w", "work", "read", "reading", "print", "revision"];
 
-// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
+// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/damaged[/<작품>[/<쪽>]] · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -87,6 +88,7 @@ function route() {
   if (name === "mine") return mineView();
   if (name === "me") return meView();
   if (name === "check") return checkView();
+  if (name === "damaged") return damagedView(decode(first), second);
   if (name === "tag") return homeView(decode(first));
   if (name === "it-admin") return itAdminView();
   return name === "admin" ? adminView() : homeView();

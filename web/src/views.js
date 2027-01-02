@@ -8,6 +8,7 @@ import { citeButton, reportButton } from "./actions.js";
 import { lineButton } from "./lines.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
+import { DAMAGE, damageKinds } from "./damage.js";
 import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent, movedRef } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
@@ -34,6 +35,13 @@ function moreButton() {
     button.setAttribute("aria-expanded", String(button.parentElement.classList.toggle("open")));
   });
   return button;
+}
+
+// 원문이 손상된 줄에는 원문 칸 아래에 무엇이 문제인지 적는다.
+function damageMarks(passage, work) {
+  const kinds = damageKinds(passage.text, work.lang, passage.rev?.notes);
+  return kinds.length > 0 && h("p", { class: "damage-line" },
+    kinds.map((k) => h("a", { class: "damage", href: `#/damaged/${encodeURIComponent(work.slug)}` }, DAMAGE[k])));
 }
 
 export async function workView(slug, page, at) {
@@ -74,7 +82,7 @@ export async function workView(slug, page, at) {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(),
         h("a", { class: "talk", href: paragraphLink(slug, p.ref) }, "문단 보기"),
         talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
-      original: h("div", { class: "source-column" }, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work, wikiPages), crossReferences(refs, slug, p), meter?.[p.ref] && meterLine(meter[p.ref])),
+      original: h("div", { class: "source-column" }, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work, wikiPages), damageMarks(p, work), crossReferences(refs, slug, p), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render, speakerAt(p), (rev) => citeButton(work, { ...p, rev })),
     };
     article.append(...[

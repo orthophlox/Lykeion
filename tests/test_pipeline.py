@@ -322,5 +322,14 @@ class DictionaryIndex(unittest.TestCase):
         self.assertEqual(index["λογου"]["λόγος"], {"forms": ["남성 속격 단수"], "entries": [entry]})
         self.assertEqual(index["λογοσ"]["λόγος"], {"forms": [], "entries": [entry]})
 
+class CutAfterTest(unittest.TestCase):
+    def test_keeps_lines_up_to_ref(self):
+        from ingest import cut_after
+
+        lines = [{"ref": "a"}, {"ref": "b"}, {"ref": "c"}]
+        self.assertEqual(cut_after(lines, "b"), lines[:2])
+        self.assertRaises(ValueError, cut_after, lines, "d")
+
+
 if __name__ == "__main__":
     unittest.main()
