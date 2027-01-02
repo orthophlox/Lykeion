@@ -653,3 +653,6 @@ html[data-measure="wide"] .flow { max-width:56rem; }
 .personal-home { margin-block:1.5rem; padding:1rem; border:1px solid var(--line); border-radius:.6rem; overflow-wrap:anywhere; }
 .personal-home h2 { margin:0; }
 .personal-home progress { display:block; margin-top:.5rem; width:100%; height:.5rem; accent-color:var(--accent); }
+.reading-paths { margin-block:1rem; padding:.8rem 1rem; border:1px solid var(--line); border-radius:.6rem; }
+.reading-paths select { max-width:100%; margin-top:.75rem; }
+.reading-paths li { margin-block:.6rem; }

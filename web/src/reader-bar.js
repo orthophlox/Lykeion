@@ -1,3 +1,4 @@
+import { workFinder } from "./work-finder.js";
 import { activeReference, readerControls } from "./reader-navigation.js";
 import { checkpoint } from "./journal.js";
 import { h, rowLink } from "./dom.js";
@@ -63,6 +64,6 @@ export function readerBar(root, slug, flow, rows) {
     draw();
   });
   return h("div", { class: "reader-bar no-print", role: "group", "aria-label": "독서 도구" },
-    mode, lookup, checkpoint(slug, () => activeReference(root) ?? readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight)), action("설정", () => document.querySelector("#prefs-button").click()),
+    mode, lookup, workFinder(root, rows, flow), checkpoint(slug, () => activeReference(root) ?? readingReference(root.querySelectorAll(flow ? "section[data-ref]" : "article[data-ref]"), innerHeight)), action("설정", () => document.querySelector("#prefs-button").click()),
     action("맨 위", () => window.scrollTo(0, 0)), dialog, readerControls(root, rows, flow));
 }

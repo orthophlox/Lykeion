@@ -21,7 +21,22 @@ function recentPlaces(user) {
   } catch { return []; }
 }
 
+const positionKey = user => "exarchivo.positions." + (user ?? "guest");
+function positions(user) {
+  try {
+    const list = JSON.parse(localStorage.getItem(positionKey(user)));
+    return Array.isArray(list) ? list.filter(p => typeof p?.slug === "string" && typeof p.ref === "string") : [];
+  } catch { return []; }
+}
+export function workPosition(slug) {
+  return positions(currentReader()).find(p => p.slug === slug);
+}
 function rememberWork(user, slug, ref, flow) {
+  try {
+    const saved = positions(user);
+    if (saved[0]?.slug !== slug || saved[0].ref !== ref || saved[0].flow !== flow)
+      localStorage.setItem(positionKey(user), JSON.stringify([{slug,ref,flow,at:new Date().toISOString()},...saved.filter(p => p.slug !== slug)]));
+  } catch { /* 탭 기록은 유지한다. */ }
   const recent = recentPlaces(user);
   if (recent[0]?.slug === slug && recent[0].ref === ref && recent[0].flow === flow) return;
   const updated = [{ slug, ref, flow }, ...recent.filter(p => p.slug !== slug)].slice(0, 8);
@@ -153,6 +168,41 @@ export function starButton(slug, p, marks) {
 // 제목, 판본 번호, 저장된 메모를 검색한다. 공백으로 구분한 검색어가 모두 일치해야 한다.
 const normalized = (value) => String(value ?? "").normalize("NFKC").toLocaleLowerCase();
 
+function recordSearch(user, workName, bookmarks) {
+  const input = h("input", {type:"search", "aria-label":"개인 기록 통합 검색", placeholder:"작품·번호·메모·단어·모음"});
+  const results = h("ul");
+  const status = h("small");
+  const kind = h("select", {"aria-label":"기록 종류"}, ["전체","책갈피","메모","단어장","강조"].map(label => h("option",{},label)));
+  let limit = 30;
+  const more = h("button",{hidden:true, onclick:() => {limit += 30; draw();}}, "기록 더 보기");
+  function draw() {
+    if (user !== currentReader()) return;
+    const words = normalized(input.value).split(/\s+/).filter(Boolean);
+    results.replaceChildren();
+    more.hidden = true;
+    status.textContent = "";
+    if (!words.length && !kind.selectedIndex) return;
+    let count = 0, failed = false;
+    function add(r, labels) {
+      if (!r?.slug || typeof r.ref !== "string" || (kind.selectedIndex && !labels.includes(kind.value))) return;
+      const title = workName(r.slug);
+      const detail = [r.word,r.group,r.note,r.memo,r.color].filter(Boolean).join(" · ");
+      const text = normalized([title,r.slug,r.ref,refLabel(r.ref),detail,...labels].join(" "));
+      if (!words.every(w => text.includes(w)) || ++count > limit) return;
+      results.append(h("li",{},h("a",{href:rowLink(r.slug,r.ref)},title+" "+refLabel(r.ref)), " · ", labels.join("·"), h("p",{},detail)));
+    }
+    for (const m of bookmarks()) add(m,["책갈피"]);
+    try {
+      for (const n of JSON.parse(localStorage.getItem("lykeion.notes.v1." + (user ?? "guest")) || "[]"))
+        add(n,[n.word && "단어장",n.note && "메모",n.color && "강조"].filter(Boolean));
+    } catch { failed = true; }
+    status.textContent = count+"건"+(failed ? " · 이 기기 기록을 읽지 못했습니다." : "");
+    more.hidden = count <= limit;
+  }
+  input.oninput = kind.onchange = () => { limit = 30; draw(); };
+  return {view:h("section",{},h("h2",{},"개인 기록 검색"),h("div",{class:"jump search"},input,kind),status,results,more),draw};
+}
+
 export async function marksView() {
   const user = currentReader();
   const enabled = canMark();
@@ -163,7 +213,9 @@ export async function marksView() {
     catch { failed = true; return []; }
   }, listWorks);
   if (user !== currentReader()) return [];
-  const top = [h("h1", {}, "내 서재"),
+  const items = new Map();
+  const records = recordSearch(user, workName, () => items.keys());
+  const top = [h("h1", {}, "내 서재"), records.view,
     catalogUnavailable ? h("p", {}, "작품 제목을 불러오지 못해 독서 목록을 표시할 수 없습니다.") : bookshelf(works, recentPlaces(user)),
     wordReview(), noteList(), h("h2", {}, "책갈피")];
   if (!enabled) return [...top, h("p", {}, "로그인하면 책갈피를 쓸 수 있습니다.")];
@@ -174,8 +226,6 @@ export async function marksView() {
   const status = h("p", { class: "notes", role: "status" });
   const empty = h("p");
   const list = h("ul", { class: "recent" });
-  const items = new Map();
-
   function refreshWorks() {
     const selected = work.value;
     const slugs = [...new Set([...items.keys()].map((m) => m.slug))];
@@ -186,6 +236,7 @@ export async function marksView() {
   }
 
   function filter() {
+    records.draw();
     const words = normalized(search.value).trim().split(/\s+/).filter(Boolean);
     let count = 0;
     for (const [m, li] of items) {
