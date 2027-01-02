@@ -1,3 +1,4 @@
+import { serveDesign } from "./preview-access.mjs";
 async function verifyReader(request, env) {
   const authorization = request.headers.get("Authorization");
   const deny = status => new Response(null, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -25,6 +26,7 @@ export default {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
+    if (pathname === "/data/design-preview") return serveDesign(request, env, verifyReader);
     if (pathname.startsWith("/data/lex/")) {
       const denied = await verifyReader(request, env);
       if (denied) return denied;

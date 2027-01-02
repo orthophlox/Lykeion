@@ -1,3 +1,4 @@
+import { previewHost, designPreview, clearDesign } from "./design-preview.js";
 import { resetReader, mountReader, savePrevious, previousLink } from "./reader-navigation.js";
 import { restoreLogin, clearLogin } from "./login-return.js";
 import { contributorView } from "./community.js";
@@ -101,7 +102,10 @@ let shown = "";
 async function render() {
   const mine = ++ticket;
   try {
-    const view = await route();
+    clearDesign();
+    const view = location.hostname === previewHost && location.hash === "#/design"
+      ? await designPreview(homeView, () => mine === ticket && location.hash === "#/design")
+      : await route();
     if (mine !== ticket) return; // 늦게 도착한 이전 화면은 버린다
     state.dirty = 0;
     app.replaceChildren(...view.flat().filter(Boolean));
@@ -203,7 +207,13 @@ if (db) {
   db.auth.onAuthStateChange((_event, session) => {
     const next = session?.user ?? null;
     const changed = next?.id !== state.user?.id;
-    if (changed) resetReader();
+    if (changed) {
+      resetReader();
+      if (location.hash === "#/design") {
+        clearDesign();
+        app.replaceChildren();
+      }
+    }
     if (changed && next) restoreLogin();
     if (_event === "SIGNED_OUT") clearLogin();
     state.user = next;
@@ -229,6 +239,17 @@ if (db) {
     });
     // 토큰 갱신 때는 다시 그리지 않는다. 편집 중인 글이 사라지지 않게 한다.
     if (changed && state.dirty === 0) render();
+  });
+}
+if (location.hostname === previewHost) {
+  window.addEventListener("pagehide", () => {
+    if (location.hash === "#/design") { ticket++; clearDesign(); app.replaceChildren(); }
+  });
+  window.addEventListener("pageshow", e => { if (e.persisted && location.hash === "#/design") render(); });
+  document.addEventListener("visibilitychange", () => {
+    if (location.hash !== "#/design") return;
+    if (document.hidden) { ticket++; clearDesign(); app.replaceChildren(); }
+    else render();
   });
 }
 state.render = render;
