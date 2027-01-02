@@ -1,3 +1,4 @@
+import { estimate, estimates } from "./reading-estimate.js";
 import { readingState } from "./bookshelf.js";
 import { followWork } from "./personal.js";
 import { community } from "./community.js";
@@ -97,8 +98,8 @@ export async function overviewView(slug) {
   if (!work) return [h("h1", {}, "작품 개요"), h("p", {}, "없는 작품입니다.")];
   // 개요나 기여자를 못 읽어도(schema.sql을 적용하기 전) 나머지는 보여 준다.
   const soft = (promise, fallback) => promise.catch((error) => { console.warn(error.message); return fallback; });
-  const [info, done, people] = await Promise.all([
-    soft(workInfo(slug), null), soft(progress(), []), soft(contributors(slug), [])]);
+  const [info, done, people, stats] = await Promise.all([
+    soft(workInfo(slug), null), soft(progress(), []), soft(contributors(slug), []), estimates()]);
   const row = done.find((p) => p.slug === slug);
   const cover = info?.cover ?? "";
   const about = info?.about ?? "";
@@ -114,6 +115,7 @@ export async function overviewView(slug) {
       h("div", {},
         h("h1", {}, work.title_ko),
         h("p", { class: "lead" }, link("#/author/" + authorKey(slug), work.author_ko), " · ", h("i", { lang: work.lang }, `${work.author}, ${work.title}`)),
+        estimatePanel(stats[slug]),
         about ? h("p", { class: "about" }, about) : h("p", { class: "notes" }, "아직 설명이 없습니다."),
         db && state.admin && aboutEditor(work, about),
         h("div", { class: "shelf-control" }, link("#/marks", "내 서재"), readingState(work)),
@@ -136,4 +138,20 @@ export async function overviewView(slug) {
         : h("ul", { class: "people" }, people.map((p) => h("li", {}, h("strong", {}, p.name), h("small", {}, ` ${p.lines}줄`))))),
     h("p", { class: "notes" }, "원문: ", h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원문 출처"), ` · ${work.license}`),
   ];
+}
+
+function estimatePanel(stats) {
+  const info = estimate(stats);
+  if (!info) return null;
+  const output = h("output");
+  const speed = h("select", { "aria-label": "원문 읽기 속도" },
+    [20, 30, 50, 80, 100, 150].map(n => h("option", { value: n, selected: n === 50 }, "분당 " + n + "단어")));
+  speed.onchange = () => { output.textContent = "약 " + estimate(stats, Number(speed.value)).duration; };
+  speed.onchange();
+  return h("div", {}, h("strong", {}, "원문 문장 난이도 · " + info.level),
+    h("div", { class: "shelf-control" }, "예상 독서 시간 ", output, speed),
+    h("details", {}, h("summary", {}, "계산 기준"),
+      h("p", {}, "수록 원문 " + stats.words.toLocaleString("ko-KR") + "단어를 선택한 속도로 읽는 시간입니다. 사전 조회와 필기 시간은 제외합니다."),
+      h("p", {}, "문장당 평균 " + info.average + "단어, 9자 이상 단어 " + info.longPercent + "%. 문장당 16단어 이상, 26단어 이상, 긴 단어 비율 15% 이상에 각각 1점을 더합니다. 0점은 비교적 쉬움, 1점은 보통, 2점 이상은 어려움입니다."),
+      h("p", {}, "철학적 내용의 난이도는 평가하지 않습니다. 운문이나 문장 부호가 적은 판본은 오차가 클 수 있습니다.")));
 }
