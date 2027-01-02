@@ -1,0 +1,38 @@
+{
+ "slug": "proclus-epigramma",
+ "urn": "urn:cts:greekLit:tlg4036.tlg003",
+ "lang": "grc",
+ "author": "Πρόκλος",
+ "author_ko": "프로클로스",
+ "title": "Epigramma",
+ "title_ko": "에피그람",
+ "source_url": "https://thegreeklibrary.pages.lisn.upsaclay.fr/works/tlg4036.tlg003.local001/",
+ "license": "CC BY-SA 4.0",
+ "passages": [
+  {
+   "ref": "7.341.p1",
+   "seq": 1,
+   "text": "[ΠΡΟΚΛΟΥ]"
+  },
+  {
+   "ref": "7.341.1",
+   "seq": 2,
+   "text": "Πρόκλος ἐγὼ γενόμην Λύκιος γένος, ὃν Συριανὸς"
+  },
+  {
+   "ref": "7.341.2",
+   "seq": 3,
+   "text": "ἐνθάδ' ἀμοιβὸν ἑῆς θρέψε διδασκαλίης."
+  },
+  {
+   "ref": "7.341.3",
+   "seq": 4,
+   "text": "ξυνὸς δ' ἀμφοτέρων ὅδε σώματα δέξατο τύμβος·"
+  },
+  {
+   "ref": "7.341.4",
+   "seq": 5,
+   "text": "αἴθε δὲ καὶ ψυχὰς χῶρος ἕεις λελάχοι."
+  }
+ ]
+}

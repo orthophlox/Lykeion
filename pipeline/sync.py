@@ -99,6 +99,20 @@ def replace_changed(slug, rows):
     return set()
 
 
+def refresh_stats():
+    """시간 제한에 걸리면 한 번에 세는 작품 수를 줄인다. 하나씩 해도 안 되면 경고만 남긴다.
+    원문과 초벌은 이미 들어갔고, 남은 작품은 로그인한 사람이 첫 화면을 열 때 조금씩 다시 센다."""
+    for limit in (20, 5, 1):
+        try:
+            while api("POST", "rpc/refresh_work_stats", {"p_limit": limit}):
+                pass
+            return
+        except SystemExit as error:
+            if "57014" not in str(error):  # 시간 제한이 아닌 실패는 그대로 알린다
+                raise
+    print("::warning::진행률을 다 세지 못했습니다(시간 제한). 첫 화면의 수치가 늦게 갱신됩니다.")
+
+
 def push(drafts=True):
     for entry in read_json(DATA / "index.json", []):
         work = read_json(DATA / f"{entry['slug']}.json")
@@ -136,8 +150,7 @@ def push(drafts=True):
             added += api("POST", "rpc/add_ai_drafts", {"p_work": work["slug"], "p_drafts": lines[i : i + DRAFT_BATCH]}) or 0
         print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새로 넣거나 바꾼 초벌 {added}개")
     # 첫 화면의 진행률: 줄이 바뀐 작품을 몇 개씩 다시 센다(한 번에 다 세면 시간 제한에 걸린다).
-    while api("POST", "rpc/refresh_work_stats", {"p_limit": 20}):
-        pass
+    refresh_stats()
     terms = [{"note": "", "avoid": "", **t} for t in read_json(DATA / "glossary.json", [])]
     if terms:
         # 사이트에서 이미 고친 표기는 덮어쓰지 않는다.
