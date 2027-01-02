@@ -7,6 +7,7 @@ import { fold } from "./original-index.js";
 import { address, terms, renderBody, currentSlug, sections, replaceSection, contributors, threads } from "./wiki-format.js";
 import { dictionary, wikiRows, wikiCall, wikiVersion, recentVersions } from "./wiki-data.js";
 
+let editing, saved;
 const button = (text, onclick) => h("button", { type: "button", onclick }, text);
 const status = page => page.protected ? "보호됨" : page.latest === page.approved ? "검토 완료"
   : page.approved ? "새 판 검토 대기" : "미검토 초안";
@@ -161,9 +162,12 @@ function editor(host, pages, page, initial = page, section = null) {
         button("저장한 판 불러오기", () => state.dirty ? toast("작성 중인 글이 있습니다.") : state.render())));
       return;
     }
+    saved = { owner, slug:page?.slug ?? values.slug, version:base+1 };
     toast("새 판을 저장했습니다. 검토 전에는 기존 승인판이 기본으로 보입니다.");
     if (page) await state.render(); else location.hash = address(values);
   } }, h("h2", {}, section ? "문단 편집" : page ? "문서 편집" : "새 개념 문서"), restore,
+    page && writable && h("p",{class:"notes"}, base + "판을 바탕으로 새 판을 저장합니다. " +
+      (page.approved ? "기존 승인판은 새 판이 승인될 때까지 유지됩니다." : "저장 후 검토를 기다립니다.")),
     h("label", {}, "고정 주소 (예: logos)", slug), h("label", {}, "개념 이름", name),
     h("label", {}, "표제어 (· 또는 쉼표로 구분)", words),
     h("p", { class: "notes" }, "제목은 ##, 강조는 **굵게**, 목록은 - 로 씁니다. [[soul|영혼]] · [[원전:plato-meno:70a#1|메논 70a]] · 각주 [^1]과 별도 줄의 [^1]: 출처"),
@@ -329,6 +333,12 @@ export async function conceptView(id) {
       count.textContent = matches.length + "개 개념";
       results.replaceChildren(...matches.map(c => h("section", { class: "dash-section" },
         h("h2", {}, h("a", { href: address(c) }, c.name)), h("span", { class: "badge" }, status(c)),
+        online && state.user && can("wiki_edit") && (!c.protected || state.admin) &&
+          button("최신 판 편집", () => {
+            if (state.dirty) return toast("먼저 편집을 마치세요.");
+            editing = { slug:c.slug, owner:state.user.id };
+            location.hash = address(c);
+          }),
         h("p", {}, c.terms), h("p", {}, c.body.split("\n")[0].slice(0, 200)))));
     }
     input.addEventListener("input", draw);
@@ -407,7 +417,21 @@ export async function conceptView(id) {
           if (confirm(current + "판을 기본으로 공개할까요?")) moderate(page, "approve");
         })));
   }
-  show(page);
+  const justSaved = saved?.owner === state.user?.id && saved?.slug === page.slug && saved.version === latest.version;
+  if (justSaved) saved = null;
+  if (page.protected && !state.admin) root.append(h("p", {class:"notes"}, "관리자가 편집을 보호한 문서입니다. 보호 해제를 요청하세요."));
+  else if (state.blocked) root.append(h("p", {class:"notes"}, "이 계정은 편집이 제한되어 있습니다."));
+  else if (edit && page.approved === latest.version) root.append(h("p", {class:"notes"},
+    "검토가 완료된 문서도 수정할 수 있습니다. 최신 판 편집을 눌러 새 판을 작성하세요."));
+  if (latest.version !== page.version) root.append(h("p", {class:"notes"},
+    "공개 승인판은 " + page.version + "판입니다. 최신 " + latest.version + "판은 검토 대기 중입니다."));
+  show(justSaved ? latest : page);
+  if (editing?.slug === page.slug && editing.owner === state.user?.id) {
+    editing = null;
+    if (edit) requestAnimationFrame(() => {
+      if (host.isConnected && !state.dirty) edit(latest);
+    });
+  }
   if (latest.version !== page.version) root.append(button("최신 편집판", () => show(latest)), button("승인판", () => show(page)));
   if (edit) root.append(button("최신 판 편집", () => edit(latest)));
   else if (historyReady && !state.blocked && !page.protected) root.append(

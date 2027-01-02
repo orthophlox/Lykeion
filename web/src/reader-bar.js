@@ -1,10 +1,11 @@
+import { definition } from "./concept-preview.js";
 import { workFinder } from "./work-finder.js";
 import { activeReference, readerControls } from "./reader-navigation.js";
 import { checkpoint } from "./journal.js";
 import { h, rowLink } from "./dom.js";
 import { paragraphLink, readingReference } from "./reading-position.js";
 import { dictionary } from "./wiki-data.js";
-import { address, renderBody, terms } from "./wiki-format.js";
+import { terms } from "./wiki-format.js";
 import { fold } from "./original-index.js";
 
 export function readerBar(root, slug, flow, rows) {
@@ -34,8 +35,7 @@ export function readerBar(root, slug, flow, rows) {
     for (const { page } of hits.slice(0, 12)) {
       const entry = h("details", { open: hits.length === 1 || (key && hits[0].exact && page === hits[0].page) || false },
         h("summary", {}, page.name + " · " + page.terms),
-        renderBody(page.body.split("\n")[0], data.pages),
-        h("a", { href: address(page) }, "문서 전체 보기"));
+        definition(page, data.pages));
       results.append(entry);
     }
     if (hits.length > 12) results.append(h("p", {}, "첫 12건입니다. 검색어를 더 입력해 주세요."));
@@ -57,10 +57,9 @@ export function readerBar(root, slug, flow, rows) {
     highlight.hidden = !selected || selected.text.length > 2000;
     dialog.showModal();
     input.focus();
-    if (!data) {
-      results.textContent = "사전을 불러오는 중…";
-      data = await dictionary();
-    }
+    data = null;
+    results.textContent = "사전을 불러오는 중…";
+    data = await dictionary();
     draw();
   });
   return h("div", { class: "reader-bar no-print", role: "group", "aria-label": "독서 도구" },
