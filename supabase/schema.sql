@@ -2988,3 +2988,80 @@ create trigger audit_posts after update of hidden on public.work_posts for each 
 drop trigger if exists audit_works on public.work_info;
 create trigger audit_works after insert or update of edition,about,cover,title_ko,tags on public.work_info
   for each row execute function public.record_admin_event();
+
+-- 독서 경로와 주제별 가이드. 공개판을 바꾸려면 다른 검토자의 승인이 필요하다.
+create table if not exists public.reading_guide_revisions (
+  id bigint generated always as identity primary key,
+  guide_key text not null check (guide_key in ('path-trial','path-virtue','path-happiness','path-revenge','path-emotion','path-city',
+    'theme-life','theme-learning','theme-community','theme-care','theme-power')),
+  base_id bigint not null,
+  body jsonb not null,
+  author_id uuid references auth.users on delete set null,
+  created_at timestamptz not null default now(),
+  status text not null default 'pending' check(status in ('pending','approved','rejected','stale')),
+  reviewed_by uuid references auth.users on delete set null,
+  reviewed_at timestamptz
+);
+alter table public.reading_guide_revisions enable row level security;
+revoke all on public.reading_guide_revisions from public, anon, authenticated;
+create index if not exists guide_lookup on public.reading_guide_revisions(guide_key,status,id desc);
+
+create or replace function public.guide_versions(p_key text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'published',(select jsonb_build_object('id',id,'body',body) from public.reading_guide_revisions
+      where guide_key=p_key and status='approved' order by id desc limit 1),
+    'pending',coalesce((select jsonb_agg(jsonb_build_object('id',id,'body',body,'mine',author_id=auth.uid()) order by id)
+      from public.reading_guide_revisions where guide_key=p_key and status='pending'
+        and (author_id=auth.uid() or public.can('review'))),'[]'::jsonb))
+$$;
+
+create or replace function public.propose_guide(p_key text,p_base bigint,p_body jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare step jsonb; seen text[] := '{}';
+begin
+  if not (public.can('edit') or public.can('wiki_edit')) then raise exception 'editor_required'; end if;
+  if (jsonb_typeof(p_body)='object' and p_body - 'question' - 'steps' = '{}'::jsonb
+      and jsonb_typeof(p_body->'question')='string' and length(trim(p_body->>'question')) between 1 and 300
+      and jsonb_typeof(p_body->'steps')='array' and jsonb_array_length(p_body->'steps') between 2 and 12
+      and octet_length(p_body::text)<=32000) is not true then raise exception 'invalid_guide'; end if;
+  for step in select value from jsonb_array_elements(p_body->'steps') loop
+    if (jsonb_typeof(step)='object' and step - 'id' - 'note' = '{}'::jsonb
+        and jsonb_typeof(step->'note')='string' and length(trim(step->>'note')) between 1 and 600
+        and jsonb_typeof(step->'id')='string' and not (step->>'id'=any(seen))
+        and case when p_key like 'path-%' then exists(select from public.works where slug=step->>'id')
+          else step->>'id' in ('virtue','courage','soul','knowledge','recollection','justice','piety','wisdom','rule') end
+       ) is not true then raise exception 'invalid_step'; end if;
+    seen := array_append(seen,step->>'id');
+  end loop;
+  perform pg_advisory_xact_lock(hashtext('guide:'||p_key));
+  if p_base is distinct from (select coalesce(max(id),0) from public.reading_guide_revisions
+      where guide_key=p_key and status='approved') then raise exception 'stale_guide'; end if;
+  if exists(select from public.reading_guide_revisions where guide_key=p_key and status='pending'
+    and author_id=auth.uid()) then raise exception 'already_pending'; end if;
+  insert into public.reading_guide_revisions(guide_key,base_id,body,author_id) values(p_key,p_base,p_body,auth.uid());
+end $$;
+
+create or replace function public.review_guide(p_key text,p_id bigint,p_approve boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.can('review') then raise exception 'reviewer_required'; end if;
+  perform pg_advisory_xact_lock(hashtext('guide:'||p_key));
+  update public.reading_guide_revisions set status=case when p_approve then 'approved' else 'rejected' end,
+    reviewed_by=auth.uid(), reviewed_at=now()
+    where id=p_id and guide_key=p_key and status='pending' and author_id is distinct from auth.uid()
+      and p_approve is not null;
+  if not found then raise exception 'unavailable_guide'; end if;
+  if p_approve then
+    update public.reading_guide_revisions set status='stale' where guide_key=p_key and status='pending';
+  end if;
+end $$;
+revoke execute on function public.guide_versions(text),public.propose_guide(text,bigint,jsonb),
+  public.review_guide(text,bigint,boolean) from public,anon,authenticated;
+grant execute on function public.guide_versions(text) to authenticated;
+grant execute on function public.propose_guide(text,bigint,jsonb),public.review_guide(text,bigint,boolean) to authenticated;
+create or replace view public.published_guides with (security_invoker=false,security_barrier=true) as
+  select distinct on (guide_key) guide_key,id,body from public.reading_guide_revisions
+    where status='approved' order by guide_key,id desc;
+revoke all on public.published_guides from public,anon,authenticated;
+grant select on public.published_guides to anon,authenticated;

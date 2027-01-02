@@ -26,6 +26,29 @@ do $$ begin
   assert not (my_status()->'perms' ? 'review');
 end $$;
 reset role;
+begin;
+update profiles set role='reviewer' where id=auth.uid();
+set local role authenticated;
+select propose_guide('theme-life',0,'{"question":"질문","steps":[{"id":"soul","note":"가"},{"id":"rule","note":"나"}]}');
+select pg_temp.must_fail($q$select review_guide('theme-life',1,true)$q$,'unavailable_guide');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select ensure_profile();
+do $$ begin
+  assert guide_versions('theme-life')->'pending'='[]'::jsonb;
+end $$;
+select pg_temp.must_fail($q$select review_guide('theme-life',1,true)$q$,'reviewer_required');
+select pg_temp.must_fail($q$select propose_guide('theme-life',0,'{"question":"질문","steps":[{"id":"soul","note":"가"},{"id":"soul","note":"나"}]}')$q$,'invalid_step');
+reset role;
+update profiles set role='reviewer' where id=auth.uid();
+set local role authenticated;
+select review_guide('theme-life',1,true);
+select pg_temp.must_fail($q$select propose_guide('theme-life',0,'{"question":"질문","steps":[{"id":"soul","note":"가"},{"id":"rule","note":"나"}]}')$q$,'stale_guide');
+set local role anon;
+set local request.jwt.claim.sub = '';
+do $$ begin
+  assert (select body->>'question' from published_guides where guide_key='theme-life')='질문';
+end $$;
+rollback;
 update profiles set role='pending' where id=auth.uid();
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
